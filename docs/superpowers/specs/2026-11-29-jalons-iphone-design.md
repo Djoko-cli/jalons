@@ -1,0 +1,242 @@
+# Jalons sur l'iPhone : conception
+
+29/11/2026. Statut : validée par Djoko le 29/11/2026. Projet (plan complet) : spec, puis un plan par phase.
+
+## Intention
+
+Djoko suit ses feuilles de route dans Jalons, sur le Mac. Il veut les voir depuis son canapé, sur l'iPhone, pour deux
+usages : suivre un plan en train de s'exécuter, et faire le point sur tous ses chantiers. Il veut aussi savoir quand un
+plan attend son action : aujourd'hui, seule l'app Claude du Mac le lui dit (une alerte, ou une consultation à la main),
+et un plan peut attendre des jours, voire des semaines.
+
+## Buts, non-buts, anti-buts
+
+**Buts**
+
+1. Une app iOS dédiée, en lecture seule : la liste des feuilles de route suivies par Jalons sur le Mac, et la frise de
+   chacune (phases, plans, tâches, avertissements), avec les mêmes calculs que le Mac.
+2. « T'attend » : sur le Mac (frise, barre des menus) et sur l'iPhone, les plans qu'une session de l'app Claude laisse en
+   attente de Djoko, avec la question posée.
+3. Une notification sur l'iPhone quand un plan se met à attendre Djoko ; désactivable dans l'app.
+4. Des widgets (écran verrouillé, écran d'accueil) : l'anneau de la feuille principale, et le nombre de plans qui
+   attendent.
+5. En option, coupée par défaut : une Activité en direct pour un plan que Djoko choisit de suivre.
+
+**Non-buts**
+
+- Modifier un plan, cocher une tâche ou répondre à une session depuis l'iPhone.
+- Lancer, reprendre ou piloter une session depuis Jalons.
+- App Store, TestFlight, Apple Watch, partage avec un autre compte.
+
+**Anti-buts** (ce qui ferait échouer le projet, même s'il marche)
+
+- Un fichier d'un dépôt quitte le Mac : seul l'état calculé part, dans l'iCloud privé de Djoko.
+- « Rien ne t'attend » affiché alors que les fiches de session sont illisibles : c'est « état des sessions inconnu ».
+- Une erreur affichée comme un état vide ou vert (règle déjà tenue par le Mac, voir le README).
+- Un état ancien affiché sans sa date : l'iPhone dit toujours quand le Mac a publié pour la dernière fois.
+- Une Activité en direct qui traîne : l'option est coupée par défaut, et l'Activité finit d'elle-même.
+- Un identifiant d'équipe, un nom réel ou un chemin absolu vers le dossier personnel dans le dépôt, qui est public.
+
+## Propriétés perçues
+
+Ce que Djoko perçoit, en exigences mesurables. Les chiffres sont **supposés** jusqu'à leur mesure, faite dans la phase
+indiquée.
+
+| Propriété | Exigence | Mesure |
+|---|---|---|
+| Fraîcheur à l'ouverture | L'app montre le dernier état publié en moins de 3 s, avec sa date | Phase 4, au banc |
+| Tâche cochée sur le Mac | Visible sur l'iPhone, app au premier plan, en moins de 30 s | Phase 4, au banc |
+| Plan qui se met à attendre | Notification sur l'iPhone en moins de 1 min, Mac réveillé | Phase 1 (iCloud seul), phase 5 (de bout en bout) |
+| Une notification par attente | Jamais deux pour la même attente, même si le Mac republie ou redémarre | Phase 5, au banc |
+| Attente résolue | Disparaît de l'app et des widgets en moins de 1 min ; sa notification s'efface du centre de notifications au réveil suivant de l'app | Phase 5, au banc |
+| Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
+| Mêmes signes qu'au Mac | Mêmes glyphes et mêmes couleurs pour un même état | Phase 4, captures côte à côte |
+| Activité en direct | N'apparaît que si Djoko la demande ; finit d'elle-même | Phase 6 |
+
+La disparition de la notification d'une attente résolue est un choix perçu, confirmé par Djoko à la validation (29/11).
+
+## Contraintes
+
+- Le Mac reste la seule autorité : Jalons y calcule tout ; iCloud ne fait que transporter, et l'iPhone ne décide rien.
+- Un seul Mac publie : Djoko n'en a qu'un « pour l'instant » (29/11). Chaque enregistrement porte l'identité du Mac qui
+  l'a publié ; si l'iPhone en voit deux, il le signale (« deux Mac publient ») au lieu de mélanger leurs états. Un
+  réglage « Publier vers l'iPhone » viendra le jour où un second Mac suivra les mêmes dépôts.
+- La Jalons du Mac est distribuée en Developer ID, notarisée, par `scripts/publier.sh`.
+- L'app iOS s'installe depuis Xcode, comme Platine : projet décrit par XcodeGen (`project.yml`), équipe dans un
+  `Config/Local.xcconfig` non versionné, iOS 27.
+- Les dépôts restent sous `~/Dev`, hors iCloud. Le Mac doit tourner, Jalons lancée, pour publier.
+- Le format des fiches de session de l'app Claude est interne et non documenté.
+
+## Approches
+
+Choisies avec Djoko le 29/11/2026.
+
+1. **Retenue : le Mac publie dans iCloud, l'iPhone affiche.** Jalons publie l'état calculé de chaque feuille de route
+   dans la base privée CloudKit de Djoko ; l'app iOS le lit ; les notifications passent par les abonnements CloudKit,
+   sans serveur ni clé APNs. Partout, sur le canapé comme dehors. Coût : un profil d'approvisionnement Developer ID
+   avec iCloud dans la publication.
+2. **Écartée : le stockage clé-valeur d'iCloud.** Plus simple, mais rien ne réveille l'iPhone : ni notification, ni
+   widget à jour.
+3. **Écartée : le réseau local.** Le Mac sert l'état, l'iPhone le lit : à la maison seulement, Mac réveillé.
+
+Pour la source des attentes : les fiches de session de l'app Claude (retenue, c'est l'état qui alerte Djoko) plutôt que
+l'heuristique d'Orchestre sur les journaux de `~/.claude/projects`, qui devine l'attente d'après le dernier message.
+
+Pour le suivi d'un plan en cours : une app dédiée plutôt qu'une Activité en direct permanente, parce qu'un plan peut
+attendre des semaines (Djoko) ; l'Activité reste une option.
+
+## Ce qui est décidé
+
+### 1. L'instantané publié par le Mac
+
+- Un instantané par feuille de route suivie : titre, rang de principale, phases (libellé, état, avancement), plans de
+  chaque phase (nom, faites, total, reportées, copie de travail), tâches (titre, état), avertissements, attentes,
+  date du calcul.
+- Un type `Codable` commun au Mac et à l'iPhone, avec un numéro de format. Un iPhone qui reçoit un format plus récent
+  que le sien le dit (« mets à jour l'app ») au lieu d'afficher faux.
+- Ce type vit dans un module SwiftPM neuf, Foundation seulement, déclaré pour macOS et iOS, que le projet XcodeGen
+  référence par chemin local. C'est possible : `JalonsCore` et `PlanParsing` n'importent que Foundation, CoreGraphics
+  et UniformTypeIdentifiers (constaté le 29/11). *(choix du constructeur)*
+- Schéma : une zone privée à jeton de changements, un enregistrement par feuille (l'instantané en JSON) et un par
+  attente. Le jeton de changements fait voir à l'iPhone, même revenu d'une longue absence, les feuilles disparues.
+  Volume : Djoko suit 3 feuilles (constaté, réglages de Jalons), loin de la limite de taille d'un enregistrement.
+  *(choix du constructeur)*
+- Les chemins y sont relatifs au dossier personnel (`~/Dev/…`), jamais absolus.
+- Jalons republie à chaque changement d'état, regroupé par un court délai (valeur mesurée en phase 3) ; une feuille
+  qui n'est plus suivie disparaît d'iCloud.
+
+### 2. Les attentes, lues sur le Mac
+
+- Source : `~/Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json`, sessions non archivées.
+  - `postTurnSummary.status_category` = `blocked` : **t'attend**, avec la question `needs_action` ;
+  - `review_ready` : **à relire** ;
+  - `completed`, ou absent : rien.
+- Rattachement par le dossier de la session (`cwd`) : à la copie de travail où Jalons lit un plan, alors le plan précis ;
+  sinon au dépôt de la spec, alors la feuille entière. Une session hors des dépôts suivis est ignorée.
+- Le dossier est surveillé comme les plans (`Sources/Jalons/FileWatcher.swift`). Une fiche illisible, ou un format
+  inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente.
+- Jalons n'est pas dans le bac à sable : ses droits n'ont pas la clé `app-sandbox` (constaté le 29/11 sur la 0.4.0
+  installée, Notes pour témoin). Le dossier de l'app Claude n'est pas un emplacement protégé par les autorisations
+  du système (supposé) : la phase 2 le lit d'abord depuis une Jalons signée.
+- L'âge s'affiche (« depuis 3 j ») : une attente reste tant que la fiche dit `blocked`.
+- Affichage sur le Mac :
+  - la frise marque le plan (ou son en-tête, pour la feuille entière) du glyphe `hand.raised.fill` en **violet**, la
+    question en sous-titre ;
+  - la barre des menus ajoute un point violet ;
+  - le violet est le seul canal libre : vert = fait, couleur d'accent = en cours, orange = avertissements seulement,
+    gris = à venir ou reporté (relevé dans `TimelineView.swift`).
+
+### 3. L'app iOS
+
+- SwiftUI, iOS 27, en lecture seule.
+- **Liste** : les feuilles de route, la principale en tête, chacune avec son anneau et « Phase N · x % », et une
+  pastille violette quand un plan attend.
+- **Frise** : les mêmes sections que sur le Mac, avec les mêmes glyphes et les mêmes couleurs.
+- En pied de chaque écran : « Mis à jour par le Mac à 16 h 05 ».
+- Mise à jour au lancement, au retour au premier plan, et à chaque notification silencieuse de CloudKit.
+- Hors ligne, ou iCloud déconnecté : l'app montre le dernier instantané gardé dans le groupe d'apps, avec sa date et
+  « iCloud injoignable » ; jamais un écran vide.
+
+### 4. Les notifications
+
+- Le Mac écrit un enregistrement « attente » quand une attente apparaît, et l'efface quand elle se résout. Son
+  identifiant est stable : la session et le tour qui la bloque (`postTurnSummary.summarizes_uuid`). Une republication
+  ou un redémarrage du Mac ne recrée donc rien ; un nouveau blocage de la même session est une nouvelle attente.
+- Un abonnement CloudKit sur la création de ces enregistrements produit une notification visible : « Un plan t'attend
+  — <feuille> : <question> ». Le texte vient des champs de l'enregistrement.
+- Un réglage de l'app coupe ou rétablit l'abonnement.
+- L'effacement d'une notification d'attente résolue (propriétés perçues) suppose que l'app voie les notifications
+  livrées par CloudKit parmi les siennes (supposé) ; la phase 1 le mesure. Sinon, ce critère revient à Djoko.
+
+### 5. Les widgets
+
+- Écran verrouillé : un widget rond, l'anneau de la principale comme dans la barre des menus ; un widget rectangulaire,
+  « 2 plans t'attendent ».
+- Écran d'accueil : petit et moyen formats.
+- Données lues dans le groupe d'apps, où l'app range le dernier instantané reçu.
+
+### 6. L'Activité en direct (option)
+
+- Coupée par défaut. Djoko choisit un plan dans l'app ; l'Activité montre « Phase 3 · plan 3b · tâche 5 sur 9 ».
+- Mises à jour par des push APNs envoyées par le Mac, avec une clé APNs comme celle du relais de Platine, gardée hors du
+  dépôt, droits 600.
+- Fin d'elle-même : plan fini, plan qui attend Djoko (la notification prend le relais), ou limite d'iOS (8 h).
+- Le jeton de push de l'Activité va de l'iPhone au Mac par iCloud : l'iPhone dépose ce jeton, rien d'autre, et le Mac
+  reste seul à décider de l'état. Clé APNs de l'équipe : celle du relais de Platine ou une neuve, à trancher en phase 6.
+
+### 7. Signature et publication
+
+- La Jalons du Mac reçoit les droits iCloud (CloudKit, conteneur `iCloud.io.github.djoko-cli.jalons`) et embarque un
+  profil d'approvisionnement Developer ID ; `publier.sh` l'embarque et le vérifie, avec un cliquet comme pour la
+  notarisation.
+- **Environnement CloudKit** : les deux apps visent Production. L'app iOS de développement le déclare dans ses droits
+  (`com.apple.developer.icloud-container-environment`) ; le schéma naît en Development, puis Djoko le déploie en
+  Production depuis la console CloudKit. Supposé : une app Developer ID ne vise que Production, et une app iOS de
+  développement peut viser Production ; la phase 1 le prouve, c'est son piège le plus probable.
+- **Gestes de Djoko** : la phase 1 décrit pas à pas ce qu'il fait lui-même dans le portail développeur (identifiant
+  d'app, conteneur, profil Developer ID) et dans la console CloudKit (déploiement du schéma). Aucune session ne s'y
+  connecte.
+- Une app construite sans profil (`build-app.sh`, bancs) ne publie pas, et le dit : « iCloud indisponible, rien n'est
+  publié ».
+- **L'identifiant d'équipe n'est jamais versionné.** Côté iOS : `Config/Local.xcconfig`, comme Platine. Côté Mac : les
+  droits qui le portent (`application-identifier`, `team-identifier`) se tirent du profil au moment de signer, et le
+  profil vit hors du dépôt, désigné par une variable de `publier.sh`, qui refuse sans lui. *(choix du constructeur)*
+- **Le garde de l'archive retire le profil embarqué avec les signatures**, avant de chercher les valeurs de
+  `garde.local.txt` : c'est une pièce de signature, qui porte le nom légal et l'équipe, comme la signature elle-même
+  (règle « Signature » de Djoko : ces valeurs vivent dans la signature et nulle part ailleurs). *(choix du
+  constructeur)*
+
+### 8. Données réelles
+
+- L'instantané contient des noms réels (dépôts, plans, questions) : ils ne vont que dans l'iCloud privé de Djoko.
+- Les tests, la documentation et les captures n'emploient que des valeurs inventées.
+
+## Risques
+
+- **Constaté** (Apple, page des capacités macOS, lue le 29/11) : une app Developer ID a droit à CloudKit, au stockage
+  clé-valeur, aux notifications push et aux groupes d'apps.
+- **Supposé** : un profil Developer ID avec iCloud marche en pratique pour une app notarisée hors bac à sable ; les
+  forums sont partagés. Mesure : phase 1.
+- **Constaté** (fiches de session, 29/11) : 154 fiches ; `status_category` vaut `completed`, `blocked`, `review_ready`
+  ou manque ; `needs_action` est renseigné pour les 41 fiches `blocked` et pour elles seules, en 240 caractères au plus ;
+  `cwd` est partout.
+- **Supposé** : ce format tiendra aux mises à jour de l'app Claude. Lecture défensive et « illisible » sinon (§ 2).
+- **Supposé** : une notification visible d'abonnement CloudKit arrive sur iOS 27 sans serveur ni clé APNs (documentée
+  par `CKSubscription.NotificationInfo.alertBody` ; des pannes de push silencieuses sont rapportées sur macOS). Mesure :
+  phase 1.
+- **Constaté** (Apple, forum DTS et guide de conception) : une Activité en direct reste active 8 h au plus, puis 4 h au
+  plus sur l'écran verrouillé après sa fin ; elle quitte la Dynamic Island dès sa fin.
+- **Supposé** : le rythme de rafraîchissement des widgets accordé par iOS. Mesure : phase 5.
+- **Supposé** : le profil de développement iOS se renouvelle chaque année avec un compte payant, comme pour Platine.
+- **Supposé** : un lien profond ouvrirait une session de l'app Claude ; le schéma `claude://` existe, le chemin d'une
+  session est inconnu. Hors du cœur : à explorer après la phase 5.
+
+## Laissé au constructeur
+
+- La structure exacte des modules et du projet XcodeGen.
+- Les champs et les index du schéma CloudKit (le § 1 fixe la zone et les enregistrements).
+- Le délai de regroupement des publications, une fois mesuré.
+- Les glyphes finaux, dans les canaux décidés au § 2.
+
+## Feuille de route
+
+- [ ] Phase 1 : essai témoin iCloud
+- [ ] Phase 2 : attentes des sessions sur le Mac
+- [ ] Phase 3 : publication de l'état dans iCloud
+- [ ] Phase 4 : app iOS, liste et frises
+- [ ] Phase 5 : notifications et widgets
+- [ ] Phase 6 : Activité en direct, en option
+
+La phase 1 est un essai témoin, avec des critères de sortie chiffrés :
+
+1. une app Mac signée Developer ID écrit un enregistrement dans l'environnement Production ;
+2. une app iOS de développement le lit, dans le même environnement ;
+3. une notification d'abonnement arrive sur l'iPhone en moins de 1 min, 9 fois sur 10 ;
+4. l'app retire du centre de notifications une notification livrée par CloudKit.
+
+Si le 1 ou le 2 échoue, on revient aux approches avec Djoko, mesures en main. Si le 3 échoue, les notifications passent
+par des push APNs envoyées par le Mac, avec la clé de la phase 6. Si le 4 échoue, le critère d'effacement revient à Djoko.
+
+L'ordre tient contre les dépendances. La phase 1 décide de la suite : si CloudKit ne marche pas en Developer ID, on
+revient aux approches. La phase 2 sert déjà sur le Mac seul. La phase 3 publie aussi les attentes de la phase 2. La 4 lit
+la 3. La 5 a besoin de la 3 et de la 4. La 6 a besoin de la 4 et d'une clé APNs.
