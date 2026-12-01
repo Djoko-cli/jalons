@@ -114,7 +114,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   (options constatées le 29/11 par `xcrun devicectl device copy from --help`).
 - Une ligne de journal : `<heure locale ISO 8601, millisecondes> | <événement> | <détails>`.
 
-- [ ] **Étape 1 : écrire `project.yml`.** Cible iOS 27.0, identifiant ci-dessus. Icône : `../Ressources/AppIcon.icon`
+- [x] **Étape 1 : écrire `project.yml`.** Cible iOS 27.0, identifiant ci-dessus. Icône : `../Ressources/AppIcon.icon`
   dans les `sources` de la cible et `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`, comme Platine. `info.properties` :
   `UIBackgroundModes` = [`remote-notification`], `CFBundleDevelopmentRegion` = `fr`. `entitlements` (chemin et
   `properties`, comme Platine) : `com.apple.developer.icloud-container-identifiers` = [conteneur],
@@ -122,7 +122,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   `Development` (Production à la tâche 3), `aps-environment` = `development`,
   `com.apple.security.application-groups` = [groupe]. Xcode crée lui-même, par `-allowProvisioningUpdates`,
   l'identifiant iOS, le groupe d'apps et leur lien au conteneur.
-- [ ] **Étape 2 : écrire l'app.**
+- [x] **Étape 2 : écrire l'app.**
   - Au lancement, dans cet ordre, chaque résultat au journal : droits signés lus dans l'app (environnement),
     `accountStatus`, `requestAuthorization([.alert, .sound, .badge])`, `registerForRemoteNotifications()`, puis
     `didRegisterForRemoteNotifications` ou son erreur. Délégué d'app par `UIApplicationDelegateAdaptor`.
@@ -137,7 +137,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
     - « Lister les notifications livrées » : nombre et identifiants ;
     - « Effacer les notifications livrées » : `removeDeliveredNotifications(withIdentifiers:)` avec les identifiants
       listés, puis liste à nouveau.
-- [ ] **Étape 3 : écrire `iPhone/construire.sh`**, calqué sur `~/Dev/platine/scripts/construire.sh` : `cd` dans
+- [x] **Étape 3 : écrire `iPhone/construire.sh`**, calqué sur `~/Dev/platine/scripts/construire.sh` : `cd` dans
   `iPhone/` ; garde de l'icône sur `../Ressources/AppIcon.icon/Assets/jalon.png` et de l'équipe ; noms du projet et du
   schéma propres à l'essai ; compilation générique ; installation par `devicectl` sur le premier iPhone joignable ;
   sorties masquées ; code de sortie de `xcodebuild` capturé avant tout filtre.
