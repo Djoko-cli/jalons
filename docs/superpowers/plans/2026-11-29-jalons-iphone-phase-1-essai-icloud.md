@@ -76,7 +76,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
 
 **Fichiers :** aucun dans le dépôt. Produit : `~/Library/Developer/Jalons/developer-id.provisionprofile`.
 
-- [ ] **Étape 1 : préparer l'espace de l'essai et la copie de travail.** Créer l'espace de l'essai et son registre ;
+- [x] **Étape 1 : préparer l'espace de l'essai et la copie de travail.** Créer l'espace de l'essai et son registre ;
   `git -C ~/Dev/jalons check-ignore .superpowers/` puis
   `git -C ~/Dev/jalons worktree add .superpowers/wt-essai-icloud -b essai-icloud`.
 - [ ] **Étape 2 (Djoko) : l'identifiant d'app du Mac.** Portail → Certificates, Identifiers & Profiles → Identifiers :
