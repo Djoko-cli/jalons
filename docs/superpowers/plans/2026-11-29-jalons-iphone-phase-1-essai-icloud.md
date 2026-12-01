@@ -84,11 +84,11 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   associer le conteneur `iCloud.io.github.djoko-cli.jalons`, créé au besoin (Identifiers → iCloud Containers). Le profil
   Developer ID et son certificat relèvent du titulaire du compte : c'est Djoko. Question : « identifiant créé, déjà là,
   ou refusé (message ?) ».
-- [ ] **Étape 3 (Djoko) : le profil Developer ID.** Profiles → nouveau profil « Developer ID » pour macOS, App ID
+- [x] **Étape 3 (Djoko) : le profil Developer ID.** Profiles → nouveau profil « Developer ID » pour macOS, App ID
   `io.github.djoko-cli.jalons`, certificat Developer ID Application. Si l'identifiant existait déjà et vient de
   recevoir iCloud, le profil doit être neuf (régénéré après le changement). Le télécharger et le déposer à
   `~/Library/Developer/Jalons/developer-id.provisionprofile`.
-- [ ] **Étape 4 : lire le profil** (commande à lancer une première fois sur le vrai profil) :
+- [x] **Étape 4 : lire le profil** (commande à lancer une première fois sur le vrai profil) :
   `security cms -D -i ~/Library/Developer/Jalons/developer-id.provisionprofile | plutil -extract Entitlements json -o - - | ~/.claude/outils/masquer`,
   puis la date `ExpirationDate` du profil. Au registre :
   - `com.apple.developer.icloud-container-identifiers` contient le conteneur ;
