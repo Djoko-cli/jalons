@@ -79,7 +79,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
 - [x] **Étape 1 : préparer l'espace de l'essai et la copie de travail.** Créer l'espace de l'essai et son registre ;
   `git -C ~/Dev/jalons check-ignore .superpowers/` puis
   `git -C ~/Dev/jalons worktree add .superpowers/wt-essai-icloud -b essai-icloud`.
-- [ ] **Étape 2 (Djoko) : l'identifiant d'app du Mac.** Portail → Certificates, Identifiers & Profiles → Identifiers :
+- [x] **Étape 2 (Djoko) : l'identifiant d'app du Mac.** Portail → Certificates, Identifiers & Profiles → Identifiers :
   ouvrir `io.github.djoko-cli.jalons` s'il existe, sinon le créer (App ID, macOS). Cocher iCloud, mode CloudKit, et y
   associer le conteneur `iCloud.io.github.djoko-cli.jalons`, créé au besoin (Identifiers → iCloud Containers). Le profil
   Developer ID et son certificat relèvent du titulaire du compte : c'est Djoko. Question : « identifiant créé, déjà là,
