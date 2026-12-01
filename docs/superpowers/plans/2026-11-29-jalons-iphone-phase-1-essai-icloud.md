@@ -156,9 +156,9 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   - **B.** Une installation par TestFlight.
 
   Le registre note la décision et les décisions de la spec qui en dépendent (plans-djoko, règle 18).
-- [ ] **Étape 7 (Djoko) : ouvrir l'app.** Depuis son icône, autoriser les notifications, puis « État ». Lecture du
+- [x] **Étape 7 (Djoko) : ouvrir l'app.** Depuis son icône, autoriser les notifications, puis « État ». Lecture du
   journal depuis le Mac : environnement `Development`, compte disponible, autorisation accordée, jeton enregistré.
-- [ ] **Étape 8 : commit sur `essai-icloud`** (branche jetable, jamais poussée).
+- [x] **Étape 8 : commit sur `essai-icloud`** (branche jetable, jamais poussée).
 
 ### Tâche 3 : schéma en Development, puis déploiement en Production
 
