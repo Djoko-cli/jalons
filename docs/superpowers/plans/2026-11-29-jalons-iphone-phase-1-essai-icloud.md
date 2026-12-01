@@ -141,14 +141,14 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   `iPhone/` ; garde de l'icône sur `../Ressources/AppIcon.icon/Assets/jalon.png` et de l'équipe ; noms du projet et du
   schéma propres à l'essai ; compilation générique ; installation par `devicectl` sur le premier iPhone joignable ;
   sorties masquées ; code de sortie de `xcodebuild` capturé avant tout filtre.
-- [ ] **Étape 4 (Djoko) : brancher l'iPhone.** Câble ou même Wi-Fi, iPhone déverrouillé. Question : « joignable (oui,
+- [x] **Étape 4 (Djoko) : brancher l'iPhone.** Câble ou même Wi-Fi, iPhone déverrouillé. Question : « joignable (oui,
   non) ? », lue ensuite par `devicectl list devices` (état du tunnel, jamais le nom de l'appareil).
-- [ ] **Étape 5 : construire, installer, lire le profil.** `iPhone/construire.sh` : attendu `** BUILD SUCCEEDED **`
+- [x] **Étape 5 : construire, installer, lire le profil.** `iPhone/construire.sh` : attendu `** BUILD SUCCEEDED **`
   et `App installed`. Puis lire les droits du profil de développement embarqué
   (`security cms -D -i iPhone/build/Build/Products/Debug-iphoneos/<app>/embedded.mobileprovision | plutil -extract Entitlements json -o - -`,
   masqué) et les droits signés (`codesign -d --entitlements - <app>`, masqué). Au registre : les valeurs permises de
   `com.apple.developer.icloud-container-environment`.
-- [ ] **Étape 6 : conduite à tenir selon le profil.** Si le profil de développement autorise Production : suite du
+- [x] **Étape 6 : conduite à tenir selon le profil.** Si le profil de développement autorise Production : suite du
   plan. Sinon, arrêt, et décision de Djoko avant toute suite, parce que la spec en change (« l'app iOS s'installe
   depuis Xcode ») :
   - **A.** Une construction Ad Hoc de l'app iOS, qui vise Production. Gestes de Djoko : un certificat de distribution
