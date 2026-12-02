@@ -225,14 +225,14 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
 - [x] **Étape 3 : dix essais au premier plan.** Le Mac écrit `ecrire-attente 1` à `10`, à 90 s d'intervalle.
   L'iPhone note « reçue au premier plan ». Latence = heure de réception moins heure de l'accusé du serveur. Témoin
   négatif : une fenêtre de 90 s sans écriture, où rien ne doit arriver.
-- [ ] **Étape 4 : trois essais app fermée, téléphone verrouillé.** Annoncer chaque écriture à Djoko ; question à
+- [x] **Étape 4 : trois essais app fermée, téléphone verrouillé.** Annoncer chaque écriture à Djoko ; question à
   alternatives : « la notification est arrivée en moins d'une minute, plus tard, ou pas du tout ? ». Ici, c'est la
   réponse de Djoko qui fait la mesure ; le témoin est un passage annoncé sans écriture.
-- [ ] **Étape 5 : départage, seulement si l'issue 2 tombe en Production.** Djoko crée une `Attente` à la main dans la
+- [-] **Étape 5 : départage, seulement si l'issue 2 tombe en Production.** Djoko crée une `Attente` à la main dans la
   console CloudKit (Data → Production, puis Development avec l'app repassée en Development). La console n'est pas
   l'iPhone, donc la notification doit lui revenir. On sépare ainsi « Production muet pour une app de développement »
-  de « abonnement mal construit ».
-- [ ] **Étape 6 : verdict.** Critère tenu si la latence est au plus de 60 s pour 9 essais sur 10 au premier plan, et
+  de « abonnement mal construit ». *(Sans objet le 02/12/2026 : l'issue 2 n'est pas tombée.)*
+- [x] **Étape 6 : verdict.** Critère tenu si la latence est au plus de 60 s pour 9 essais sur 10 au premier plan, et
   si les trois essais app fermée arrivent. Sinon, la spec prévoit de passer par des push APNs envoyées par le Mac
   (spec, phase 1, critère 3).
 
