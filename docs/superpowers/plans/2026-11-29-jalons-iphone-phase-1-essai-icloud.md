@@ -168,7 +168,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   console liste la zone `Jalons` et les types `Feuille` (4 champs) et `Attente` (5 champs), avec les noms et les types
   des contraintes. Index `recordName` en QUERYABLE sur les deux types. Puis « Deploy Schema Changes » vers Production.
   Question : « déploiement fait, ou refusé (message ?) ».
-- [ ] **Étape 3 : passer l'app en Production.** `com.apple.developer.icloud-container-environment` = `Production`,
+- [x] **Étape 3 : passer l'app en Production.** `com.apple.developer.icloud-container-environment` = `Production`,
   reconstruire, réinstaller ; « État » note `Production`. Refaire l'étape 1 en Production. Attendu : la lecture rend la
   feuille écrite en Production, et pas celle de Development, ce qui témoigne que les environnements sont séparés. Cette
   écriture crée la zone `Jalons` en Production : condition des tâches 4 et 5.
