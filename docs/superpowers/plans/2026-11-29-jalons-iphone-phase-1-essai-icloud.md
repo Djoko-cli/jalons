@@ -238,11 +238,11 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
 
 ### Tâche 6 : effacement d'une notification livrée (critère 4)
 
-- [ ] **Étape 1 (Djoko) : compter avant d'ouvrir l'app.** Question : « combien de notifications de Jalons au centre de
+- [x] **Étape 1 (Djoko) : compter avant d'ouvrir l'app.** Question : « combien de notifications de Jalons au centre de
   notifications ? ». Attendu : au moins les trois de la tâche 5, étape 4.
-- [ ] **Étape 2 :** ouvrir l'app, « Lister les notifications livrées ». Attendu : le même nombre, avec les identifiants.
+- [x] **Étape 2 :** ouvrir l'app, « Lister les notifications livrées ». Attendu : le même nombre, avec les identifiants.
   Si la liste est vide alors que Djoko les voit : issue « invisibles pour l'app ».
-- [ ] **Étape 3 :** « Effacer les notifications livrées », puis question à Djoko : « le centre de notifications est-il
+- [x] **Étape 3 :** « Effacer les notifications livrées », puis question à Djoko : « le centre de notifications est-il
   vide de Jalons (oui, non, en partie) ? ». Une nouvelle liste rend 0.
 
 ### Tâche 7 : verdicts, report dans la spec, clôture
