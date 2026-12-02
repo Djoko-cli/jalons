@@ -222,7 +222,7 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
   3. notification livrée.
 - [x] **Étape 2 (Djoko) : conditions.** Mode Concentration coupé, son activé, réglage automatique de l'heure actif, app
   au premier plan. Question : « Concentration actif, heure automatique (oui, non pour chacun) ? ».
-- [ ] **Étape 3 : dix essais au premier plan.** Le Mac écrit `ecrire-attente 1` à `10`, à 90 s d'intervalle.
+- [x] **Étape 3 : dix essais au premier plan.** Le Mac écrit `ecrire-attente 1` à `10`, à 90 s d'intervalle.
   L'iPhone note « reçue au premier plan ». Latence = heure de réception moins heure de l'accusé du serveur. Témoin
   négatif : une fenêtre de 90 s sans écriture, où rien ne doit arriver.
 - [ ] **Étape 4 : trois essais app fermée, téléphone verrouillé.** Annoncer chaque écriture à Djoko ; question à
