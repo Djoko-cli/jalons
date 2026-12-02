@@ -220,7 +220,7 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
   1. abonnement refusé ;
   2. abonnement créé mais aucune notification ;
   3. notification livrée.
-- [ ] **Étape 2 (Djoko) : conditions.** Mode Concentration coupé, son activé, réglage automatique de l'heure actif, app
+- [x] **Étape 2 (Djoko) : conditions.** Mode Concentration coupé, son activé, réglage automatique de l'heure actif, app
   au premier plan. Question : « Concentration actif, heure automatique (oui, non pour chacun) ? ».
 - [ ] **Étape 3 : dix essais au premier plan.** Le Mac écrit `ecrire-attente 1` à `10`, à 90 s d'intervalle.
   L'iPhone note « reçue au premier plan ». Latence = heure de réception moins heure de l'accusé du serveur. Témoin
