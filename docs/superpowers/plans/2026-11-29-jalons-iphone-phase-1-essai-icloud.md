@@ -247,14 +247,14 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
 
 ### Tâche 7 : verdicts, report dans la spec, clôture
 
-- [ ] **Étape 1 : registre.** Pour chaque critère, l'issue (tenu, échoué, non mesuré) et ses mesures, avec les lignes de
+- [x] **Étape 1 : registre.** Pour chaque critère, l'issue (tenu, échoué, non mesuré) et ses mesures, avec les lignes de
   journal qui les portent. Ranger `mac.log` et `iphone.log` dans l'espace de l'essai.
-- [ ] **Étape 2 : spec.** Dans « Risques », passer chaque supposé mesuré en « constaté (phase 1, date) » ou en
+- [x] **Étape 2 : spec.** Dans « Risques », passer chaque supposé mesuré en « constaté (phase 1, date) » ou en
   « démenti ». Pour tout fait démenti, lister au registre les décisions de la spec qui le supposaient, avec pour chacune
   « tient, change, ou essai à prévoir » (plans-djoko, règle 18), et le dire à Djoko.
-- [ ] **Étape 3 : nettoyer iCloud.** `-essaiICloud effacer-temoins` (enregistrements témoins du Mac et de l'iPhone) ;
+- [x] **Étape 3 : nettoyer iCloud.** `-essaiICloud effacer-temoins` (enregistrements témoins du Mac et de l'iPhone) ;
   l'app retire l'abonnement `attentes`. Le schéma déployé reste, c'est voulu.
-- [ ] **Étape 4 : clôture** (plans-djoko, règle 20) :
+- [x] **Étape 4 : clôture** (plans-djoko, règle 20) :
   1. si les critères 1 et 2 tiennent, cocher la phase 1 de la feuille de route de la spec ; contrôle Jalons
      (`-specPath … -snapshotDir … -quitAfterSnapshot -noWatch`, puis lire `frise.png`, non vide) ;
   2. inventaire de l'arbre ignoré de la copie (`git status --porcelain --ignored`) ; copie sans écraser vers l'espace
