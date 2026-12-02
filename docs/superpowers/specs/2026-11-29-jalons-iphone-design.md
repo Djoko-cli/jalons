@@ -46,7 +46,7 @@ indiquée.
 |---|---|---|
 | Fraîcheur à l'ouverture | L'app montre le dernier état publié en moins de 3 s, avec sa date | Phase 4, au banc |
 | Tâche cochée sur le Mac | Visible sur l'iPhone, app au premier plan, en moins de 30 s | Phase 4, au banc |
-| Plan qui se met à attendre | Notification sur l'iPhone en moins de 1 min, Mac réveillé | Phase 1 (iCloud seul), phase 5 (de bout en bout) |
+| Plan qui se met à attendre | Notification sur l'iPhone en moins de 1 min, Mac réveillé | Phase 1 (iCloud seul : constaté, moins de 1 s), phase 5 (de bout en bout) |
 | Une notification par attente | Jamais deux pour la même attente, même si le Mac republie ou redémarre | Phase 5, au banc |
 | Attente résolue | Disparaît de l'app et des widgets en moins de 1 min ; sa notification s'efface du centre de notifications au réveil suivant de l'app | Phase 5, au banc |
 | Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
@@ -146,7 +146,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   — <feuille> : <question> ». Le texte vient des champs de l'enregistrement.
 - Un réglage de l'app coupe ou rétablit l'abonnement.
 - L'effacement d'une notification d'attente résolue (propriétés perçues) suppose que l'app voie les notifications
-  livrées par CloudKit parmi les siennes (supposé) ; la phase 1 le mesure. Sinon, ce critère revient à Djoko.
+  livrées par CloudKit parmi les siennes : constaté (phase 1, 02/12/2026), l'app les liste et les retire.
+- L'abonnement naît en Development avant toute publication : CloudKit refuse de le créer directement en Production
+  (« attempting to create a subscription in a production container » ; page `CKSubscription` d'Apple). Constaté en
+  phase 1 (02/12/2026) : accepté en Production après sa création en Development, sans que le déploiement suivant ait
+  porté de changement (cause non départagée : création préalable, ou délai après le premier déploiement). La phase 5
+  crée l'abonnement en Development, puis vérifie sa création en Production.
 
 ### 5. Les widgets
 
@@ -168,11 +173,17 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - La Jalons du Mac reçoit les droits iCloud (CloudKit, conteneur `iCloud.io.github.djoko-cli.jalons`) et embarque un
   profil d'approvisionnement Developer ID ; `publier.sh` l'embarque et le vérifie, avec un cliquet comme pour la
-  notarisation.
+  notarisation. Le contrôle porte sur la nature du profil, jamais sur son nom : `ProvisionsAllDevices`, certificat
+  Developer ID Application identique à celui qui signe (empreinte), environnement Production. Une app signée
+  Developer ID qui embarque un profil de développement macOS est tuée au lancement (AMFI, « No matching profile
+  found ») : constaté en phase 1.
+  Échéances : le fichier du profil court environ dix-huit ans, son certificat environ cinq ; `publier.sh` avertit
+  avant celle du certificat (supposée déterminante).
 - **Environnement CloudKit** : les deux apps visent Production. L'app iOS de développement le déclare dans ses droits
   (`com.apple.developer.icloud-container-environment`) ; le schéma naît en Development, puis Djoko le déploie en
-  Production depuis la console CloudKit. Supposé : une app Developer ID ne vise que Production, et une app iOS de
-  développement peut viser Production ; la phase 1 le prouve, c'est son piège le plus probable.
+  Production depuis la console CloudKit. Constaté (phase 1, 02/12/2026) : le profil Developer ID n'autorise que
+  Production ; le profil de développement iOS, géré par Xcode, autorise Production et Development, et l'app iOS de
+  développement lit, écrit et reçoit les notifications en Production.
 - **Gestes de Djoko** : la phase 1 décrit pas à pas ce qu'il fait lui-même dans le portail développeur (identifiant
   d'app, conteneur, profil Developer ID) et dans la console CloudKit (déploiement du schéma). Aucune session ne s'y
   connecte.
@@ -195,19 +206,23 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - **Constaté** (Apple, page des capacités macOS, lue le 29/11) : une app Developer ID a droit à CloudKit, au stockage
   clé-valeur, aux notifications push et aux groupes d'apps.
-- **Supposé** : un profil Developer ID avec iCloud marche en pratique pour une app notarisée hors bac à sable ; les
-  forums sont partagés. Mesure : phase 1.
+- **Constaté en partie** (phase 1, 02/12/2026) : une Jalons signée Developer ID, hors bac à sable, avec son profil
+  Developer ID, écrit et lit dans la base privée de Production ; sans notarisation. La phase 3 refait la preuve avec la
+  notarisation.
 - **Constaté** (fiches de session, 29/11) : 154 fiches ; `status_category` vaut `completed`, `blocked`, `review_ready`
   ou manque ; `needs_action` est renseigné pour les 41 fiches `blocked` et pour elles seules, en 240 caractères au plus ;
   `cwd` est partout.
 - **Supposé** : ce format tiendra aux mises à jour de l'app Claude. Lecture défensive et « illisible » sinon (§ 2).
-- **Supposé** : une notification visible d'abonnement CloudKit arrive sur iOS 27 sans serveur ni clé APNs (documentée
-  par `CKSubscription.NotificationInfo.alertBody` ; des pannes de push silencieuses sont rapportées sur macOS). Mesure :
-  phase 1.
+- **Constaté** (phase 1, 02/12/2026) : une notification visible d'abonnement CloudKit arrive sur iOS 27 sans serveur ni
+  clé APNs, pour une app iOS de développement abonnée en Production : 10 sur 10 au premier plan en moins d'une
+  seconde, 3 sur 3 app fermée et téléphone verrouillé, texte localisé rempli par les champs de l'enregistrement.
 - **Constaté** (Apple, forum DTS et guide de conception) : une Activité en direct reste active 8 h au plus, puis 4 h au
   plus sur l'écran verrouillé après sa fin ; elle quitte la Dynamic Island dès sa fin.
 - **Supposé** : le rythme de rafraîchissement des widgets accordé par iOS. Mesure : phase 5.
-- **Supposé** : le profil de développement iOS se renouvelle chaque année avec un compte payant, comme pour Platine.
+- **Constaté** (phase 1) : le profil de développement iOS de l'app expire un an après sa création ; son renouvellement
+  par Xcode à la reconstruction reste **supposé**, comme pour Platine.
+- **Constaté** (phase 1) : une requête CloudKit ne voit pas un enregistrement 0,6 s après son écriture, mais le voit
+  15 s après (index différés, supposé). La lecture par jeton de changements (§ 1) reste à mesurer en phase 3 ou 4.
 - **Supposé** : un lien profond ouvrirait une session de l'app Claude ; le schéma `claude://` existe, le chemin d'une
   session est inconnu. Hors du cœur : à explorer après la phase 5.
 
@@ -220,7 +235,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 ## Feuille de route
 
-- [ ] Phase 1 : essai témoin iCloud
+- [x] Phase 1 : essai témoin iCloud
 - [ ] Phase 2 : attentes des sessions sur le Mac
 - [ ] Phase 3 : publication de l'état dans iCloud
 - [ ] Phase 4 : app iOS, liste et frises
