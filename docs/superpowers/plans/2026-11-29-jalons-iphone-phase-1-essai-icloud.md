@@ -84,11 +84,11 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
   associer le conteneur `iCloud.io.github.djoko-cli.jalons`, créé au besoin (Identifiers → iCloud Containers). Le profil
   Developer ID et son certificat relèvent du titulaire du compte : c'est Djoko. Question : « identifiant créé, déjà là,
   ou refusé (message ?) ».
-- [ ] **Étape 3 (Djoko) : le profil Developer ID.** Profiles → nouveau profil « Developer ID » pour macOS, App ID
+- [x] **Étape 3 (Djoko) : le profil Developer ID.** Profiles → nouveau profil « Developer ID » pour macOS, App ID
   `io.github.djoko-cli.jalons`, certificat Developer ID Application. Si l'identifiant existait déjà et vient de
   recevoir iCloud, le profil doit être neuf (régénéré après le changement). Le télécharger et le déposer à
   `~/Library/Developer/Jalons/developer-id.provisionprofile`.
-- [ ] **Étape 4 : lire le profil** (commande à lancer une première fois sur le vrai profil) :
+- [x] **Étape 4 : lire le profil** (commande à lancer une première fois sur le vrai profil) :
   `security cms -D -i ~/Library/Developer/Jalons/developer-id.provisionprofile | plutil -extract Entitlements json -o - - | ~/.claude/outils/masquer`,
   puis la date `ExpirationDate` du profil. Au registre :
   - `com.apple.developer.icloud-container-identifiers` contient le conteneur ;
@@ -180,10 +180,10 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
 `ecrire-attente <n>`, `lire`, `effacer-temoins`) et `Sources/Jalons/JalonsApp.swift` (l'option exécute l'action, écrit
 le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signer-essai.sh`.
 
-- [ ] **Étape 1 : écrire l'option.** Mêmes enregistrements et même format de journal que l'app iOS. `etat` note
+- [x] **Étape 1 : écrire l'option.** Mêmes enregistrements et même format de journal que l'app iOS. `etat` note
   l'environnement des droits signés et `accountStatus`. `ecrire-attente <n>` écrit une `Attente` dont la `question`
   vaut « Question témoin <n> » et le `titreFeuille` « Feuille témoin 1 », et note l'heure de l'accusé du serveur.
-- [ ] **Étape 2 : écrire `signer-essai.sh`.** L'app n'embarque ni framework, ni assistant, ni extension (constaté le
+- [x] **Étape 2 : écrire `signer-essai.sh`.** L'app n'embarque ni framework, ni assistant, ni extension (constaté le
   29/11 sur la 0.4.0) : on ne signe que l'app.
   1. `scripts/build-app.sh --sortie ~/Library/Caches/jalons-build/essai-icloud` (signature ad hoc) ;
   2. copier le profil dans `Contents/embedded.provisionprofile` ;
@@ -198,11 +198,11 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
 
   Écart avec le réel, à écrire au registre (plans-djoko, règle 9) : copie non notarisée. La phase 3 refait la preuve
   avec la notarisation.
-- [ ] **Étape 3 : témoin du mode de lancement.** Lancer `etat` par le binaire
+- [x] **Étape 3 : témoin du mode de lancement.** Lancer `etat` par le binaire
   (`…/Jalons.app/Contents/MacOS/Jalons -essaiICloud etat <journal>`), puis une fois par
   `open -n …/Jalons.app --args -essaiICloud etat <journal-2>`. Les deux journaux doivent dire la même chose, sinon le
   mode de lancement entre dans le verdict.
-- [ ] **Étape 4 : mesurer le critère 1.** `ecrire-feuille`, puis `lire`. Issues :
+- [x] **Étape 4 : mesurer le critère 1.** `ecrire-feuille`, puis `lire`. Issues :
   - **(a) écrit et relu** : critère 1 tenu ;
   - **(b) refus de signature ou de droits au lancement** : lire `/usr/bin/log show --last 5m --predicate 'process ==
     "amfid" OR process == "taskgated"'`, masqué. Une erreur -67050 sur les droits iCloud a été rapportée une fois
