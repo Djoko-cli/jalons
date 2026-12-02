@@ -210,7 +210,7 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
   - **(c) erreur CloudKit** : code complet au journal.
 
   Pour (b) et (c), rien n'est conclu avant d'avoir relevé les conditions (compte, environnement, profil, expiration).
-- [ ] **Étape 5 : critère 2.** Sur l'iPhone, « Lire les feuilles » : la feuille du Mac apparaît, avec son `publieLe`.
+- [x] **Étape 5 : critère 2.** Sur l'iPhone, « Lire les feuilles » : la feuille du Mac apparaît, avec son `publieLe`.
   Témoin : la feuille d'essai de l'iPhone en Production apparaît aussi, donc le lecteur marche même si le Mac échoue.
 
 ### Tâche 5 : notifications d'attente (critère 3)
