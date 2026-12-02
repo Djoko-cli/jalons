@@ -162,7 +162,7 @@ Les conditions qui faussent le plus sûrement un verdict, chacune relevée au jo
 
 ### Tâche 3 : schéma en Development, puis déploiement en Production
 
-- [ ] **Étape 1 : témoin du lecteur.** Sur l'iPhone, « Écrire des témoins » puis « Lire les feuilles » : la feuille
+- [x] **Étape 1 : témoin du lecteur.** Sur l'iPhone, « Écrire des témoins » puis « Lire les feuilles » : la feuille
   témoin revient. L'app lit donc ce qui existe, avant qu'on lui demande de lire ce qu'écrit le Mac.
 - [x] **Étape 2 (Djoko) : contrôler, indexer, déployer.** Console CloudKit, conteneur, Development. Condition : la
   console liste la zone `Jalons` et les types `Feuille` (4 champs) et `Attente` (5 champs), avec les noms et les types
