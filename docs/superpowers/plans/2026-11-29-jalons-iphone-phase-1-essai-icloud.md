@@ -215,7 +215,7 @@ le journal, puis quitte, comme `-quitAfterSnapshot`). Espace de l'essai : `signe
 
 ### Tâche 5 : notifications d'attente (critère 3)
 
-- [ ] **Étape 1 : s'abonner.** « S'abonner aux attentes » : le journal note le succès ou le code complet, puis la liste
+- [x] **Étape 1 : s'abonner.** « S'abonner aux attentes » : le journal note le succès ou le code complet, puis la liste
   des abonnements. Trois issues, chacune au registre :
   1. abonnement refusé ;
   2. abonnement créé mais aucune notification ;
