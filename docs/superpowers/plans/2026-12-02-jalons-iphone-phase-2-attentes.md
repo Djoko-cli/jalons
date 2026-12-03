@@ -92,8 +92,11 @@ attente de toi » dans le menu.
 
 ### Tâche 3 : relecture du prototype
 
-- [ ] Fiche de relecture sur une révision figée : la spec, ce plan, le diff de la branche ; contrôle de risque nommé :
+- [x] Fiche de relecture sur une révision figée : la spec, ce plan, le diff de la branche ; contrôle de risque nommé :
   le lecteur lancé en lecture seule sur les vraies fiches, ses comptes comparés au relevé indépendant du 02/12.
+  Le 03/12/2026 : révision `e2611e8` relue par un agent neuf (Sonnet) ; contrôle fait par le contrôleur, pour ne
+  pas ouvrir de fenêtres sur l'écran de Djoko : lecteur Swift et comptage Python indépendant identiques sur les vraies
+  fiches (159 lues, 63 archivées ; non archivées : 33 t'attend, 6 à relire, 48 terminées, 9 sans résumé).
 - [ ] Rapport rangé dans `.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/` ; chaque constat traité, ou
   écarté avec sa raison.
 
