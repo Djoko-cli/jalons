@@ -8,6 +8,22 @@ struct MenuContent: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let waits = model.menuWaits
+        if !waits.isEmpty {
+            Section("En attente de toi") {
+                ForEach(waits) { line in
+                    Button {
+                        ClaudeApp.open()
+                    } label: {
+                        Label(line.title, systemImage: line.glyph.rawValue)
+                    }
+                    if let detail = line.detail {
+                        Text(detail)
+                    }
+                }
+            }
+            Divider()
+        }
         if let primary = model.primary {
             switch primary.state {
             case .loaded(let roadmap):
@@ -20,6 +36,9 @@ struct MenuContent: View {
         }
         ForEach(model.trackers.filter(\.watchUnavailable)) { tracker in
             Text("Surveillance indisponible pour \(tracker.specURL.lastPathComponent) : relecture chaque minute")
+        }
+        ForEach(model.sessionsNotices, id: \.self) { notice in
+            Text(notice)
         }
         Divider()
         if !model.trackers.isEmpty {

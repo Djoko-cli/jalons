@@ -12,7 +12,8 @@ struct TimelineView: View {
             TimelineBackground()
             switch tracker.state {
             case .loaded(let roadmap):
-                RoadmapTimeline(roadmap: roadmap)
+                RoadmapTimeline(roadmap: roadmap, waits: tracker.model?.waits(for: tracker) ?? [],
+                                now: tracker.model?.sessions.now ?? Date())
                     .id(roadmap.specURL)
             case .failed(let failure):
                 FailureView(failure: failure)
@@ -24,12 +25,15 @@ struct TimelineView: View {
 
 private struct RoadmapTimeline: View {
     let roadmap: Roadmap
-    /// Les phases dépliées ou repliées à la main ; sinon seule la phase en cours est dépliée.
+    /// Les sessions qui attendent Djoko sur cette feuille : dans l'en-tête (feuille entière) ou sur un plan.
+    let waits: [Wait]
+    let now: Date
+    /// Les phases dépliées ou repliées à la main ; sinon la phase en cours, et celles qui portent une attente.
     @State private var overrides: [Int: Bool] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Header(roadmap: roadmap)
+            Header(roadmap: roadmap, waits: waits.filter { $0.plan == nil }, now: now)
                 .padding(.horizontal, 16)
                 .padding(.top, 30)
                 .padding(.bottom, 12)
@@ -58,18 +62,58 @@ private struct RoadmapTimeline: View {
                  isFirst: index == 0, isLast: index == roadmap.phases.count - 1,
                  upperDone: index > 0 && roadmap.phases[index - 1].isChecked,
                  highlighted: Presentation.highlightedTask(phase, in: roadmap),
+                 waits: Presentation.waits(waits, in: phase), now: now,
                  isExpanded: isExpanded(phase)) {
             overrides[phase.number] = !isExpanded(phase)
         }
     }
 
     private func isExpanded(_ phase: Phase) -> Bool {
-        overrides[phase.number] ?? (roadmap.status(of: phase) == .current)
+        overrides[phase.number]
+            ?? (roadmap.status(of: phase) == .current || !Presentation.waits(waits, in: phase).isEmpty)
+    }
+}
+
+/// Une attente sur la frise, en violet (le seul canal libre) : le glyphe et l'âge, puis la question, ou pour une
+/// relecture le titre de la session ; le titre de la session en bulle d'aide. Un clic ouvre l'app Claude.
+private struct WaitBlock: View {
+    let wait: Wait
+    let now: Date
+
+    var body: some View {
+        Button {
+            ClaudeApp.open()
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(Presentation.waitHeadline(wait, now: now),
+                      systemImage: (Presentation.waitGlyph([wait]) ?? .hand).rawValue)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.purple)
+                Text(Presentation.waitDetail(wait))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(wait.sessionTitle.isEmpty ? "Ouvrir l'app Claude" : "\(wait.sessionTitle) · ouvrir l'app Claude")
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Ouvre l'app Claude")
     }
 }
 
 private struct Header: View {
+    @Environment(RoadmapTracker.self) private var tracker
     let roadmap: Roadmap
+    /// Les attentes de la feuille entière.
+    let waits: [Wait]
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -86,6 +130,28 @@ private struct Header: View {
                  : Wording.phasesDone(roadmap.doneCount, of: roadmap.phases.count))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            ForEach(waits) { wait in
+                WaitBlock(wait: wait, now: now)
+                    .padding(.top, 2)
+            }
+            // Les attentes du dépôt sans plan précis sont sur une autre frise : une ligne y renvoie, et la fait venir.
+            if let pointer = tracker.model?.waitPointer(for: tracker) {
+                Button {
+                    tracker.model?.trackers.first { $0.path == pointer.homePath }?.showPanel()
+                } label: {
+                    Label(pointer.text, systemImage: pointer.glyph.rawValue)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.purple)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 5)
+                        .padding(.horizontal, 8)
+                        .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Afficher la frise « \(pointer.homeTitle) »")
+                .padding(.top, 2)
+            }
         }
     }
 }
@@ -121,6 +187,9 @@ private struct PhaseRow: View {
     let upperDone: Bool
     /// La tâche mise en avant (voir `Presentation.highlightedTask`).
     let highlighted: PhaseTask?
+    /// Les attentes rattachées aux plans de la phase.
+    let waits: [Wait]
+    let now: Date
     let isExpanded: Bool
     let toggle: () -> Void
 
@@ -142,6 +211,13 @@ private struct PhaseRow: View {
                                 .foregroundStyle(status == .upcoming ? .secondary : .primary)
                         }
                         Spacer(minLength: 8)
+                        if let glyph = Presentation.waitGlyph(waits) {
+                            Image(systemName: glyph.rawValue)
+                                .font(.caption)
+                                .foregroundStyle(Color.purple)
+                                .help(Wording.waitingSessions(waits.count) ?? "")
+                                .accessibilityLabel(Wording.waitingSessions(waits.count) ?? "")
+                        }
                         Text(subtitle.text)
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(subtitle.isWarning ? Color.orange : Color.secondary)
@@ -156,7 +232,7 @@ private struct PhaseRow: View {
                 }
                 .buttonStyle(.plain)
                 if isExpanded {
-                    TaskList(phase: phase, highlighted: highlighted)
+                    TaskList(phase: phase, highlighted: highlighted, waits: waits, now: now)
                 }
             }
             .padding(.vertical, 8)
@@ -167,7 +243,7 @@ private struct PhaseRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var canExpand: Bool { !phase.tasks.isEmpty || !phase.unreadablePlans.isEmpty }
+    private var canExpand: Bool { !phase.tasks.isEmpty || !phase.unreadablePlans.isEmpty || !waits.isEmpty }
 }
 
 /// Le rail : un segment vers la phase précédente, le nœud, un segment vers la suivante (vert entre phases finies).
@@ -235,6 +311,9 @@ private struct TaskList: View {
     @Environment(RoadmapTracker.self) private var tracker
     let phase: Phase
     let highlighted: PhaseTask?
+    /// Les attentes rattachées aux plans de la phase : sous le titre de leur plan.
+    let waits: [Wait]
+    let now: Date
     /// Les tâches dépliées ou repliées à la main, par `PhaseTask.key`.
     @State private var overrides: [String: Bool] = [:]
 
@@ -242,11 +321,20 @@ private struct TaskList: View {
         let tasks = phase.tasks
         // La première tâche de chaque plan, sous le titre du plan quand la phase en a plusieurs.
         let planStarts = Set(Dictionary(grouping: tasks, by: \.plan).values.compactMap { $0.first?.id })
+        let waitsByPlan = Dictionary(grouping: waits) { $0.plan }
+        // Un plan qui attend mais n'a aucune tâche : son titre et ses attentes, après les tâches.
+        let plansWithTasks = Set(tasks.map(\.plan))
+        let waitingWithoutTasks = phase.plans.filter { !plansWithTasks.contains($0.url) && waitsByPlan[$0.url] != nil }
         VStack(alignment: .leading, spacing: 5) {
             ForEach(tasks) { item in
-                if planStarts.contains(item.id), phase.plans.count > 1 || item.copyName != nil {
-                    PlanHeader(title: item.planTitle, copyName: item.copyName)
-                        .padding(.top, item.id == tasks.first?.id ? 0 : 4)
+                if planStarts.contains(item.id) {
+                    if phase.plans.count > 1 || item.copyName != nil {
+                        PlanHeader(title: item.planTitle, copyName: item.copyName)
+                            .padding(.top, item.id == tasks.first?.id ? 0 : 4)
+                    }
+                    ForEach(waitsByPlan[item.plan] ?? []) { wait in
+                        WaitBlock(wait: wait, now: now)
+                    }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Button {
@@ -289,6 +377,13 @@ private struct TaskList: View {
                 if isExpanded(item) {
                     StepList(item: item, highlightsNext: item.id == highlighted?.id)
                         .padding(.leading, 22)
+                }
+            }
+            ForEach(waitingWithoutTasks, id: \.url) { plan in
+                PlanHeader(title: plan.title ?? plan.url.deletingPathExtension().lastPathComponent, copyName: plan.copyName)
+                    .padding(.top, tasks.isEmpty ? 0 : 4)
+                ForEach(waitsByPlan[plan.url] ?? []) { wait in
+                    WaitBlock(wait: wait, now: now)
                 }
             }
             ForEach(phase.unreadablePlans, id: \.self) { url in
@@ -415,7 +510,18 @@ private struct Footer: View {
     var body: some View {
         let warnings = Presentation.warnings(roadmap)
             + (tracker.watchUnavailable ? ["Surveillance des fichiers indisponible : relecture chaque minute"] : [])
+        // Les fiches de session : une lecture incomplète se dit sur chaque frise, jamais « rien ne t'attend ».
+        let notices = tracker.model?.sessionsNotices ?? []
         VStack(alignment: .leading, spacing: 4) {
+            if !notices.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(notices, id: \.self) { notice in
+                        Label(notice, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                    }
+                }
+                .foregroundStyle(Color.orange)
+            }
             if !warnings.isEmpty {
                 // L'orange ne vaut que pour les avertissements : `.secondary` se calcule à partir du style hérité.
                 VStack(alignment: .leading, spacing: 2) {
@@ -455,6 +561,12 @@ private struct FailureView: View {
                 // Différés : ces actions ferment la fenêtre qui porte ces boutons.
                 Button("Ne plus suivre") { Task { @MainActor in tracker.model?.remove(tracker) } }
                 Button("Choisir une autre spec…") { Task { @MainActor in tracker.model?.replaceInteractively(tracker) } }
+            }
+            // Une lecture incomplète des fiches de session se dit aussi sur une frise en échec.
+            ForEach(tracker.model?.sessionsNotices ?? [], id: \.self) { notice in
+                Label(notice, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(Color.orange)
             }
         }
         .padding(24)

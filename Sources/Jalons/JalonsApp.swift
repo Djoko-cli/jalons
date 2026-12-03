@@ -29,7 +29,10 @@ struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Image(nsImage: MenuBarIcon.image(for: model.primaryState))
-            .accessibilityLabel(Presentation.accessibilityLabel(model.primaryState))
+        Image(nsImage: MenuBarIcon.image(for: model.primaryState, waitingSessions: model.waitingSessionCount,
+                                         sessionsWarning: model.sessionsWarning))
+            .accessibilityLabel(Presentation.accessibilityLabel(model.primaryState,
+                                                                waitingSessions: model.waitingSessionCount,
+                                                                sessionsWarning: model.sessionsWarning))
     }
 }

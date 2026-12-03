@@ -24,10 +24,17 @@ import Testing
         try FileManager.default.createDirectory(at: spec.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "# Projet\n\n- [ ] Phase 1 : socle\n".write(to: spec, atomically: true, encoding: .utf8)
 
-        let model = AppModel(options: LaunchOptions(arguments: ["Jalons", "-settingsSuite", suite]))
+        // Jamais les fiches de l'app Claude dans un test : un dossier de fiches vide, à lui.
+        let sessions = root.appendingPathComponent("fiches", isDirectory: true)
+        try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
+        let model = AppModel(options: LaunchOptions(arguments: ["Jalons", "-settingsSuite", suite,
+                                                                "-sessionsDir", sessions.path]))
         model.start()
         model.add(spec)
-        defer { for tracker in model.trackers { model.remove(tracker) } }
+        defer {
+            for tracker in model.trackers { model.remove(tracker) }
+            model.sessions.stop()
+        }
         let tracker = try #require(model.trackers.first)
         try await Task.sleep(for: .milliseconds(500))
 

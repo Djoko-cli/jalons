@@ -8,6 +8,8 @@ final class RoadmapTracker: Identifiable {
     /// Le chemin de la spec, tel qu'il est enregistré dans la liste suivie.
     let path: String
     private(set) var state: RoadmapState = .failed(.noSpecChosen)
+    /// Le dépôt, les copies de travail et les plans lus dans chacune : de quoi y rattacher les attentes des sessions.
+    private(set) var waitPlace = WaitPlace(repository: "", copyRoots: [], plansByCopy: [:])
     private(set) var isPanelVisible = false
     /// La surveillance des fichiers n'a pas pu démarrer : relecture de secours chaque minute, et avertissement affiché.
     private(set) var watchUnavailable = false
@@ -63,7 +65,9 @@ final class RoadmapTracker: Identifiable {
     /// dossier des plans du même chemin, même si un dossier intermédiaire est un lien symbolique.
     func reload() {
         guard !isStopped else { return }
-        state = RoadmapLoader.load(specURL: URL(fileURLWithPath: canonicalPath(specURL)))
+        let spec = URL(fileURLWithPath: canonicalPath(specURL))
+        state = RoadmapLoader.load(specURL: spec)
+        waitPlace = WaitPlace(specURL: spec, roadmap: state.roadmap)
         model?.refreshLaunchAtLogin()
         // Une copie apparue ou disparue : surveiller ses plans, puis relire ce qui a pu changer entre-temps.
         if watchedScope != nil, currentScope() != watchedScope {

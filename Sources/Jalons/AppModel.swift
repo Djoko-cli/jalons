@@ -13,6 +13,8 @@ final class AppModel {
     private(set) var launchAtLoginNote: String?
 
     let options: LaunchOptions
+    /// Les fiches de session de l'app Claude : les attentes de Djoko.
+    let sessions: SessionsMonitor
     @ObservationIgnored private let defaults: UserDefaults
 
     static let followedKey = "feuillesDeRoute"
@@ -24,11 +26,103 @@ final class AppModel {
     init(options: LaunchOptions) {
         self.options = options
         defaults = options.settingsSuite.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+        let directory = options.sessionsDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? Self.defaultSessionsDirectory
+        sessions = SessionsMonitor(directory: directory, noWatch: options.noWatch)
+    }
+
+    /// Les attentes de chaque feuille suivie, par chemin suivi (voir `WaitBoard`) ; aucune avant la première lecture.
+    var waitsByRoadmap: [String: [Wait]] { waitLayout.waits }
+
+    /// Les attentes et les renvois de chaque feuille ; les feuilles dans l'ordre du menu, la principale d'abord.
+    var waitLayout: WaitBoard.Layout {
+        guard let records = sessions.snapshot?.records else { return WaitBoard.Layout(waits: [:], pointers: [:]) }
+        return WaitBoard.assign(records, to: orderedTrackers.map { (key: $0.path, place: $0.waitPlace) })
+    }
+
+    /// Les feuilles suivies dans l'ordre du menu : la principale d'abord.
+    var orderedTrackers: [RoadmapTracker] {
+        primary.map { primary in [primary] + trackers.filter { $0 !== primary } } ?? trackers
+    }
+
+    func waits(for tracker: RoadmapTracker) -> [Wait] { waitsByRoadmap[tracker.path] ?? [] }
+
+    /// Le renvoi d'une frise vers celle du même dépôt qui porte ses attentes sans plan précis.
+    struct WaitPointerLine: Equatable {
+        var text: String
+        var glyph: WaitGlyph
+        var count: Int
+        var homeTitle: String
+        var homePath: String
+    }
+
+    func waitPointer(for tracker: RoadmapTracker) -> WaitPointerLine? {
+        guard let pointer = waitLayout.pointers[tracker.path], !pointer.waits.isEmpty,
+              let home = trackers.first(where: { $0.path == pointer.homeKey }) else { return nil }
+        let title = home.state.roadmap?.title ?? home.specURL.lastPathComponent
+        return WaitPointerLine(text: Presentation.waitPointerText(count: pointer.waits.count, homeTitle: title),
+                               glyph: Presentation.waitGlyph(pointer.waits) ?? .hand, count: pointer.waits.count,
+                               homeTitle: title, homePath: home.path)
+    }
+
+    /// Le nombre de sessions qui attendent Djoko, toutes feuilles confondues.
+    var waitingSessionCount: Int { Set(waitsByRoadmap.values.flatMap { $0.map(\.sessionID) }).count }
+
+    /// L'avertissement d'une lecture incomplète des fiches ; nil quand elle est complète, ou pas encore faite.
+    var sessionsWarning: String? { sessions.snapshot?.problem.map(Presentation.sessionsWarning) }
+
+    /// Les avis de la lecture des fiches, en pied de frise et dans le menu.
+    var sessionsNotices: [String] {
+        (sessionsWarning.map { [$0] } ?? [])
+            + (sessions.watchUnavailable ? ["Surveillance des sessions indisponible : relecture chaque minute"] : [])
+    }
+
+    /// Une ligne de la section « En attente de toi » du menu.
+    struct MenuWait: Identifiable {
+        var id: String
+        var title: String
+        var detail: String?
+        var glyph: WaitGlyph
+        var since: Date
+    }
+
+    /// Les sessions qui attendent, une ligne chacune, de la plus ancienne à la plus récente. Une session rattachée à
+    /// plusieurs feuilles (les en-têtes des feuilles d'un même dépôt) est nommée par son plan précis s'il y en a un,
+    /// sinon par la première feuille, la principale d'abord.
+    var menuWaits: [MenuWait] {
+        let board = waitsByRoadmap
+        let ordered = primary.map { primary in [primary] + trackers.filter { $0 !== primary } } ?? trackers
+        var seen = Set<String>()
+        var lines: [MenuWait] = []
+        for precise in [true, false] {
+            for tracker in ordered {
+                let roadmap = tracker.state.roadmap
+                let title = roadmap?.title ?? tracker.specURL.lastPathComponent
+                for wait in board[tracker.path] ?? [] where (wait.plan != nil) == precise {
+                    guard seen.insert(wait.sessionID).inserted else { continue }
+                    let phase = wait.plan.flatMap { roadmap?.phaseNumber(containing: $0) }
+                    lines.append(MenuWait(id: wait.sessionID,
+                                          title: Presentation.waitMenuTitle(wait, roadmapTitle: title, phase: phase,
+                                                                            now: sessions.now),
+                                          detail: Presentation.waitMenuDetail(wait),
+                                          glyph: Presentation.waitGlyph([wait]) ?? .hand, since: wait.since))
+                }
+            }
+        }
+        return lines.sorted { ($0.since, $0.id) < ($1.since, $1.id) }
     }
 
     /// `-specPath` suit cette seule spec, et une capture de mise au point ne doit rien changer : ni l'un ni l'autre
     /// n'enregistre la liste suivie.
     private var persists: Bool { options.specPath == nil && options.snapshotDirectory == nil }
+
+    /// Le dossier des fiches de session de l'app Claude, ou celui de `-sessionsDir`.
+    var sessionsDirectory: URL { sessions.directory }
+
+    static var defaultSessionsDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Claude/claude-code-sessions", isDirectory: true)
+    }
 
     /// La feuille de route de l'icône de la barre des menus.
     var primary: RoadmapTracker? { trackers.first { $0.path == followed.primary } ?? trackers.first }
@@ -38,6 +132,7 @@ final class AppModel {
     var anyPanelVisible: Bool { trackers.contains(where: \.isPanelVisible) }
 
     func start() {
+        sessions.start()
         followed = loadFollowed()
         // Reprise des anciens réglages, une seule fois : la place d'avant (`JalonsFrise`) l'emporte sur une place
         // laissée sous le nom propre à la spec par une mise au point, et la liste est aussitôt enregistrée.

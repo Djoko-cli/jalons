@@ -14,6 +14,8 @@ struct LaunchOptions: Sendable {
     var appearance: String?
     /// `-noWatch` : aucune surveillance du disque.
     var noWatch = false
+    /// `-sessionsDir <dossier>` : lit les fiches de session dans ce dossier plutôt que dans celui de l'app Claude.
+    var sessionsDirectory: String?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -28,5 +30,6 @@ struct LaunchOptions: Sendable {
         quitAfterSnapshot = arguments.contains("-quitAfterSnapshot")
         appearance = value(after: "-appearance")
         noWatch = arguments.contains("-noWatch")
+        sessionsDirectory = value(after: "-sessionsDir")
     }
 }

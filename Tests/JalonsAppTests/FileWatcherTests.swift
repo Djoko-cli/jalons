@@ -83,4 +83,17 @@ private final class Counter: @unchecked Sendable {
         #expect(none.specPath == nil)
         #expect(!none.noWatch)
     }
+
+    @Test func readsTheSessionsDirectory() {
+        #expect(LaunchOptions(arguments: ["Jalons", "-sessionsDir", "/tmp/fiches"]).sessionsDirectory == "/tmp/fiches")
+        #expect(LaunchOptions(arguments: ["Jalons"]).sessionsDirectory == nil)
+    }
+
+    @MainActor @Test func theSessionsDirectoryIsTheClaudeAppsUnlessGiven() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #expect(AppModel(options: LaunchOptions(arguments: ["Jalons"])).sessionsDirectory.path
+                == home + "/Library/Application Support/Claude/claude-code-sessions")
+        #expect(AppModel(options: LaunchOptions(arguments: ["Jalons", "-sessionsDir", "/tmp/fiches"])).sessionsDirectory.path
+                == "/tmp/fiches")
+    }
 }

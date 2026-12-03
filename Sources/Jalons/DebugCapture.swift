@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import JalonsCore
 
 /// Mise au point (`-snapshotDir <dossier>`) : écrit `frise.png` et `barre-des-menus.png` une fois la feuille de route lue,
 /// sans autorisation d'enregistrement d'écran, puisque l'app dessine ses propres fenêtres (modèle : Orchestre).
@@ -15,6 +16,17 @@ enum DebugCapture {
         model.showAllPanels()
         try? await Task.sleep(for: .seconds(1.5))
         try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        // Ce que la lecture des fiches de session a trouvé, en comptes seulement : le dossier de l'app Claude se lit-il
+        // depuis une Jalons signée (mesuré le 03/12/2026), et combien d'attentes se rattachent aux feuilles suivies.
+        // La lecture telle quelle pour le compte rendu, sans la grâce d'une seconde que le moniteur laisse à une fiche
+        // illisible ; les attentes rattachées, telles que les frises les montrent.
+        await model.sessions.scanNow()
+        var scanner = SessionsScanner(directory: model.sessionsDirectory)
+        let raw = scanner.scan()
+        let waits = model.waitsByRoadmap.values.flatMap { $0 }
+        let attached = "attentes rattachées : \(waits.count) (en-tête \(waits.filter { $0.plan == nil }.count), "
+            + "plans \(waits.filter { $0.plan != nil }.count))\n"
+        try? (raw.report + attached).write(toFile: "\(directory)/attentes.txt", atomically: true, encoding: .utf8)
         // La principale dans frise.png, les autres dans frise-2.png, frise-3.png… dans l'ordre de la liste.
         let ordered = model.primary.map { primary in [primary] + model.trackers.filter { $0 !== primary } } ?? []
         for (index, tracker) in ordered.enumerated() {
@@ -24,7 +36,9 @@ enum DebugCapture {
             try? await Task.sleep(for: .milliseconds(800))
             write(panel, to: index == 0 ? "\(directory)/frise.png" : "\(directory)/frise-\(index + 1).png")
         }
-        writeMenuBarIcon(MenuBarIcon.image(for: model.primaryState), to: "\(directory)/barre-des-menus.png")
+        writeMenuBarIcon(MenuBarIcon.image(for: model.primaryState, waitingSessions: model.waitingSessionCount,
+                                           sessionsWarning: model.sessionsWarning),
+                         to: "\(directory)/barre-des-menus.png")
         if model.options.quitAfterSnapshot {
             NSApplication.shared.terminate(nil)
             try? await Task.sleep(for: .seconds(2))

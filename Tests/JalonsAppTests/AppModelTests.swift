@@ -17,7 +17,10 @@ private final class Bench {
         folder = URL(fileURLWithPath: canonicalPath(FileManager.default.temporaryDirectory))
             .appendingPathComponent("jalons-modele-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var arguments = ["Jalons", "-settingsSuite", suite, "-noWatch"]
+        // Jamais les fiches de l'app Claude dans un test : un dossier de fiches vide, à lui.
+        let sessions = folder.appendingPathComponent("fiches", isDirectory: true)
+        try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
+        var arguments = ["Jalons", "-settingsSuite", suite, "-noWatch", "-sessionsDir", sessions.path]
         if let debugSpec {
             let url = folder.appendingPathComponent(debugSpec)
             try "# \(debugSpec)\n\n- [ ] Phase 1 : socle\n".write(to: url, atomically: true, encoding: .utf8)
@@ -39,6 +42,7 @@ private final class Bench {
 
     func tearDown() {
         for tracker in model.trackers { model.remove(tracker) }
+        model.sessions.stop()
         UserDefaults().removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: folder)
     }
