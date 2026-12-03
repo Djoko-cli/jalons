@@ -1,0 +1,205 @@
+import Foundation
+import Testing
+@testable import JalonsCore
+
+/// Un compteur de lectures de fiches, partagé avec le lecteur injecté.
+private final class ParseCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var names: [String] = []
+
+    func note(_ name: String) { lock.withLock { names.append(name) } }
+    var count: Int { lock.withLock { names.count } }
+    func reset() { lock.withLock { names = [] } }
+}
+
+/// La lecture du dossier des fiches : deux niveaux de dossiers, seules les fiches `local_*.json`, un problème dit en
+/// clair (jamais une liste vide à sa place), et le cache qui ne relit que les fiches changées.
+@Suite(.serialized) struct SessionsScannerTests {
+    @Test func readsTheFichesTwoLevelsDownAndNothingElse() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try folder.write(SessionFixtures.data(), name: "local_b.json")
+        try folder.write(Data("{}".utf8), name: "tasks.json")
+        try folder.write(Data("x".utf8), name: "deleted_c")
+        try folder.write(Data("{}".utf8), name: "local_d.txt")
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id).sorted() == ["local_a", "local_b"])
+        #expect(snapshot.problem == nil)
+    }
+
+    @Test func aFicheOutsideTheKnownLayoutIsReportedNotIgnored() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try SessionFixtures.waiting(in: "/essai/depot")
+            .write(to: folder.root.appendingPathComponent("compte-essai/local_haut.json"))
+        let deeper = folder.leaf.appendingPathComponent("sous-dossier", isDirectory: true)
+        try FileManager.default.createDirectory(at: deeper, withIntermediateDirectories: true)
+        try SessionFixtures.waiting(in: "/essai/depot").write(to: deeper.appendingPathComponent("local_bas.json"))
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+        guard case .files(let problems) = snapshot.problem else {
+            Issue.record("une fiche hors de la disposition connue doit être signalée, pas ignorée")
+            return
+        }
+        #expect(problems.map(\.file).sorted() == ["local_bas.json", "local_haut.json"])
+        #expect(problems.allSatisfy { $0.error == .unknownFormat("fiche hors de la disposition connue") })
+    }
+
+    @Test func aFolderWithEntriesButNoRecognizedFicheIsAProblem() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(Data("{}".utf8), name: "tasks.json")
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.isEmpty)
+        #expect(snapshot.problem == .noRecognizedFiche)
+    }
+
+    @Test func anEmptyFolderIsNoProblem() throws {
+        let root = URL(fileURLWithPath: canonicalPath(FileManager.default.temporaryDirectory))
+            .appendingPathComponent("jalons-sessions-vide-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var scanner = SessionsScanner(directory: root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.isEmpty)
+        #expect(snapshot.problem == nil)
+    }
+
+    @Test func anUnreadableFicheIsReadAgainWithoutHavingToChange() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        let url = try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path)
+        var scanner = SessionsScanner(directory: folder.root)
+        guard case .files = scanner.scan().problem else {
+            Issue.record("une fiche refusée doit être signalée")
+            return
+        }
+        // Les droits rendus, la fiche n'a changé ni de date ni de taille : elle doit être relue quand même.
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        let snapshot = scanner.scan()
+        #expect(snapshot.problem == nil)
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+    }
+
+    @Test func aLinkedFicheIsRead() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        let target = folder.root.appendingPathComponent("ailleurs.json")
+        try SessionFixtures.waiting(in: "/essai/depot").write(to: target)
+        try FileManager.default.createSymbolicLink(at: folder.leaf.appendingPathComponent("local_lien.json"),
+                                                   withDestinationURL: target)
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_lien"])
+        #expect(snapshot.problem == nil)
+    }
+
+    @Test func aMissingDirectoryIsAProblemNotAnEmptyList() {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("jalons-absent-\(UUID().uuidString)")
+        var scanner = SessionsScanner(directory: missing)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.isEmpty)
+        #expect(snapshot.problem == .directoryMissing)
+    }
+
+    @Test func aRefusedFolderIsAProblemAndTheReasonIsKept() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.leaf.path)
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        guard case .directoryUnreadable(let reason) = snapshot.problem else {
+            Issue.record("un dossier refusé doit être un problème, pas une liste vide")
+            return
+        }
+        #expect(reason.contains("EACCES"))
+    }
+
+    @Test func anUnreadableFicheIsReportedAndTheOthersStillCount() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try folder.write(Data("{\"cwd\": \"/essai".utf8), name: "local_b.json")
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+        guard case .files(let problems) = snapshot.problem else {
+            Issue.record("une fiche illisible doit être signalée")
+            return
+        }
+        #expect(problems.map(\.file) == ["local_b.json"])
+    }
+
+    @Test func onlyChangedFichesAreReadAgain() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try folder.write(SessionFixtures.data(), name: "local_b.json")
+        let counter = ParseCounter()
+        var scanner = SessionsScanner(directory: folder.root) { data, id in
+            counter.note(id)
+            return SessionFile.parse(data, id: id)
+        }
+
+        _ = scanner.scan()
+        #expect(counter.count == 2)
+        counter.reset()
+        _ = scanner.scan()
+        #expect(counter.count == 0)
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot", question: "Une autre question, plus longue ?"),
+                         name: "local_a.json")
+        let snapshot = scanner.scan()
+        #expect(counter.count == 1)
+        #expect(snapshot.records.first { $0.id == "local_a" }?.wait == .question("Une autre question, plus longue ?"))
+    }
+
+    @Test func aFicheThatTurnsUnreadableKeepsItsLastGoodRecordAndIsReported() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        var scanner = SessionsScanner(directory: folder.root)
+        _ = scanner.scan()
+
+        try folder.write(Data("{\"cwd\": ".utf8), name: "local_a.json")
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+        #expect(snapshot.records.first?.wait == .question("Valider la palette ?"))
+        guard case .files(let problems) = snapshot.problem else {
+            Issue.record("la fiche devenue illisible doit être signalée")
+            return
+        }
+        #expect(problems.map(\.file) == ["local_a.json"])
+    }
+
+    @Test func aRemovedFicheDisappears() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        let url = try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        try folder.write(SessionFixtures.data(), name: "local_b.json")
+        var scanner = SessionsScanner(directory: folder.root)
+        _ = scanner.scan()
+        try FileManager.default.removeItem(at: url)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_b"])
+        #expect(snapshot.problem == nil)
+    }
+
+    @Test func foldersAreReadAsRealPaths() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/tmp/jalons-essai-depot"), name: "local_a.json")
+        var scanner = SessionsScanner(directory: folder.root)
+        #expect(scanner.scan().records.first?.folders == ["/private/tmp/jalons-essai-depot"])
+    }
+}

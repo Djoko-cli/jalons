@@ -77,4 +77,10 @@ public enum RoadmapFailure: Sendable, Equatable {
 public enum RoadmapState: Sendable, Equatable {
     case loaded(Roadmap)
     case failed(RoadmapFailure)
+
+    /// La feuille de route lue ; nil en cas d'échec.
+    public var roadmap: Roadmap? {
+        if case .loaded(let roadmap) = self { return roadmap }
+        return nil
+    }
 }
