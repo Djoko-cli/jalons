@@ -134,7 +134,9 @@ dépôt dans l'ordre du menu, les autres frises y renvoyant ; vu par Djoko sur l
 
 ### Tâche 5 : report sur `main`
 
-- [ ] Quelques commits clairs (lecteur, rattachement, moniteur et affichage, README) ; garde `pre-push` passé ; poussés.
+- [x] Quelques commits clairs (lecteur, rattachement, moniteur et affichage, README) ; garde `pre-push` passé ; poussés.
+  Le 03/12/2026 : `ae8cd24`, `632fdab`, `da428d9`, `ad06a25`, chacun compilé avec ses tests ; code identique à la
+  tête du prototype (`536d7e6`) ; 243 tests Swift et 87 Python verts sur `main`.
 
 ### Tâche 6 : relecture finale et clôture
 
