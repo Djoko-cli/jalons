@@ -83,11 +83,12 @@ attente de toi » dans le menu.
   « aucune attente » dit sa raison. Règles fines prouvées par 8 mutations, toutes tuées (03/12/2026).
 - [x] **Étape 5 :** moniteur de sessions : surveillance du dossier, relecture hors du fil principal, fiche en échec
   relue une seconde plus tard, horloge à la minute ; option `-sessionsDir <dossier>`.
-- [ ] **Étape 6 :** affichage : en-tête, ligne de phase et plan sur la frise ; point violet et triangle orange sur
+- [x] **Étape 6 :** affichage : en-tête, ligne de phase et plan sur la frise ; point violet et triangle orange sur
   l'icône ; section du menu et clic vers l'app Claude ; avertissement en pied de frise ; captures claire et sombre sur
   des fiches inventées (`-sessionsDir`).
-- [ ] **Étape 7 :** README, anglais puis français ; `swift test` vert ; tests de la publication
-  (`python3 -m unittest discover -s scripts/tests`) verts.
+- [x] **Étape 7 :** README, anglais puis français ; `swift test` vert ; tests de la publication
+  (`python3 -m unittest discover -s scripts/tests`) verts. Le 03/12/2026 : 228 tests Swift (157 au départ) et 87 tests
+  de la publication verts ; prototype en six commits sur la branche `attentes`.
 
 ### Tâche 3 : relecture du prototype
 
