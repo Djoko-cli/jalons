@@ -140,9 +140,14 @@ dépôt dans l'ordre du menu, les autres frises y renvoyant ; vu par Djoko sur l
 
 ### Tâche 6 : relecture finale et clôture
 
-- [ ] Relecture finale par Opus sur une révision figée ; constats traités.
-- [ ] Case « Phase 2 » cochée dans la spec ; contrôle Jalons (frise et barre des menus).
-- [ ] Inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`) ; ce qui doit rester est copié
-  sans écraser (`cp -pn`), prouvé par `diff -rq`.
+- [x] Relecture finale par Opus sur une révision figée ; constats traités. Le 03/12/2026 : révision `32d3d49`, aucun
+  critique ; l'important (une feuille illisible accueillait des attentes invisibles) et quatre mineurs traités, deux
+  mineurs acceptés et écrits dans le README (`relecture-suites.md`) ; correctifs `afe056b`, 247 tests Swift et 87
+  Python verts, mutants M17 à M19 tués.
+- [x] Case « Phase 2 » cochée dans la spec ; contrôle Jalons (frise et barre des menus).
+- [x] Inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`) ; ce qui doit rester est copié
+  sans écraser (`cp -pn`), prouvé par `diff -rq`. Le 03/12/2026 : `.build/` et `build/` seulement, produits de
+  compilation ; rien à copier (le code est sur `main`, identique à la tête de la copie ; les preuves sont dans
+  `.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/`).
 - [ ] Remontée et suppression de la copie et de l'espace de la phase soumises à Djoko dans une même question ;
   suppression dans un appel à part.

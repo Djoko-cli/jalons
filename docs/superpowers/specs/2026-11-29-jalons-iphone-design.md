@@ -265,7 +265,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 ## Feuille de route
 
 - [x] Phase 1 : essai témoin iCloud
-- [ ] Phase 2 : attentes des sessions sur le Mac
+- [x] Phase 2 : attentes des sessions sur le Mac
 - [ ] Phase 3 : publication de l'état dans iCloud
 - [ ] Phase 4 : app iOS, liste et frises
 - [ ] Phase 5 : notifications et widgets
