@@ -128,6 +128,10 @@ de la vraie (suite `jalons-banc`, toutes les feuilles suivies), la vraie quitté
   donne l'avertissement orange, et les autres attentes restent. Sur la capture de fiches inventées
   (`demo/v1/captures-avertissement/`), validée par Djoko.
 
+Correction après le banc (03/12/2026) : une attente sans plan précis était recopiée dans l'en-tête de chaque feuille de
+son dépôt (maison-ha, trois feuilles suivies). Djoko a choisi qu'elle ne se montre qu'une fois, sur la première frise du
+dépôt dans l'ordre du menu, les autres frises y renvoyant ; vu par Djoko sur la Jalons d'essai de `536d7e6`.
+
 ### Tâche 5 : report sur `main`
 
 - [ ] Quelques commits clairs (lecteur, rattachement, moniteur et affichage, README) ; garde `pre-push` passé ; poussés.

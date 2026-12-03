@@ -39,6 +39,15 @@ Jalons reports these cases in plain words:
 
 They show up in the menu, in the timeline, on the menu bar icon (orange triangle) and in its VoiceOver label. A phase whose progress cannot be measured (unreadable plan or plans folder, plan without checkboxes) shows `?` instead of a percentage, never 0 %. A plan that no phase claims is listed in the warnings, but the phase it was meant for still shows "plan to write": Jalons cannot know which one it was.
 
+### Sessions waiting for you
+
+Jalons also reads, without writing anything, the session files of the Claude desktop app (`~/Library/Application Support/Claude/claude-code-sessions`), and shows on each timeline the sessions that are waiting for you:
+
+- A session **waits for you** when the summary of its last turn says so: a question to answer (a violet raised hand, with the question) or work to review (violet glasses, with the session's title). Archived sessions are ignored.
+- A session belongs to a roadmap through its folders: the folders its shell moved into, the newest first, then its working folder, where it started (a session started in a parent folder, such as `~/Dev`, keeps that folder as its working folder). For each roadmap, the newest of them within its repository decides. In a working copy where the timeline reads a single plan, the wait goes on that plan, and its phase unfolds; anywhere else in the spec's repository, it goes in the header of the first timeline of that repository in the menu order (the main one first), and the other timelines of the repository show a violet line that points to it and brings it forward. A wait is shown once: a wait on a plan is not repeated on the other roadmaps of the same repository. Sessions outside the followed repositories are ignored.
+- Each wait shows its age (« depuis 3 j »), counted from the end of the session's last turn. The menu bar icon adds a violet dot, and the menu opens with « En attente de toi », one line per session; a click opens the Claude app.
+- The format of these files is internal to the Claude app and undocumented. A file Jalons cannot read, one in a format it does not know, a session file out of its known place, or a folder with content but no session file where expected, shows the warning « État des sessions illisible » at the foot of every timeline, in the menu and as the orange triangle, rather than no wait at all. A file the Claude app is still writing is read again a second later before the warning.
+
 ### Install
 
 Download `Jalons-X.Y.Z.zip` from the [Releases](https://github.com/Djoko-cli/jalons/releases) page, unzip it and move `Jalons.app` to the Applications folder. It is signed with an Apple Developer ID and notarized, so it opens without a Gatekeeper warning.
@@ -105,11 +114,12 @@ This repository may become public, so `.githooks/` holds a guard that refuses a 
 ### Debugging options
 
 - `-specPath <path>`: follows only this spec, and shows its timeline, without changing the followed list.
-- `-snapshotDir <folder>`: writes `frise.png` (the main timeline, then `frise-2.png`, `frise-3.png`… for the others) and `barre-des-menus.png` (the menu bar icon), without screen recording permission.
+- `-snapshotDir <folder>`: writes `frise.png` (the main timeline, then `frise-2.png`, `frise-3.png`… for the others) and `barre-des-menus.png` (the menu bar icon), without screen recording permission, and `attentes.txt` (what the reading of the session files found: counts and reasons, never a question, a title or a folder).
 - `-quitAfterSnapshot`: quits once the images are written.
 - `-appearance light|dark`: forces the appearance of the snapshots (with `-snapshotDir`).
 - `-settingsSuite <name>`: reads and writes the settings in this `UserDefaults` suite.
 - `-noWatch`: no file watching.
+- `-sessionsDir <folder>`: reads the session files in this folder instead of the Claude app's.
 
 ### Limits
 
@@ -119,6 +129,9 @@ This repository may become public, so `.githooks/` holds a guard that refuses a 
 - Versions of a plan are matched by file name: a plan renamed in another copy counts as a second plan. When versions have as many steps done, the followed spec's wins, even if another copy's has more steps.
 - A plan from another copy whose checkboxes all sit outside any task counts in the progress but shows no glyph, since the timeline lists tasks.
 - For a submodule, or a repository made with `--separate-git-dir`, a spec followed in an added copy does not see the main checkout.
+- A session that never moved its shell into a followed repository (started in `~/Dev`, working through paths only) is not attached to any roadmap.
+- A click on a wait opens the Claude app where it was: the link to one session is not known.
+- A session working in an added copy whose plan the timeline reads in the followed spec's copy (as advanced or more there) waits in the timeline's header, not on that plan.
 
 ---
 
@@ -156,6 +169,15 @@ Jalons signale ces cas en clair :
 - un commentaire HTML jamais refermé dans la spec, qui en cache la suite.
 
 Ils apparaissent dans le menu, dans la frise, sur l'icône de la barre des menus (triangle orange) et dans son libellé VoiceOver. Une phase dont l'avancement ne se mesure pas (plan ou dossier des plans illisible, plan sans case) affiche `?` au lieu d'un pourcentage, jamais 0 %. Un plan qu'aucune phase ne réclame figure dans les avertissements, mais la phase à laquelle il était destiné affiche toujours « plan à écrire » : Jalons ne peut pas savoir laquelle c'était.
+
+### Les sessions qui t'attendent
+
+Jalons lit aussi, sans rien y écrire, les fiches de session de l'app Claude pour Mac (`~/Library/Application Support/Claude/claude-code-sessions`), et montre sur chaque frise les sessions qui t'attendent :
+
+- Une session **t'attend** quand le résumé de son dernier tour le dit : une question à laquelle répondre (une main levée violette, avec la question) ou un travail à relire (des lunettes violettes, avec le titre de la session). Les sessions archivées sont ignorées.
+- Une session se rattache à une feuille de route par ses dossiers : ceux où elle a déplacé son shell, le plus récent d'abord, puis son dossier de travail, où elle a commencé (une session lancée dans un dossier parent, comme `~/Dev`, garde ce dossier comme dossier de travail). Pour chaque feuille de route, le plus récent qui tombe dans son dépôt décide. Dans une copie de travail où la frise lit un seul plan, l'attente va sur ce plan, et sa phase se déplie ; ailleurs dans le dépôt de la spec, elle va dans l'en-tête de la première frise de ce dépôt dans l'ordre du menu (la principale d'abord), et les autres frises du dépôt portent une ligne violette qui y renvoie et la fait venir. Une attente ne se montre qu'une fois : une attente sur un plan n'est pas répétée sur les autres feuilles de route du même dépôt. Les sessions hors des dépôts suivis sont ignorées.
+- Chaque attente montre son âge (« depuis 3 j »), compté depuis la fin du dernier tour de la session. L'icône de la barre des menus ajoute un point violet, et le menu s'ouvre sur « En attente de toi », une ligne par session ; un clic ouvre l'app Claude.
+- Le format de ces fiches est interne à l'app Claude et non documenté. Une fiche que Jalons ne sait pas lire, d'un format qu'il ne connaît pas ou hors de sa place connue, ou un dossier qui a du contenu sans fiche là où elle est attendue, donne l'avertissement « État des sessions illisible » en pied de chaque frise, dans le menu et par le triangle orange, plutôt qu'aucune attente. Une fiche que l'app Claude est en train d'écrire est relue une seconde plus tard avant l'avertissement.
 
 ### Installer
 
@@ -223,11 +245,12 @@ Ce dépôt peut devenir public. Son dossier `.githooks/` contient un garde qui r
 ### Options de mise au point
 
 - `-specPath <chemin>` : suit cette seule spec, et affiche sa frise, sans changer la liste suivie.
-- `-snapshotDir <dossier>` : écrit `frise.png` (la frise principale, puis `frise-2.png`, `frise-3.png`… pour les autres) et `barre-des-menus.png` (l'icône de la barre des menus), sans autorisation d'enregistrement d'écran.
+- `-snapshotDir <dossier>` : écrit `frise.png` (la frise principale, puis `frise-2.png`, `frise-3.png`… pour les autres) et `barre-des-menus.png` (l'icône de la barre des menus), sans autorisation d'enregistrement d'écran, et `attentes.txt` (ce que la lecture des fiches de session a trouvé : des comptes et des raisons, jamais une question, un titre ou un dossier).
 - `-quitAfterSnapshot` : quitte une fois les images écrites.
 - `-appearance light|dark` : force l'apparence des images (avec `-snapshotDir`).
 - `-settingsSuite <nom>` : lit et écrit les réglages dans cette suite de `UserDefaults`.
 - `-noWatch` : aucune surveillance des fichiers.
+- `-sessionsDir <dossier>` : lit les fiches de session dans ce dossier plutôt que dans celui de l'app Claude.
 
 ### Limites
 
@@ -237,3 +260,6 @@ Ce dépôt peut devenir public. Son dossier `.githooks/` contient un garde qui r
 - Les versions d'un plan se rapprochent par leur nom de fichier : un plan renommé dans une autre copie compte comme un second plan. À nombre égal d'étapes faites, la version de la spec suivie l'emporte, même si celle d'une autre copie a plus d'étapes.
 - Un plan d'une autre copie dont toutes les cases sont hors de toute tâche compte dans l'avancement mais ne porte pas de glyphe, puisque la frise liste les tâches.
 - Pour un sous-module, ou un dépôt créé avec `--separate-git-dir`, une spec suivie dans une copie ajoutée ne voit pas la copie principale.
+- Une session qui n'a jamais déplacé son shell dans un dépôt suivi (lancée dans `~/Dev`, travaillant par chemins seulement) ne se rattache à aucune feuille de route.
+- Un clic sur une attente ouvre l'app Claude là où elle en était : le lien vers une session précise n'est pas connu.
+- Une session qui travaille dans une copie ajoutée, dont la frise lit le plan dans la copie de la spec suivie (aussi avancé ou plus), attend dans l'en-tête de la frise, pas sur ce plan.

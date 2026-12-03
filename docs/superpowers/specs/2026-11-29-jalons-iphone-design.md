@@ -232,6 +232,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - **Constaté** (fiches de session, 02/12) : 158 fiches, 16 Mo en tout ; le `cwd` ne suit pas un `cd`, et `shellFolders`
   garde le dossier où la session s'est placée ; `summarizes_uuid` égale `postTurnSummaryFor` et `lastAssistantUuid`
   dans les 133 résumés (l'identité d'une attente, § 4).
+- **Constaté** (banc de la phase 2, 03/12) : l'app Claude efface le résumé d'une session dès que Djoko lui écrit, et en
+  écrit un neuf à la fin du tour ; Jalons retire l'attente en une ou deux secondes (surveillance FSEvents du vrai
+  dossier, depuis une app signée Developer ID). Le classement est celui de l'app : une session qui finit sur une
+  question peut être classée « à relire ».
+- **Supposé** : l'ordre de `shellFolders`, le dernier dossier ajouté en tête et un dossier revu sans remonter (constaté
+  sur deux fiches, le 03/12).
 - **Supposé** : ce format tiendra aux mises à jour de l'app Claude. Lecture défensive et « illisible » sinon (§ 2).
 - **Constaté** (phase 1, 02/12/2026) : une notification visible d'abonnement CloudKit arrive sur iOS 27 sans serveur ni
   clé APNs, pour une app iOS de développement abonnée en Production : 10 sur 10 au premier plan en moins d'une
