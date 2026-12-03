@@ -97,8 +97,12 @@ attente de toi » dans le menu.
   Le 03/12/2026 : révision `e2611e8` relue par un agent neuf (Sonnet) ; contrôle fait par le contrôleur, pour ne
   pas ouvrir de fenêtres sur l'écran de Djoko : lecteur Swift et comptage Python indépendant identiques sur les vraies
   fiches (159 lues, 63 archivées ; non archivées : 33 t'attend, 6 à relire, 48 terminées, 9 sans résumé).
-- [ ] Rapport rangé dans `.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/` ; chaque constat traité, ou
-  écarté avec sa raison.
+- [x] Rapport rangé dans `.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/` ; chaque constat traité, ou
+  écarté avec sa raison. Le 03/12/2026 : aucun critique ; trois importants traités (fiches hors de leur place
+  signalées, avis sur la frise en échec et README juste, tests de la relecture après la grâce, du rang des lectures et
+  de l'arrêt) ; mineurs traités ou écartés avec leur raison (`relecture-suites.md`) ; arbitrage validé par Djoko :
+  pour chaque feuille, le dossier le plus récent de la session qui tombe dans son dépôt décide ; 240 tests verts,
+  14 mutants sur 14 tués.
 
 ### Tâche 4 : banc avec Djoko
 
