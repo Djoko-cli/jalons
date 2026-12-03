@@ -121,7 +121,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente.
 - Jalons n'est pas dans le bac à sable : ses droits n'ont pas la clé `app-sandbox` (constaté le 29/11 sur la 0.4.0
   installée, Notes pour témoin). Le dossier de l'app Claude n'est pas un emplacement protégé par les autorisations
-  du système (supposé) : la phase 2 le lit d'abord depuis une Jalons signée.
+  du système : constaté le 03/12, une Jalons d'essai signée Developer ID avec le runtime renforcé, lancée par `open`,
+  a lu ses 159 fiches sans demande d'autorisation ; témoin négatif, la même app sur `~/Library/Safari` (accès complet
+  au disque) a été refusée (EPERM).
 - L'âge s'affiche (« depuis 3 j ») : une attente reste tant que la fiche dit `blocked`. Il se lit dans `lastActivityAt`,
   la fin du tour qui attend (égal à `lastTurnEdgeAt` quand la fiche a les deux : constaté le 02/12 sur 31 attentes).
 - Affichage sur le Mac :

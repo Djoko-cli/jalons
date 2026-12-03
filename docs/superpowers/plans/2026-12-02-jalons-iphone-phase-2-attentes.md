@@ -65,17 +65,19 @@ attente de toi » dans le menu.
 
 ### Tâche 2 : prototype dans `.superpowers/wt-attentes`
 
-- [ ] **Étape 1 :** copie de travail `.superpowers/wt-attentes`, branche `attentes`, partie de `main` ; garde du dépôt
+- [x] **Étape 1 :** copie de travail `.superpowers/wt-attentes`, branche `attentes`, partie de `main` ; garde du dépôt
   actif dans la copie (hooks du dossier git commun).
-- [ ] **Étape 2 :** lecteur de fiches et ses tests, sur des fiches inventées : statuts retenus, fiche archivée,
+- [x] **Étape 2 :** lecteur de fiches et ses tests, sur des fiches inventées : statuts retenus, fiche archivée,
   `postTurnSummary` absent, formats inconnus (statut inconnu, `cwd` qui n'est pas une chaîne, `shellFolders` qui n'est
   pas une liste), JSON tronqué, dossier absent ; le cache ne relit que les fiches changées.
-- [ ] **Étape 3 : premier essai, le seul supposé de la phase.** La Jalons du prototype (identifiant
+- [x] **Étape 3 : premier essai, le seul supposé de la phase.** La Jalons du prototype (identifiant
   `io.github.djoko-cli.jalons.essai`), signée Developer ID avec le runtime renforcé, lancée par `open` comme à
   l'ouverture de session, lit-elle le dossier de l'app Claude ? Témoin négatif d'abord : la même app, lancée de même
   sur un dossier protégé par l'accès complet au disque (`-sessionsDir ~/Library/Safari`), doit être refusée. Trois
   issues : dossier lu (supposé levé, noté dans la spec) ; refus ou demande d'autorisation (retour à Djoko, mesure en
   main) ; témoin négatif lisible (droits hérités : essai à refaire autrement).
+  Issue du 03/12/2026 : dossier lu. Signature vérifiée (chaîne Developer ID, runtime renforcé, horodatage) ; témoin
+  négatif refusé (EPERM) ; 159 fiches lues sans problème, sans demande d'autorisation. Spec mise à jour (§ 2).
 - [ ] **Étape 4 :** tableau des attentes (`WaitBoard`) et ses tests : plan précis, feuille entière, copie à deux plans,
   dossier parent rattaché par `shellFolders`, hors dépôt, autre feuille du même dépôt, spec hors git. Chaque cas
   « aucune attente » dit sa raison.
