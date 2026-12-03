@@ -1,5 +1,19 @@
 # Notes de version / Release notes
 
+## 0.5.0
+
+### English
+
+- **Sessions waiting for you:** Jalons now reads, without writing anything, the session files of the Claude desktop app, and shows on each timeline the sessions that are waiting for you: a violet raised hand with the question for a session that asks you something, violet glasses with the session's title for work ready for your review, and how long each has been waiting (« depuis 3 j »). A wait goes on the plan the session works on when the timeline reads a single plan in its working copy; otherwise it goes in the header of the first timeline of its repository, and the other timelines of that repository point to it. A phase that waits unfolds by itself.
+- **Menu bar and menu:** a violet dot joins the icon while a session waits for you, and the menu opens with « En attente de toi », one line per session; a click opens the Claude app.
+- **Never silent:** when the session files cannot all be read (folder missing or refused, unreadable file, unknown format, session file out of its place), Jalons says « État des sessions illisible » at the foot of every timeline, in the menu and with the orange triangle, rather than showing no wait.
+
+### Français
+
+- **Les sessions qui t'attendent :** Jalons lit maintenant, sans rien y écrire, les fiches de session de l'app Claude pour Mac, et montre sur chaque frise les sessions qui t'attendent : une main levée violette avec la question pour une session qui te demande quelque chose, des lunettes violettes avec le titre de la session pour un travail prêt à relire, et depuis combien de temps chacune attend (« depuis 3 j »). Une attente va sur le plan où travaille la session quand la frise lit un seul plan dans sa copie de travail ; sinon, elle va dans l'en-tête de la première frise de son dépôt, et les autres frises de ce dépôt y renvoient. Une phase qui attend se déplie d'elle-même.
+- **Barre des menus et menu :** un point violet rejoint l'icône tant qu'une session t'attend, et le menu s'ouvre sur « En attente de toi », une ligne par session ; un clic ouvre l'app Claude.
+- **Jamais muette :** quand les fiches de session ne se lisent pas toutes (dossier absent ou refusé, fiche illisible, format inconnu, fiche hors de sa place), Jalons dit « État des sessions illisible » en pied de chaque frise, dans le menu et par le triangle orange, plutôt que de ne montrer aucune attente.
+
 ## 0.4.0
 
 ### English
