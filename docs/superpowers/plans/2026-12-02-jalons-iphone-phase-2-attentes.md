@@ -81,7 +81,7 @@ attente de toi » dans le menu.
 - [x] **Étape 4 :** tableau des attentes (`WaitBoard`) et ses tests : plan précis, feuille entière, copie à deux plans,
   dossier parent rattaché par `shellFolders`, hors dépôt, autre feuille du même dépôt, spec hors git. Chaque cas
   « aucune attente » dit sa raison. Règles fines prouvées par 8 mutations, toutes tuées (03/12/2026).
-- [ ] **Étape 5 :** moniteur de sessions : surveillance du dossier, relecture hors du fil principal, fiche en échec
+- [x] **Étape 5 :** moniteur de sessions : surveillance du dossier, relecture hors du fil principal, fiche en échec
   relue une seconde plus tard, horloge à la minute ; option `-sessionsDir <dossier>`.
 - [ ] **Étape 6 :** affichage : en-tête, ligne de phase et plan sur la frise ; point violet et triangle orange sur
   l'icône ; section du menu et clic vers l'app Claude ; avertissement en pied de frise ; captures claire et sombre sur
