@@ -111,20 +111,31 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - `postTurnSummary.status_category` = `blocked` : **t'attend**, avec la question `needs_action` ;
   - `review_ready` : **à relire** ;
   - `completed`, ou absent : rien.
-- Rattachement par le dossier de la session (`cwd`) : à la copie de travail où Jalons lit un plan, alors le plan précis ;
-  sinon au dépôt de la spec, alors la feuille entière. Une session hors des dépôts suivis est ignorée.
+- Rattachement par les dossiers de la session : son `cwd`, puis ceux où elle a déplacé son shell (`shellFolders`), car
+  le `cwd` d'une fiche ne suit pas un `cd` (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier).
+  À la copie de travail où Jalons lit un seul plan de la feuille, alors ce plan ; sinon au dépôt de la spec, alors la
+  feuille entière. Une session hors des dépôts suivis est ignorée. Une attente rattachée au plan précis d'une feuille ne
+  va pas dans l'en-tête des autres feuilles du même dépôt ; sans plan précis, elle va dans l'en-tête de chacune.
+  *(choix validés par Djoko le 03/12)*
 - Le dossier est surveillé comme les plans (`Sources/Jalons/FileWatcher.swift`). Une fiche illisible, ou un format
   inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente.
 - Jalons n'est pas dans le bac à sable : ses droits n'ont pas la clé `app-sandbox` (constaté le 29/11 sur la 0.4.0
   installée, Notes pour témoin). Le dossier de l'app Claude n'est pas un emplacement protégé par les autorisations
   du système (supposé) : la phase 2 le lit d'abord depuis une Jalons signée.
-- L'âge s'affiche (« depuis 3 j ») : une attente reste tant que la fiche dit `blocked`.
+- L'âge s'affiche (« depuis 3 j ») : une attente reste tant que la fiche dit `blocked`. Il se lit dans `lastActivityAt`,
+  la fin du tour qui attend (égal à `lastTurnEdgeAt` quand la fiche a les deux : constaté le 02/12 sur 31 attentes).
 - Affichage sur le Mac :
   - la frise marque le plan (ou son en-tête, pour la feuille entière) du glyphe `hand.raised.fill` en **violet**, la
     question en sous-titre ;
   - la barre des menus ajoute un point violet ;
   - le violet est le seul canal libre : vert = fait, couleur d'accent = en cours, orange = avertissements seulement,
-    gris = à venir ou reporté (relevé dans `TimelineView.swift`).
+    gris = à venir ou reporté (relevé dans `TimelineView.swift`) ;
+  - « à relire » prend le glyphe `eyeglasses`, en violet aussi ; le point violet s'allume pour l'un comme pour l'autre ;
+  - la phase qui porte une attente se déplie d'office ;
+  - le menu ouvre sur une section « En attente de toi », une ligne par attente ; un clic ouvre l'app Claude ;
+  - l'avertissement « état des sessions illisible » va en pied de chaque frise et dans le menu, et allume le triangle
+    orange de la barre des menus.
+  *(validé par Djoko le 03/12, sur maquette)*
 
 ### 3. L'app iOS
 
@@ -212,6 +223,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - **Constaté** (fiches de session, 29/11) : 154 fiches ; `status_category` vaut `completed`, `blocked`, `review_ready`
   ou manque ; `needs_action` est renseigné pour les 41 fiches `blocked` et pour elles seules, en 240 caractères au plus ;
   `cwd` est partout.
+- **Constaté** (fiches de session, 02/12) : 158 fiches, 16 Mo en tout ; le `cwd` ne suit pas un `cd`, et `shellFolders`
+  garde le dossier où la session s'est placée ; `summarizes_uuid` égale `postTurnSummaryFor` et `lastAssistantUuid`
+  dans les 133 résumés (l'identité d'une attente, § 4).
 - **Supposé** : ce format tiendra aux mises à jour de l'app Claude. Lecture défensive et « illisible » sinon (§ 2).
 - **Constaté** (phase 1, 02/12/2026) : une notification visible d'abonnement CloudKit arrive sur iOS 27 sans serveur ni
   clé APNs, pour une app iOS de développement abonnée en Production : 10 sur 10 au premier plan en moins d'une

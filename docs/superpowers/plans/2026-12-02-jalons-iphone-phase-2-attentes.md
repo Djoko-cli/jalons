@@ -1,0 +1,121 @@
+# Jalons sur l'iPhone, phase 2 : attentes des sessions sur le Mac
+
+> **Voie courte** (« Prototype direct ou plan complet », instructions de Djoko) : la conception est validée (spec, § 2 ;
+> choix du constructeur validés le 03/12/2026, Tâche 1). Une tâche par étape de la voie courte, pour que Jalons suive
+> la phase. Le prototype se fait d'un tenant dans une copie de travail, puis se reporte sur `main` en quelques commits.
+
+**But :** la Jalons du Mac montre les sessions de l'app Claude qui attendent Djoko : main violette sur la frise (plan
+précis ou feuille entière), lunettes violettes pour « à relire », point violet dans la barre des menus, section « En
+attente de toi » dans le menu.
+
+**Architecture :**
+
+- `Sources/JalonsCore/Sessions.swift` : lecture défensive d'une fiche (`SessionFile.parse`) et du dossier
+  (`SessionsScanner`, qui ne relit que les fiches changées : date de modification et taille). Foundation seul.
+- `Sources/JalonsCore/Waits.swift` : rattachement des sessions aux feuilles suivies (`WaitBoard.assign`), fonction pure.
+- `Sources/Jalons/SessionsMonitor.swift` : surveillance FSEvents du dossier (réutilise `FileWatcher`), relecture hors du
+  fil principal, fiche en échec relue une seconde plus tard, horloge à la minute pour l'âge.
+- Affichage : `TimelineView.swift` (en-tête, ligne de phase, plan), `MenuBarIcon.swift` (point), `MenuContent.swift`
+  (section), `Presentation` et `Wording` (textes).
+
+**Spec :** `docs/superpowers/specs/2026-11-29-jalons-iphone-design.md` (§ 2, « Propriétés perçues », « Risques »,
+« Laissé au constructeur »).
+
+## Contraintes globales
+
+- Jalons lit et n'écrit jamais ; rien n'est écrit dans le dossier de l'app Claude, banc compris.
+- « Rien ne t'attend » ne s'affiche jamais sur une lecture incomplète : dossier absent ou refusé, fiche illisible,
+  format inconnu donnent l'avertissement « État des sessions illisible » (anti-but de la spec).
+- Canaux : violet = attente (seul canal libre), orange = avertissements seulement, vert = fait, accent = en cours,
+  gris = à venir ou reporté (§ 2).
+- `JalonsCore` n'importe que Foundation (§ 1 : le partage avec l'app iOS, phase 3).
+- Tests, README et captures : fiches et chemins inventés. Le dépôt est public : aucun chemin vers un dossier personnel,
+  aucun nom réel, aucune question réelle.
+- Format des fiches, vérifié le 02/12/2026 sur 158 fiches (16 Mo en tout, 110 Ko en médiane) par un relevé en comptes
+  seulement : `isArchived` booléen ; `cwd` chaîne ; `lastActivityAt` entier en millisecondes ; `postTurnSummary` absent
+  ou objet à `status_category` (`completed`, `blocked`, `review_ready`), `needs_action`, `status_detail`,
+  `summarizes_uuid` ; `shellFolders` absent ou liste de chaînes ; `title` chaîne.
+- Identifiant de l'app Claude, pour le clic : `com.anthropic.claudefordesktop` (vérifié le 03/12/2026 par
+  `osascript -e 'id of app "Claude"'`).
+
+## Points de relecture
+
+1. Une fiche lue pendant que l'app Claude l'écrit (JSON tronqué) : relue une seconde plus tard ; l'avertissement ne
+   clignote pas.
+2. Une session dans une copie où la frise lit deux plans : la main va dans l'en-tête, jamais sur l'un des deux au
+   hasard.
+3. Dossier des sessions absent ou refusé par le système : avertissement sur chaque frise, jamais une frise sans attente.
+4. Un `status_category` inconnu (par exemple `waiting_for_input`) : format inconnu, avertissement ; jamais ignoré en
+   silence.
+5. L'âge avance sans événement de fichier : une attente de 59 min passe à « depuis 1 h » à la minute suivante.
+
+---
+
+### Tâche 1 : choix du constructeur, validés avec Djoko
+
+- [x] Relevé des fiches réelles, en comptes seulement (02/12/2026) : 45 attentes non archivées ; le `cwd` d'une fiche
+  ne suit pas un `cd` (une session lancée depuis `~/Dev` garde ce dossier) ; `shellFolders` garde le dossier où elle
+  s'est placée ; `lastActivityAt` égale `lastTurnEdgeAt` pour les 31 attentes qui ont les deux.
+- [x] Quatre choix validés par Djoko le 03/12/2026, sur schéma et maquette : rattachement par `cwd` puis
+  `shellFolders` ; une attente rattachée à un plan précis ne va pas dans l'en-tête des autres feuilles du même dépôt ;
+  « à relire » en lunettes violettes, avec le point ; le reste de la maquette tel quel (phase qui attend dépliée
+  d'office, section « En attente de toi » en tête du menu, clic qui ouvre l'app Claude, avertissement orange en pied de
+  chaque frise).
+- [x] Spec mise à jour (§ 2 et Risques), dans le même commit que ce plan.
+
+### Tâche 2 : prototype dans `.superpowers/wt-attentes`
+
+- [ ] **Étape 1 :** copie de travail `.superpowers/wt-attentes`, branche `attentes`, partie de `main` ; garde du dépôt
+  actif dans la copie (hooks du dossier git commun).
+- [ ] **Étape 2 :** lecteur de fiches et ses tests, sur des fiches inventées : statuts retenus, fiche archivée,
+  `postTurnSummary` absent, formats inconnus (statut inconnu, `cwd` qui n'est pas une chaîne, `shellFolders` qui n'est
+  pas une liste), JSON tronqué, dossier absent ; le cache ne relit que les fiches changées.
+- [ ] **Étape 3 : premier essai, le seul supposé de la phase.** La Jalons du prototype (identifiant
+  `io.github.djoko-cli.jalons.essai`), signée Developer ID avec le runtime renforcé, lancée par `open` comme à
+  l'ouverture de session, lit-elle le dossier de l'app Claude ? Témoin négatif d'abord : la même app, lancée de même
+  sur un dossier protégé par l'accès complet au disque (`-sessionsDir ~/Library/Safari`), doit être refusée. Trois
+  issues : dossier lu (supposé levé, noté dans la spec) ; refus ou demande d'autorisation (retour à Djoko, mesure en
+  main) ; témoin négatif lisible (droits hérités : essai à refaire autrement).
+- [ ] **Étape 4 :** tableau des attentes (`WaitBoard`) et ses tests : plan précis, feuille entière, copie à deux plans,
+  dossier parent rattaché par `shellFolders`, hors dépôt, autre feuille du même dépôt, spec hors git. Chaque cas
+  « aucune attente » dit sa raison.
+- [ ] **Étape 5 :** moniteur de sessions : surveillance du dossier, relecture hors du fil principal, fiche en échec
+  relue une seconde plus tard, horloge à la minute ; option `-sessionsDir <dossier>`.
+- [ ] **Étape 6 :** affichage : en-tête, ligne de phase et plan sur la frise ; point violet et triangle orange sur
+  l'icône ; section du menu et clic vers l'app Claude ; avertissement en pied de frise ; captures claire et sombre sur
+  des fiches inventées (`-sessionsDir`).
+- [ ] **Étape 7 :** README, anglais puis français ; `swift test` vert ; tests de la publication
+  (`python3 -m unittest discover -s scripts/tests`) verts.
+
+### Tâche 3 : relecture du prototype
+
+- [ ] Fiche de relecture sur une révision figée : la spec, ce plan, le diff de la branche ; contrôle de risque nommé :
+  le lecteur lancé en lecture seule sur les vraies fiches, ses comptes comparés au relevé indépendant du 02/12.
+- [ ] Rapport rangé dans `.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/` ; chaque constat traité, ou
+  écarté avec sa raison.
+
+### Tâche 4 : banc avec Djoko
+
+Écarts du banc avec le réel : la Jalons d'essai a son propre identifiant (réglages vides, décisions d'autorisation à
+part) ; elle suit la spec par `-specPath`, sans toucher aux réglages de la vraie Jalons.
+
+- [ ] Témoin : la frise de Jalons sans main tant qu'aucune session du dépôt n'attend Djoko.
+- [ ] Une vraie session qui attend Djoko fait apparaître la main violette sur la bonne frise (feuille entière ou plan),
+  avec sa question et son âge ; le point violet s'allume. Délai mesuré (supposé : moins de 2 s).
+- [ ] Djoko répond : la main disparaît ; noter si elle part dès la réponse ou à la fin du tour.
+- [ ] Une session archivée : son attente disparaît.
+- [ ] Avertissement : une fiche illisible dans un dossier d'essai (`-sessionsDir`, jamais le dossier de l'app Claude)
+  donne l'avertissement orange, et les autres attentes restent.
+
+### Tâche 5 : report sur `main`
+
+- [ ] Quelques commits clairs (lecteur, rattachement, moniteur et affichage, README) ; garde `pre-push` passé ; poussés.
+
+### Tâche 6 : relecture finale et clôture
+
+- [ ] Relecture finale par Opus sur une révision figée ; constats traités.
+- [ ] Case « Phase 2 » cochée dans la spec ; contrôle Jalons (frise et barre des menus).
+- [ ] Inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`) ; ce qui doit rester est copié
+  sans écraser (`cp -pn`), prouvé par `diff -rq`.
+- [ ] Remontée et suppression de la copie et de l'espace de la phase soumises à Djoko dans une même question ;
+  suppression dans un appel à part.
