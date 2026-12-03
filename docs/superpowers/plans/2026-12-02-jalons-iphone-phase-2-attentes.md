@@ -109,13 +109,24 @@ attente de toi » dans le menu.
 Écarts du banc avec le réel : la Jalons d'essai a son propre identifiant (réglages vides, décisions d'autorisation à
 part) ; elle suit la spec par `-specPath`, sans toucher aux réglages de la vraie Jalons.
 
-- [ ] Témoin : la frise de Jalons sans main tant qu'aucune session du dépôt n'attend Djoko.
-- [ ] Une vraie session qui attend Djoko fait apparaître la main violette sur la bonne frise (feuille entière ou plan),
-  avec sa question et son âge ; le point violet s'allume. Délai mesuré (supposé : moins de 2 s).
-- [ ] Djoko répond : la main disparaît ; noter si elle part dès la réponse ou à la fin du tour.
-- [ ] Une session archivée : son attente disparaît.
-- [ ] Avertissement : une fiche illisible dans un dossier d'essai (`-sessionsDir`, jamais le dossier de l'app Claude)
-  donne l'avertissement orange, et les autres attentes restent.
+Banc du 03/12/2026 : la Jalons d'essai de `1113a20`, signée Developer ID, lancée par `open` sur une copie des réglages
+de la vraie (suite `jalons-banc`, toutes les feuilles suivies), la vraie quittée le temps du banc.
+
+- [x] Témoin : la frise de Jalons sans main tant qu'aucune session du dépôt n'attend Djoko. Avant la fin du tour de
+  banc, une seule attente sur la frise de Jalons : la session parente, « à relire » (lunettes), lue dans les fiches.
+- [x] Une vraie session qui attend Djoko fait apparaître la main violette sur la bonne frise (feuille entière ou plan),
+  avec sa question et son âge ; le point violet s'allume. À la fin du tour de banc, deux blocs dans l'en-tête de la
+  frise de Jalons, « depuis moins d'une minute » (capture de Djoko) : la session de la phase 2, que l'app Claude a
+  classée « à relire » (lunettes), et la session parente, passée « t'attend » (main, avec sa question). Le délai
+  d'apparition comprend le classement par l'app Claude, qui écrit le résumé après la fin du tour.
+- [x] Djoko répond : la main disparaît ; noter si elle part dès la réponse ou à la fin du tour. Dès la réponse : la
+  fiche perd son résumé à l'envoi du message (fiche lue), et le bloc quitte la frise « aussitôt », en une ou deux
+  secondes (Djoko, sur la session parente) : la surveillance FSEvents marche sur le vrai dossier depuis l'app signée.
+- [-] Une session archivée : son attente disparaît. Étape facultative passée par Djoko ; prouvée par les tests
+  `anArchivedSessionIsArchivedEvenIfItWaits` et `anArchivedSessionIsReadWithoutJudgingItsSummary`.
+- [x] Avertissement : une fiche illisible dans un dossier d'essai (`-sessionsDir`, jamais le dossier de l'app Claude)
+  donne l'avertissement orange, et les autres attentes restent. Sur la capture de fiches inventées
+  (`demo/v1/captures-avertissement/`), validée par Djoko.
 
 ### Tâche 5 : report sur `main`
 
