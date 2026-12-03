@@ -78,9 +78,9 @@ attente de toi » dans le menu.
   main) ; témoin négatif lisible (droits hérités : essai à refaire autrement).
   Issue du 03/12/2026 : dossier lu. Signature vérifiée (chaîne Developer ID, runtime renforcé, horodatage) ; témoin
   négatif refusé (EPERM) ; 159 fiches lues sans problème, sans demande d'autorisation. Spec mise à jour (§ 2).
-- [ ] **Étape 4 :** tableau des attentes (`WaitBoard`) et ses tests : plan précis, feuille entière, copie à deux plans,
+- [x] **Étape 4 :** tableau des attentes (`WaitBoard`) et ses tests : plan précis, feuille entière, copie à deux plans,
   dossier parent rattaché par `shellFolders`, hors dépôt, autre feuille du même dépôt, spec hors git. Chaque cas
-  « aucune attente » dit sa raison.
+  « aucune attente » dit sa raison. Règles fines prouvées par 8 mutations, toutes tuées (03/12/2026).
 - [ ] **Étape 5 :** moniteur de sessions : surveillance du dossier, relecture hors du fil principal, fiche en échec
   relue une seconde plus tard, horloge à la minute ; option `-sessionsDir <dossier>`.
 - [ ] **Étape 6 :** affichage : en-tête, ligne de phase et plan sur la frise ; point violet et triangle orange sur
