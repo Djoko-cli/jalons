@@ -111,14 +111,18 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - `postTurnSummary.status_category` = `blocked` : **t'attend**, avec la question `needs_action` ;
   - `review_ready` : **à relire** ;
   - `completed`, ou absent : rien.
-- Rattachement par les dossiers de la session : son `cwd`, puis ceux où elle a déplacé son shell (`shellFolders`), car
-  le `cwd` d'une fiche ne suit pas un `cd` (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier).
-  À la copie de travail où Jalons lit un seul plan de la feuille, alors ce plan ; sinon au dépôt de la spec, alors la
-  feuille entière. Une session hors des dépôts suivis est ignorée. Une attente rattachée au plan précis d'une feuille ne
-  va pas dans l'en-tête des autres feuilles du même dépôt ; sans plan précis, elle va dans l'en-tête de chacune.
-  *(choix validés par Djoko le 03/12)*
+- Rattachement par les dossiers de la session : ceux où elle a déplacé son shell (`shellFolders`, le dernier ajouté en
+  tête : constaté le 03/12), puis son `cwd`, où elle a commencé, car le `cwd` d'une fiche ne suit pas un `cd`
+  (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier). Pour chaque feuille, le plus récent de ces
+  dossiers qui tombe dans son dépôt décide : à la copie de travail où Jalons lit un seul plan de la feuille, alors ce
+  plan ; sinon la feuille entière. Une session hors des dépôts suivis est ignorée.
+- Une attente ne se montre qu'une fois : sur son plan précis s'il y en a un ; sinon dans l'en-tête de la première
+  feuille de son dépôt dans l'ordre du menu (la principale d'abord), et les autres feuilles du dépôt portent une ligne
+  violette qui y renvoie et fait venir sa frise. *(choix validés par Djoko le 03/12 ; le renvoi après le banc, où une
+  attente recopiée dans l'en-tête de chaque feuille du dépôt s'est montrée une erreur)*
 - Le dossier est surveillé comme les plans (`Sources/Jalons/FileWatcher.swift`). Une fiche illisible, ou un format
-  inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente.
+  inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente ; une fiche hors de sa
+  place connue, ou un dossier qui a du contenu sans aucune fiche reconnue, est un format inconnu.
 - Jalons n'est pas dans le bac à sable : ses droits n'ont pas la clé `app-sandbox` (constaté le 29/11 sur la 0.4.0
   installée, Notes pour témoin). Le dossier de l'app Claude n'est pas un emplacement protégé par les autorisations
   du système : constaté le 03/12, une Jalons d'essai signée Developer ID avec le runtime renforcé, lancée par `open`,
