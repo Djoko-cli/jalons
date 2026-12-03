@@ -28,7 +28,7 @@ enum DebugCapture {
             + "plans \(waits.filter { $0.plan != nil }.count))\n"
         try? (raw.report + attached).write(toFile: "\(directory)/attentes.txt", atomically: true, encoding: .utf8)
         // La principale dans frise.png, les autres dans frise-2.png, frise-3.png… dans l'ordre de la liste.
-        let ordered = model.primary.map { primary in [primary] + model.trackers.filter { $0 !== primary } } ?? []
+        let ordered = model.orderedTrackers
         for (index, tracker) in ordered.enumerated() {
             guard let panel = tracker.panelWindow else { continue }
             // Une fenêtre inactive perd la teinte de son verre : la rendre active avant de la photographier.

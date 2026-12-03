@@ -136,23 +136,33 @@ private struct Header: View {
             }
             // Les attentes du dépôt sans plan précis sont sur une autre frise : une ligne y renvoie, et la fait venir.
             if let pointer = tracker.model?.waitPointer(for: tracker) {
-                Button {
-                    tracker.model?.trackers.first { $0.path == pointer.homePath }?.showPanel()
-                } label: {
-                    Label(pointer.text, systemImage: pointer.glyph.rawValue)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.purple)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 5)
-                        .padding(.horizontal, 8)
-                        .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Afficher la frise « \(pointer.homeTitle) »")
-                .padding(.top, 2)
+                WaitPointerRow(pointer: pointer)
+                    .padding(.top, 2)
             }
         }
+    }
+}
+
+/// Le renvoi vers la frise du même dépôt qui porte les attentes sans plan précis ; un clic la fait venir.
+private struct WaitPointerRow: View {
+    @Environment(RoadmapTracker.self) private var tracker
+    let pointer: AppModel.WaitPointerLine
+
+    var body: some View {
+        Button {
+            tracker.model?.trackers.first { $0.path == pointer.homePath }?.showPanel()
+        } label: {
+            Label(pointer.text, systemImage: pointer.glyph.rawValue)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.purple)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 5)
+                .padding(.horizontal, 8)
+                .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Afficher la frise « \(pointer.homeTitle) »")
     }
 }
 
@@ -561,6 +571,14 @@ private struct FailureView: View {
                 // Différés : ces actions ferment la fenêtre qui porte ces boutons.
                 Button("Ne plus suivre") { Task { @MainActor in tracker.model?.remove(tracker) } }
                 Button("Choisir une autre spec…") { Task { @MainActor in tracker.model?.replaceInteractively(tracker) } }
+            }
+            // Les attentes qu'elle porte encore (seule feuille de son dépôt) et son renvoi : une frise en échec ne les
+            // tait pas.
+            ForEach(tracker.model?.waits(for: tracker) ?? []) { wait in
+                WaitBlock(wait: wait, now: tracker.model?.sessions.now ?? Date())
+            }
+            if let pointer = tracker.model?.waitPointer(for: tracker) {
+                WaitPointerRow(pointer: pointer)
             }
             // Une lecture incomplète des fiches de session se dit aussi sur une frise en échec.
             ForEach(tracker.model?.sessionsNotices ?? [], id: \.self) { notice in

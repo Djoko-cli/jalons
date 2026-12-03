@@ -241,7 +241,7 @@ public struct SessionsScanner: Sendable {
         var directoryProblem: String?
         func list(_ url: URL, keys: [URLResourceKey]) -> [URL] {
             do {
-                return try fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: keys,
+                return try fileManager.contentsOfDirectory(at: url.resolvingSymlinksInPath(), includingPropertiesForKeys: keys,
                                                            options: [.skipsHiddenFiles])
             } catch {
                 let relative = url.path == directory.path ? "" : String(url.path.dropFirst(directory.path.count + 1)) + " : "
@@ -249,7 +249,10 @@ public struct SessionsScanner: Sendable {
                 return []
             }
         }
-        func isDirectory(_ url: URL) -> Bool { (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
+        // Un lien se juge par sa cible : un dossier lié est un dossier, et une fiche liée se date par la fiche.
+        func isDirectory(_ url: URL) -> Bool {
+            (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        }
         func isFiche(_ url: URL) -> Bool {
             let name = url.lastPathComponent
             return name.hasPrefix("local_") && name.hasSuffix(".json")
@@ -277,7 +280,7 @@ public struct SessionsScanner: Sendable {
                 }
                 for url in list(space, keys: fileKeys) {
                     if isFiche(url) {
-                        let values = try? url.resourceValues(forKeys: Set(fileKeys))
+                        let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: Set(fileKeys))
                         files.append((url, values?.contentModificationDate, values?.fileSize))
                     } else if isDirectory(url) {
                         list(url, keys: []).filter(isFiche).forEach(outOfPlace)

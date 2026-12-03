@@ -28,11 +28,15 @@ public struct WaitPlace: Sendable, Equatable {
     public var copyRoots: [String]
     /// Les plans que la frise lit dans chacune des autres copies, par racine de copie.
     public var plansByCopy: [String: [URL]]
+    /// Faux pour une feuille illisible (spec renommée, sans phase) : sa frise ne montre pas d'attentes, elle n'accueille
+    /// donc pas celles de son dépôt tant qu'une autre feuille du dépôt est lue.
+    public var hostsWaits: Bool
 
-    public init(repository: String, copyRoots: [String], plansByCopy: [String: [URL]]) {
+    public init(repository: String, copyRoots: [String], plansByCopy: [String: [URL]], hostsWaits: Bool = true) {
         self.repository = repository
         self.copyRoots = copyRoots
         self.plansByCopy = plansByCopy
+        self.hostsWaits = hostsWaits
     }
 
     /// Lue dans les fichiers de git (`WorkingCopies`) et dans la feuille de route chargée : les plans qu'elle a lus dans
@@ -41,7 +45,7 @@ public struct WaitPlace: Sendable, Equatable {
         let spec = URL(fileURLWithPath: canonicalPath(specURL))
         guard let copies = WorkingCopies.around(spec, fileManager: fileManager) else {
             let root = Self.projectRoot(of: spec)
-            self.init(repository: root, copyRoots: [root], plansByCopy: [:])
+            self.init(repository: root, copyRoots: [root], plansByCopy: [:], hostsWaits: roadmap != nil)
             return
         }
         let others = copies.others.map(\.root.path)
@@ -52,7 +56,7 @@ public struct WaitPlace: Sendable, Equatable {
             }
         }
         self.init(repository: copies.registry.deletingLastPathComponent().path,
-                  copyRoots: [copies.current.root.path] + others, plansByCopy: byCopy)
+                  copyRoots: [copies.current.root.path] + others, plansByCopy: byCopy, hostsWaits: roadmap != nil)
     }
 
     /// Hors git : le dossier qui contient `docs/` quand la spec est rangée dessous, sinon le dossier de la spec.
@@ -136,8 +140,12 @@ public enum WaitBoard {
             if case .plan = attachments[item.key] { return true }
             return false
         }.map(\.place.repository))
-        // Pour chaque dépôt sans plan précis, la première feuille qui rattache la session la porte.
+        // Pour chaque dépôt sans plan précis, la première feuille lue qui rattache la session la porte ; une feuille
+        // illisible ne l'accueille que si aucune feuille du dépôt n'est lue.
         var home: [String: String] = [:]
+        for (key, place) in ordered where attachments[key] == .roadmap && !precise.contains(place.repository) && place.hostsWaits {
+            if home[place.repository] == nil { home[place.repository] = key }
+        }
         for (key, place) in ordered where attachments[key] == .roadmap && !precise.contains(place.repository) {
             if home[place.repository] == nil { home[place.repository] = key }
         }

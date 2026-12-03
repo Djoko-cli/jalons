@@ -116,13 +116,16 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier). Pour chaque feuille, le plus récent de ces
   dossiers qui tombe dans son dépôt décide : à la copie de travail où Jalons lit un seul plan de la feuille, alors ce
   plan ; sinon la feuille entière. Une session hors des dépôts suivis est ignorée.
-- Une attente ne se montre qu'une fois : sur son plan précis s'il y en a un ; sinon dans l'en-tête de la première
-  feuille de son dépôt dans l'ordre du menu (la principale d'abord), et les autres feuilles du dépôt portent une ligne
-  violette qui y renvoie et fait venir sa frise. *(choix validés par Djoko le 03/12 ; le renvoi après le banc, où une
-  attente recopiée dans l'en-tête de chaque feuille du dépôt s'est montrée une erreur)*
+- Une attente ne se montre qu'une fois par dépôt : sur son plan précis s'il y en a un ; sinon dans l'en-tête de la
+  première feuille lue de son dépôt dans l'ordre du menu (la principale, puis les autres dans l'ordre où elles ont été
+  ajoutées ; une feuille illisible seulement si aucune feuille du dépôt n'est lue, et sa frise d'échec les montre), et
+  les autres feuilles du dépôt portent une ligne violette qui y renvoie et fait venir sa frise. *(choix validés par
+  Djoko le 03/12 ; le renvoi après le banc, où une attente recopiée dans l'en-tête de chaque feuille du dépôt s'est
+  montrée une erreur)*
 - Le dossier est surveillé comme les plans (`Sources/Jalons/FileWatcher.swift`). Une fiche illisible, ou un format
-  inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente ; une fiche hors de sa
-  place connue, ou un dossier qui a du contenu sans aucune fiche reconnue, est un format inconnu.
+  inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente ; une fiche rangée un
+  dossier plus haut ou plus bas que sa place connue, ou un dossier qui a du contenu sans aucune fiche reconnue, est un
+  format inconnu (plus loin, ou sous un autre préfixe, une fiche n'est pas vue).
 - Jalons n'est pas dans le bac à sable : ses droits n'ont pas la clé `app-sandbox` (constaté le 29/11 sur la 0.4.0
   installée, Notes pour témoin). Le dossier de l'app Claude n'est pas un emplacement protégé par les autorisations
   du système : constaté le 03/12, une Jalons d'essai signée Developer ID avec le runtime renforcé, lancée par `open`,

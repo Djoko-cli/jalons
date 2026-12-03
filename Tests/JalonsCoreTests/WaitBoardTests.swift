@@ -10,9 +10,9 @@ import Testing
     private let planA = URL(fileURLWithPath: "/r/.superpowers/wt-a/docs/superpowers/plans/2026-01-01-phase-2-a.md")
     private let planB = URL(fileURLWithPath: "/r/.superpowers/wt-a/docs/superpowers/plans/2026-01-01-phase-3-b.md")
 
-    private func place(repository: String = "/r/.git", plans: [URL] = []) -> WaitPlace {
+    private func place(repository: String = "/r/.git", plans: [URL] = [], hosts: Bool = true) -> WaitPlace {
         WaitPlace(repository: repository, copyRoots: ["/r", "/r/.superpowers/wt-a", "/r/.superpowers/wt-vide"],
-                  plansByCopy: plans.isEmpty ? [:] : ["/r/.superpowers/wt-a": plans])
+                  plansByCopy: plans.isEmpty ? [:] : ["/r/.superpowers/wt-a": plans], hostsWaits: hosts)
     }
 
     private func session(_ folders: [String], kind: SessionWaitKind? = .question("Une question ?"),
@@ -109,6 +109,20 @@ import Testing
         #expect(outcomes["a"] == .onAnotherRoadmap("b"))
     }
 
+    /// Une feuille illisible (spec renommée, sans phase) ne montre pas d'attentes : elle n'accueille pas celles du dépôt.
+    @Test func aRoadmapThatCannotBeReadDoesNotHostTheWaits() {
+        let outcomes = WaitBoard.outcomes(of: session(["/r"]), in: [("a", place(hosts: false)), ("b", place())])
+        #expect(outcomes["a"] == .onAnotherRoadmap("b"))
+        #expect(shownPlan(outcomes["b"]) == .some(nil))
+    }
+
+    @Test func whenNoRoadmapOfTheRepositoryCanBeReadTheFirstStillHostsTheWaits() {
+        let outcomes = WaitBoard.outcomes(of: session(["/r"]),
+                                          in: [("a", place(hosts: false)), ("b", place(hosts: false))])
+        #expect(shownPlan(outcomes["a"]) == .some(nil))
+        #expect(outcomes["b"] == .onAnotherRoadmap("a"))
+    }
+
     @Test func theOtherRoadmapsOfTheRepositoryPointToTheFirst() {
         let layout = WaitBoard.assign([session(["/r"], id: "local_1", since: 1_000),
                                        session(["/r"], kind: .review, id: "local_2", since: 2_000),
@@ -158,6 +172,7 @@ import Testing
         #expect(place.repository == main + "/.git")
         #expect(place.copyRoots == [main, canonicalPath(copy)])
         #expect(place.plansByCopy[canonicalPath(copy)]?.map(\.lastPathComponent) == [plan.lastPathComponent])
+        #expect(place.hostsWaits)
     }
 
     @Test func outsideGitThePlaceIsTheFolderHoldingDocs() throws {
@@ -168,5 +183,6 @@ import Testing
         #expect(place.copyRoots == [canonicalPath(folder.root)])
         #expect(place.repository == canonicalPath(folder.root))
         #expect(place.plansByCopy.isEmpty)
+        #expect(!place.hostsWaits)
     }
 }

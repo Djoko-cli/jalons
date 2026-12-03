@@ -63,6 +63,13 @@ import Testing
         #expect(model.menuWaits.first?.title.hasPrefix("Première : depuis 1 h") == true)
         #expect(model.menuWaits.first?.detail == "Valider la palette ?")
         #expect(model.menuWaits.first?.glyph == .hand)
+
+        // La principale accueille les attentes de son dépôt, même quand elle n'est pas la première suivie.
+        model.setPrimary(seconde)
+        #expect(model.waits(for: seconde).map(\.sessionID) == ["local_a"])
+        #expect(model.waits(for: premiere).isEmpty)
+        #expect(model.waitPointer(for: premiere)?.homeTitle == "Seconde")
+        #expect(model.menuWaits.first?.title.hasPrefix("Seconde : ") == true)
     }
 
     @Test func theNoticesSayWhatTheSessionsReadingLacks() async throws {

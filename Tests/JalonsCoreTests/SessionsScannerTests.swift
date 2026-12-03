@@ -89,6 +89,36 @@ private final class ParseCounter: @unchecked Sendable {
         #expect(snapshot.records.map(\.id) == ["local_a"])
     }
 
+    @Test func aLinkedFicheIsReadAgainWhenItsTargetChanges() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        let target = folder.root.appendingPathComponent("ailleurs.json")
+        try SessionFixtures.waiting(in: "/essai/depot").write(to: target)
+        try FileManager.default.createSymbolicLink(at: folder.leaf.appendingPathComponent("local_lien.json"),
+                                                   withDestinationURL: target)
+        var scanner = SessionsScanner(directory: folder.root)
+        _ = scanner.scan()
+        try SessionFixtures.waiting(in: "/essai/depot", question: "Une question changée, plus longue ?").write(to: target)
+        #expect(scanner.scan().records.first?.wait == .question("Une question changée, plus longue ?"))
+    }
+
+    @Test func aLinkedAccountFolderIsRead() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        let elsewhere = folder.root.appendingPathComponent("hors-du-dossier", isDirectory: true)
+        let space = elsewhere.appendingPathComponent("espace-lie", isDirectory: true)
+        try FileManager.default.createDirectory(at: space, withIntermediateDirectories: true)
+        try SessionFixtures.waiting(in: "/essai/depot").write(to: space.appendingPathComponent("local_b.json"))
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        let sessions = folder.root.appendingPathComponent("fiches", isDirectory: true)
+        try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: sessions.appendingPathComponent("compte-lie"), withDestinationURL: elsewhere)
+        var scanner = SessionsScanner(directory: sessions)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_b"])
+        #expect(snapshot.problem == nil)
+    }
+
     @Test func aLinkedFicheIsRead() throws {
         let folder = try SessionsFolder()
         defer { folder.remove() }

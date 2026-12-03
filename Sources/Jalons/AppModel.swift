@@ -91,7 +91,7 @@ final class AppModel {
     /// sinon par la première feuille, la principale d'abord.
     var menuWaits: [MenuWait] {
         let board = waitsByRoadmap
-        let ordered = primary.map { primary in [primary] + trackers.filter { $0 !== primary } } ?? trackers
+        let ordered = orderedTrackers
         var seen = Set<String>()
         var lines: [MenuWait] = []
         for precise in [true, false] {
