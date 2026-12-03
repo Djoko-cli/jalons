@@ -149,5 +149,7 @@ dépôt dans l'ordre du menu, les autres frises y renvoyant ; vu par Djoko sur l
   sans écraser (`cp -pn`), prouvé par `diff -rq`. Le 03/12/2026 : `.build/` et `build/` seulement, produits de
   compilation ; rien à copier (le code est sur `main`, identique à la tête de la copie ; les preuves sont dans
   `.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/`).
-- [ ] Remontée et suppression de la copie et de l'espace de la phase soumises à Djoko dans une même question ;
-  suppression dans un appel à part.
+- [x] Remontée et suppression de la copie et de l'espace de la phase soumises à Djoko dans une même question ;
+  suppression dans un appel à part. Le 03/12/2026, avec l'accord de Djoko : copie `.superpowers/wt-attentes` et branche
+  locale `attentes` supprimées (code identique sur `main`), copie des réglages du banc (`jalons-banc`) vidée ; l'espace
+  des preuves gardé, comme pour la phase 1 ; passation des phases suivantes dans les notes partagées.
