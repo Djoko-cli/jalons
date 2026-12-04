@@ -134,16 +134,9 @@ enum ICloudSurvey {
         guard let mac = MacIdentity.current() else {
             return save("identité du Mac illisible\n", "identité du Mac illisible\n", to: directory, code: 1)
         }
-        let defaults = UserDefaults.standard
-        var followed = FollowedRoadmaps(legacyPath: defaults.string(forKey: AppModel.legacySpecPathKey),
-                                        legacyVisible: defaults.bool(forKey: AppModel.legacyPanelVisibleKey))
-        if let data = defaults.data(forKey: AppModel.followedKey),
-           let decoded = try? JSONDecoder().decode(FollowedRoadmaps.self, from: data) {
-            followed = decoded
-        }
+        let followed = AppModel.storedFollowed(in: .standard)
         let sources = followed.menuOrder.map { PublicationSource.read(path: $0) }
-        var scanner = SessionsScanner(directory: FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Claude/claude-code-sessions", isDirectory: true))
+        var scanner = SessionsScanner(directory: AppModel.defaultSessionsDirectory)
         let input = PublicationInput.make(sources: sources, sessions: scanner.scan(), sessionsWatchUnavailable: false,
                                           now: Date())
         let desired: [DesiredRecord]

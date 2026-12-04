@@ -128,7 +128,7 @@ final class AppModel {
     /// Le dossier des fiches de session de l'app Claude, ou celui de `-sessionsDir`.
     var sessionsDirectory: URL { sessions.directory }
 
-    static var defaultSessionsDirectory: URL {
+    nonisolated static var defaultSessionsDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/Claude/claude-code-sessions", isDirectory: true)
     }
@@ -165,12 +165,18 @@ final class AppModel {
         if let path = options.specPath {
             return FollowedRoadmaps(legacyPath: standardized(URL(fileURLWithPath: path)), legacyVisible: true)
         }
-        if let data = defaults.data(forKey: Self.followedKey),
+        return Self.storedFollowed(in: defaults)
+    }
+
+    /// La liste enregistrée dans `defaults`, sinon celle reprise des anciens réglages. Partagée avec le relevé
+    /// `-releveICloud`, qui la lit hors de l'acteur principal.
+    nonisolated static func storedFollowed(in defaults: UserDefaults) -> FollowedRoadmaps {
+        if let data = defaults.data(forKey: followedKey),
            let decoded = try? JSONDecoder().decode(FollowedRoadmaps.self, from: data) {
             return decoded
         }
-        return FollowedRoadmaps(legacyPath: defaults.string(forKey: Self.legacySpecPathKey),
-                                legacyVisible: defaults.bool(forKey: Self.legacyPanelVisibleKey))
+        return FollowedRoadmaps(legacyPath: defaults.string(forKey: legacySpecPathKey),
+                                legacyVisible: defaults.bool(forKey: legacyPanelVisibleKey))
     }
 
     /// Enregistre la liste suivie (sauf en mise au point, voir `persists`).
