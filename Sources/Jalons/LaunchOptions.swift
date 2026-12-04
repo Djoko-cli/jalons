@@ -21,7 +21,7 @@ struct LaunchOptions: Sendable {
     var releveICloud: String?
 
     /// Vrai en marche normale seulement : aucune option de mise au point, avec ou sans valeur.
-    var publishes: Bool { true }
+    private(set) var publishes = true
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -38,5 +38,9 @@ struct LaunchOptions: Sendable {
         noWatch = arguments.contains("-noWatch")
         sessionsDirectory = value(after: "-sessionsDir")
         releveICloud = value(after: "-releveICloud")
+        // Une option de mise au point donnée sans valeur coupe aussi la publication : on regarde les noms, pas les valeurs.
+        let debugFlags: Set<String> = ["-specPath", "-snapshotDir", "-sessionsDir", "-settingsSuite", "-noWatch",
+                                       "-releveICloud", "-quitAfterSnapshot", "-appearance"]
+        publishes = !arguments.contains(where: debugFlags.contains)
     }
 }

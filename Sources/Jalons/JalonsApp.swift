@@ -21,6 +21,9 @@ struct JalonsApp: App {
         }
         let model = AppModel(options: LaunchOptions.current)
         model.start()
+        let publication = PublicationSetup.make(model: model, options: LaunchOptions.current)
+        model.publisher = publication.publisher
+        model.publicationOffLine = publication.offLine
         SpecInbox.shared.connect(to: model)
         _model = State(initialValue: model)
     }

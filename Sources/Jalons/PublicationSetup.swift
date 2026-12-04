@@ -11,6 +11,35 @@ enum PublicationSetup {
                      store: () -> any PublicationStore = { CloudKitStore() },
                      journal: PublicationJournal? = PublicationJournal.standard)
         -> (publisher: ICloudPublisher?, offLine: String?) {
-        (nil, nil)
+        // Ordre fixe : aucun refus n'appelle `store()`, qui crée un `CKContainer` et ferait planter un processus sans droits.
+        guard options.publishes else {
+            return (nil, "Publication iCloud coupée : option de mise au point")
+        }
+        if let reason = entitlements() {
+            return refuse(journal, "iCloud indisponible, rien n'est publié : \(reason)", reason)
+        }
+        guard let mac = identity() else {
+            let reason = "identité du Mac illisible"
+            return refuse(journal, "iCloud indisponible, rien n'est publié : \(reason)", reason)
+        }
+        guard let held = lock() else {
+            return refuse(journal, "iCloud : une autre Jalons publie déjà, rien n'est publié ici",
+                          "une autre Jalons publie déjà")
+        }
+        let publisher = ICloudPublisher(store: store(), mac: mac,
+                                        home: FileManager.default.homeDirectoryForCurrentUser.path,
+                                        input: { [weak model] in model?.publicationInput }, journal: journal,
+                                        holding: held)
+        NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak publisher] _ in
+            MainActor.assumeIsolated { publisher?.accountChanged() }
+        }
+        publisher.start()
+        return (publisher, nil)
+    }
+
+    private static func refuse(_ journal: PublicationJournal?, _ line: String, _ reason: String)
+        -> (publisher: ICloudPublisher?, offLine: String?) {
+        journal?.write("refus", "raison=\(reason)")
+        return (nil, line)
     }
 }

@@ -48,6 +48,19 @@ Jalons also reads, without writing anything, the session files of the Claude des
 - Each wait shows its age (« depuis 3 j »), counted from the end of the session's last turn. The menu bar icon adds a violet dot, and the menu opens with « En attente de toi », one line per session; a click opens the Claude app.
 - The format of these files is internal to the Claude app and undocumented. A file Jalons cannot read, one in a format it does not know, a session file one folder above or below its known place, or a folder with content but no session file where expected, shows the warning « État des sessions illisible » at the foot of every timeline, in the menu and as the orange triangle, rather than no wait at all. A file the Claude app is still writing is read again a second later before the warning.
 
+### Publishing to iCloud
+
+Jalons publishes the state it computes into a private iCloud database (CloudKit, a zone of its own) so that a future iPhone app can read it: for each followed roadmap, a snapshot (phases, plans, tasks and their steps, warnings), and one record per wait, with the question. Nothing leaves your iCloud account. Jalons still never writes in your repositories or in the Claude app's folder: it writes only in that iCloud zone, its journal and its lock file.
+
+- It publishes only when the app is signed with its iCloud entitlements (the published, notarized build). An app built with `scripts/build-app.sh` has none: it says « iCloud indisponible, rien n'est publié » in the menu and never touches CloudKit.
+- A change is published a few seconds later, in one batch. Without any change, each roadmap is rewritten every 20 minutes, so the publication time the iPhone shows says the state is still right.
+- A roadmap reading that is incomplete (session files unreadable) never removes a published wait.
+- A snapshot over 800 000 bytes is not written: the menu says which roadmap and how big, never a silent cut.
+- One Jalons publishes per macOS account: a lock file (`~/Library/Application Support/Jalons/publication.verrou`) keeps a second process from publishing, and the menu says so.
+- Publishing is off in any run that carries a debugging option (see below), so a debugging copy never changes what the real one published.
+- The journal, `~/Library/Logs/Jalons/publication.log`, has one line per event: `<local time, ISO 8601, ms> | <event> | <details>`. It holds counts, durations, record names and error codes, never a title, a question or a path. Past 1 000 000 bytes it moves to `publication.log.1`.
+- `-releveICloud <folder>` writes `instantanes.txt` (what this Mac would publish now) and `icloud.txt` (what the zone holds), in counts and times and without titles, compares them and quits. It publishes nothing and opens no window.
+
 ### Install
 
 Download `Jalons-X.Y.Z.zip` from the [Releases](https://github.com/Djoko-cli/jalons/releases) page, unzip it and move `Jalons.app` to the Applications folder. It is signed with an Apple Developer ID and notarized, so it opens without a Gatekeeper warning.
@@ -120,6 +133,9 @@ This repository may become public, so `.githooks/` holds a guard that refuses a 
 - `-settingsSuite <name>`: reads and writes the settings in this `UserDefaults` suite.
 - `-noWatch`: no file watching.
 - `-sessionsDir <folder>`: reads the session files in this folder instead of the Claude app's.
+- `-releveICloud <folder>`: writes the iCloud publication survey into this folder, then quits (see « Publishing to iCloud »).
+
+Any of these options, with or without its value, turns iCloud publishing off for that run.
 
 ### Limits
 
@@ -179,6 +195,19 @@ Jalons lit aussi, sans rien y écrire, les fiches de session de l'app Claude pou
 - Une session se rattache à une feuille de route par ses dossiers : ceux où elle a déplacé son shell, le plus récent d'abord, puis son dossier de travail, où elle a commencé (une session lancée dans un dossier parent, comme `~/Dev`, garde ce dossier comme dossier de travail). Pour chaque feuille de route, le plus récent qui tombe dans son dépôt décide. Dans une copie de travail où la frise lit un seul plan, l'attente va sur ce plan, et sa phase se déplie ; ailleurs dans le dépôt de la spec, elle va dans l'en-tête de la première frise de ce dépôt dans l'ordre du menu (la principale, puis les autres dans l'ordre où elles ont été ajoutées), en passant une frise illisible sauf si aucune frise du dépôt n'est lue, et les autres frises du dépôt portent une ligne violette qui y renvoie et la fait venir. Une attente ne se montre qu'une fois par dépôt : une attente sur un plan n'est pas répétée sur les autres feuilles de route du même dépôt. Les sessions hors des dépôts suivis sont ignorées.
 - Chaque attente montre son âge (« depuis 3 j »), compté depuis la fin du dernier tour de la session. L'icône de la barre des menus ajoute un point violet, et le menu s'ouvre sur « En attente de toi », une ligne par session ; un clic ouvre l'app Claude.
 - Le format de ces fiches est interne à l'app Claude et non documenté. Une fiche que Jalons ne sait pas lire, d'un format qu'il ne connaît pas ou rangée un dossier plus haut ou plus bas que sa place connue, ou un dossier qui a du contenu sans fiche là où elle est attendue, donne l'avertissement « État des sessions illisible » en pied de chaque frise, dans le menu et par le triangle orange, plutôt qu'aucune attente. Une fiche que l'app Claude est en train d'écrire est relue une seconde plus tard avant l'avertissement.
+
+### Publier dans iCloud
+
+Jalons publie l'état qu'elle calcule dans une base iCloud privée (CloudKit, une zone à elle) pour qu'une future app iPhone puisse le lire : pour chaque feuille de route suivie, un instantané (phases, plans, tâches et leurs étapes, avertissements), et un enregistrement par attente, avec la question. Rien ne sort de ton compte iCloud. Jalons n'écrit toujours rien dans tes dépôts ni dans le dossier de l'app Claude : elle n'écrit que dans cette zone iCloud, son journal et son fichier de verrou.
+
+- Elle ne publie que si l'app est signée avec ses droits iCloud (la version publiée et notarisée). Une app construite par `scripts/build-app.sh` n'en a aucun : le menu dit « iCloud indisponible, rien n'est publié » et elle ne touche jamais à CloudKit.
+- Un changement est publié quelques secondes plus tard, en un seul lot. Sans changement, chaque feuille est réécrite toutes les 20 minutes : l'heure de publication que l'iPhone affiche dit ainsi que l'état est encore juste.
+- Une lecture incomplète d'une feuille (fiches de session illisibles) ne retire jamais une attente déjà publiée.
+- Un instantané de plus de 800 000 octets n'est pas écrit : le menu dit quelle feuille et quelle taille, jamais une coupe en silence.
+- Une seule Jalons publie par compte macOS : un fichier de verrou (`~/Library/Application Support/Jalons/publication.verrou`) empêche un second processus de publier, et le menu le dit.
+- La publication est coupée dans tout lancement qui porte une option de mise au point (voir plus bas) : une copie de mise au point ne change jamais ce que la vraie a publié.
+- Le journal, `~/Library/Logs/Jalons/publication.log`, a une ligne par événement : `<heure locale ISO 8601, ms> | <événement> | <détails>`. Il porte des comptes, des durées, des noms d'enregistrements et des codes d'erreur, jamais un titre, une question ou un chemin. Au-delà de 1 000 000 octets, il passe à `publication.log.1`.
+- `-releveICloud <dossier>` écrit `instantanes.txt` (ce que ce Mac publierait maintenant) et `icloud.txt` (ce que la zone contient), en comptes et en heures et sans titre, les compare, puis quitte. Il ne publie rien et n'ouvre aucune fenêtre.
 
 ### Installer
 
@@ -252,6 +281,9 @@ Ce dépôt peut devenir public. Son dossier `.githooks/` contient un garde qui r
 - `-settingsSuite <nom>` : lit et écrit les réglages dans cette suite de `UserDefaults`.
 - `-noWatch` : aucune surveillance des fichiers.
 - `-sessionsDir <dossier>` : lit les fiches de session dans ce dossier plutôt que dans celui de l'app Claude.
+- `-releveICloud <dossier>` : écrit le relevé de la publication iCloud dans ce dossier, puis quitte (voir « Publier dans iCloud »).
+
+Chacune de ces options, avec ou sans sa valeur, coupe la publication iCloud pour ce lancement.
 
 ### Limites
 

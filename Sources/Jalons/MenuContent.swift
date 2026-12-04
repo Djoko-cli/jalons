@@ -40,6 +40,7 @@ struct MenuContent: View {
         ForEach(model.sessionsNotices, id: \.self) { notice in
             Text(notice)
         }
+        if let line = model.publicationLine { Text(line) }
         Divider()
         if !model.trackers.isEmpty {
             Section("Feuilles de route suivies") {

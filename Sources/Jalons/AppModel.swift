@@ -21,7 +21,7 @@ final class AppModel {
     /// Pourquoi la publication n'a pas démarré ; nil quand elle tourne.
     var publicationOffLine: String?
     /// La ligne iCloud du menu ; nil quand tout va bien.
-    var publicationLine: String? { nil }
+    var publicationLine: String? { publisher?.menuLine ?? publicationOffLine }
 
     nonisolated static let followedKey = "feuillesDeRoute"
     /// Les réglages d'avant les frises multiples : repris une fois, puis laissés tels quels.

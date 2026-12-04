@@ -761,7 +761,7 @@ Contrôle du relecteur, et contrôle de risque de la tâche :
   Sinon, l'éditeur se crée, avec `PublicationJournal.standard`, et démarre. `NSNotification.Name.CKAccountChanged` le
   relie à `accountChanged()`.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - `debugOptionsNeverPublish` : chaque option de mise au point donne `publishes == false`, et `make` n'appelle ni
     `entitlements`, ni `store`, ni `lock`. Sans option, `publishes == true`.
   - `aMissingEntitlementNeverBuildsTheStore` : la ligne exacte, et `store` jamais appelé.
@@ -773,13 +773,13 @@ Contrôle du relecteur, et contrôle de risque de la tâche :
   - `aRefusalIsJournaled` : un refus des droits écrit une ligne `refus`, et une option de mise au point n'en écrit pas.
   - `theMenuShowsThePublicationLine` : `publicationLine` pour `off`, `failing` et une feuille trop grande ; nil quand
     tout va bien.
-- [ ] **Étape 2 : lancer et voir rouge** : `swift test --filter PublicationSetupTests` (forme vérifiée le 03/12).
-- [ ] **Étape 3 : écrire le code et le README.** Le README est relu contre les Contraintes globales : aucun chemin
+- [x] **Étape 2 : lancer et voir rouge** : `swift test --filter PublicationSetupTests` (forme vérifiée le 03/12).
+- [x] **Étape 3 : écrire le code et le README.** Le README est relu contre les Contraintes globales : aucun chemin
   personnel, aucune valeur réelle.
-- [ ] **Étape 4 : lancer et voir vert** : toute la suite et les tests Python. Puis `scripts/build-app.sh` (vérifié le
+- [x] **Étape 4 : lancer et voir vert** : toute la suite et les tests Python. Puis `scripts/build-app.sh` (vérifié le
   03/12 par la publication de la 0.5.0) :
   `codesign -d --entitlements - build/Jalons.app`, sortie masquée, ne montre aucune clé iCloud.
-- [ ] **Étape 5 : commit**, cases cochées.
+- [x] **Étape 5 : commit**, cases cochées.
 
 Contrôle du relecteur : relancer le relevé de la Tâche 5 sur la tête de la tâche. Muter l'ordre de `make`, droits lus
 après la construction du magasin : `aMissingEntitlementNeverBuildsTheStore` doit échouer.
