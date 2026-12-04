@@ -211,8 +211,14 @@ extension SessionsSnapshot {
 /// modification ou sa taille a changé : l'app réécrit souvent ses fiches (16 Mo pour 158 fiches, le 02/12/2026). Une
 /// fiche illisible est relue à chaque lecture, garde son dernier contenu lu, et la lecture la signale. Rien n'est écarté
 /// en silence : une fiche `local_*.json` hors de sa place connue, ou un dossier qui a du contenu sans aucune fiche
-/// reconnue, est une disposition inconnue, signalée comme telle.
+/// reconnue, est une disposition inconnue, signalée comme telle. Seul le dossier `waiting-input` d'un espace est connu
+/// pour ne pas contenir de fiches, malgré leurs noms (`waitingInputFolder`).
 public struct SessionsScanner: Sendable {
+    /// Le dossier où l'app Claude garde, un fichier `local_….json` par session, les messages qui attendent d'être remis à
+    /// une session (un message tapé pendant qu'elle travaille, une notification) ; elle l'efface dès qu'ils sont remis.
+    /// Il voisine les fiches mais n'en contient pas (constaté le 04/12/2026, dans le code de l'app et sur le disque).
+    static let waitingInputFolder = "waiting-input"
+
     public let directory: URL
     private let parse: @Sendable (Data, String) -> Result<SessionRecord, SessionReadError>
     private var cache: [String: Entry] = [:]
@@ -282,7 +288,7 @@ public struct SessionsScanner: Sendable {
                     if isFiche(url) {
                         let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: Set(fileKeys))
                         files.append((url, values?.contentModificationDate, values?.fileSize))
-                    } else if isDirectory(url) {
+                    } else if isDirectory(url), url.lastPathComponent != Self.waitingInputFolder {
                         list(url, keys: []).filter(isFiche).forEach(outOfPlace)
                     }
                 }

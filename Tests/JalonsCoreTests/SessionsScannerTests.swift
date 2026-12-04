@@ -51,6 +51,25 @@ private final class ParseCounter: @unchecked Sendable {
         #expect(problems.allSatisfy { $0.error == .unknownFormat("fiche hors de la disposition connue") })
     }
 
+    /// `waiting-input` : l'app Claude y garde, un fichier `local_….json` par session, les messages qui attendent d'être
+    /// remis à la session (un message tapé pendant qu'elle travaille, une notification), et l'efface dès qu'ils sont
+    /// remis. Ce ne sont pas des fiches : ni une disposition inconnue, ni des sessions, même sans fiche à leur nom
+    /// (constaté le 04/12/2026 : l'avertissement « fiche hors de la disposition connue » venait et partait avec eux).
+    @Test func theMessagesWaitingForASessionAreNotFiches() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        let waitingInput = folder.leaf.appendingPathComponent("waiting-input", isDirectory: true)
+        try FileManager.default.createDirectory(at: waitingInput, withIntermediateDirectories: true)
+        try SessionFixtures.waitingInputRecord.write(to: waitingInput.appendingPathComponent("local_a.json"))
+        try SessionFixtures.waitingInputRecord.write(to: waitingInput.appendingPathComponent("local_sans_fiche.json"))
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+        #expect(snapshot.problem == nil, "problème : \(String(describing: snapshot.problem))")
+    }
+
     @Test func aFolderWithEntriesButNoRecognizedFicheIsAProblem() throws {
         let folder = try SessionsFolder()
         defer { folder.remove() }
