@@ -36,9 +36,14 @@ private final class ParseCounter: @unchecked Sendable {
         try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
         try SessionFixtures.waiting(in: "/essai/depot")
             .write(to: folder.root.appendingPathComponent("compte-essai/local_haut.json"))
-        let deeper = folder.leaf.appendingPathComponent("sous-dossier", isDirectory: true)
-        try FileManager.default.createDirectory(at: deeper, withIntermediateDirectories: true)
-        try SessionFixtures.waiting(in: "/essai/depot").write(to: deeper.appendingPathComponent("local_bas.json"))
+        // Un dossier plus bas, y compris un voisin de `waiting-input` par le début de son nom ou par sa casse : seul le nom
+        // exact est connu pour ne pas contenir de fiches.
+        for (subfolder, name) in [("sous-dossier", "local_bas.json"), ("waiting-input-ancien", "local_ancien.json"),
+                                  ("Waiting-Input", "local_casse.json")] {
+            let deeper = folder.leaf.appendingPathComponent(subfolder, isDirectory: true)
+            try FileManager.default.createDirectory(at: deeper, withIntermediateDirectories: true)
+            try SessionFixtures.waiting(in: "/essai/depot").write(to: deeper.appendingPathComponent(name))
+        }
 
         var scanner = SessionsScanner(directory: folder.root)
         let snapshot = scanner.scan()
@@ -47,14 +52,15 @@ private final class ParseCounter: @unchecked Sendable {
             Issue.record("une fiche hors de la disposition connue doit être signalée, pas ignorée")
             return
         }
-        #expect(problems.map(\.file).sorted() == ["local_bas.json", "local_haut.json"])
+        #expect(problems.map(\.file).sorted() == ["local_ancien.json", "local_bas.json", "local_casse.json", "local_haut.json"])
         #expect(problems.allSatisfy { $0.error == .unknownFormat("fiche hors de la disposition connue") })
     }
 
     /// `waiting-input` : l'app Claude y garde, un fichier `local_….json` par session, les messages qui attendent d'être
-    /// remis à la session (un message tapé pendant qu'elle travaille, une notification), et l'efface dès qu'ils sont
-    /// remis. Ce ne sont pas des fiches : ni une disposition inconnue, ni des sessions, même sans fiche à leur nom
-    /// (constaté le 04/12/2026 : l'avertissement « fiche hors de la disposition connue » venait et partait avec eux).
+    /// remis à la session (un message tapé pendant qu'elle travaille, une notification), et efface ce fichier dès que ses
+    /// messages sont remis. Ce ne sont pas des fiches : ni une disposition inconnue, ni des sessions, même sans fiche à
+    /// leur nom (constaté le 04/12/2026 : l'avertissement « fiche hors de la disposition connue » venait et partait avec
+    /// eux).
     @Test func theMessagesWaitingForASessionAreNotFiches() throws {
         let folder = try SessionsFolder()
         defer { folder.remove() }
