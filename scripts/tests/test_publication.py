@@ -9,6 +9,7 @@ Toutes les identités sont inventées. Les valeurs « interdites » plantées (c
 à l'exécution, à partir de morceaux, sinon la garde pre-push refuserait ce fichier lui-même.
 """
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -31,7 +32,16 @@ RACINE = '/private/tmp/jalons-publication/essais'
 # --- Valeurs plantées (inventées, assemblées à l'exécution) ----------------------------------------------------
 TITULAIRE = 'Prénom Nom'
 EQUIPE = 'ABCDE12345'
-EMPREINTE = '0123456789ABCDEF0123456789ABCDEF01234567'
+CERTIFICAT_ESSAI = b'certificat-essai'
+EMPREINTE = hashlib.sha1(CERTIFICAT_ESSAI).hexdigest().upper()  # le SHA-1 du certificat du profil inventé
+IDENTIFIANT_APP = 'io.github.djoko-cli.jalons'
+CONTENEUR = 'iCloud.io.github.djoko-cli.jalons'
+MAINTENANT = datetime.datetime(2026, 12, 4, 12, 0, 0)       # l'instant que rendent les faux outils
+FIN_PROFIL = datetime.datetime(2044, 6, 1, 0, 0, 0)
+FIN_CERTIFICAT = datetime.datetime(2031, 9, 17, 12, 0, 0)
+MOIS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+# Le profil inventé porte le titulaire et l'équipe, comme un vrai : la garde doit le retirer avant de chercher.
+CONTENU_PROFIL = ('profil inventé de %s (%s)' % (TITULAIRE, EQUIPE)).encode()
 COURRIEL = 'essai' + '@' + 'exemple' + '.invalide'
 CHEMIN_PERSO = '/Us' + 'ers/Essai/Dev/jalons'
 NOM_COMPLET = 'Developer ID Application: %s (%s)' % (TITULAIRE, EQUIPE)
@@ -40,6 +50,38 @@ EMETTEUR = 'CN=Developer ID Certification Authority,OU=G2,O=Apple Inc.,C=US'
 NOTARISATION_ACCEPTEE = json.dumps({'id': 'essai', 'status': 'Accepted', 'message': 'Processing complete'})
 PLANTE = ('%s ; %s.io.github.djoko-cli.jalons ; %s ; %s ; Apple Development: Autre Nom (ZZZZZ99999)'
           % (NOM_COMPLET, EQUIPE, EMPREINTE.lower(), COURRIEL))
+
+
+def profil_essai(retirer=(), droits_plus=None, droits_retirer=(), **haut):
+    """Le contenu (plist) d'un profil Developer ID inventé, tel que le rend security cms -D. retirer : clés du haut à
+    ôter ; droits_plus, droits_retirer : ce qui s'ajoute ou s'ôte dans Entitlements ; haut : clés du haut à remplacer."""
+    profil = {
+        'Name': 'Profil inventé', 'ProvisionsAllDevices': True, 'Platform': ['OSX'],
+        'DeveloperCertificates': [CERTIFICAT_ESSAI], 'ExpirationDate': FIN_PROFIL, 'TeamIdentifier': [EQUIPE],
+        'Entitlements': {
+            'com.apple.application-identifier': '%s.%s' % (EQUIPE, IDENTIFIANT_APP),
+            'com.apple.developer.team-identifier': EQUIPE,
+            'com.apple.developer.icloud-container-identifiers': [CONTENEUR],
+            'com.apple.developer.icloud-services': '*',
+            'com.apple.developer.icloud-container-environment': 'Production',
+            'keychain-access-groups': ['%s.*' % EQUIPE],
+        }}
+    profil.update(haut)
+    profil['Entitlements'].update(droits_plus or {})
+    for cle in droits_retirer:
+        profil['Entitlements'].pop(cle, None)
+    for cle in retirer:
+        profil.pop(cle, None)
+    return profil
+
+
+def droits_attendus():
+    """Les cinq droits que la publication signe, écrits en clair ici (jamais calculés par le code testé)."""
+    return {'com.apple.application-identifier': '%s.%s' % (EQUIPE, IDENTIFIANT_APP),
+            'com.apple.developer.team-identifier': EQUIPE,
+            'com.apple.developer.icloud-container-identifiers': [CONTENEUR],
+            'com.apple.developer.icloud-services': ['CloudKit'],
+            'com.apple.developer.icloud-container-environment': 'Production'}
 
 
 def vu(texte):
@@ -58,9 +100,18 @@ class FauxOutils(publication.Outils):
 
     def __init__(self, env=None, identites=None, emetteur=EMETTEUR, retrait_rate=False, ressources=None,
                  signature=b'signature', notarisation=NOTARISATION_ACCEPTEE, echec_signature=None,
-                 droits='', echecs=None, entrees_zip=None, version_code='0.6.0', arbre=''):
+                 droits=None, echecs=None, entrees_zip=None, version_code='0.6.0', arbre='', profil=None,
+                 fin_certificat=FIN_CERTIFICAT, maintenant=MAINTENANT, alterer_profil=False):
         super().__init__(env)
         self.appels = []
+        self.profil = profil_essai() if profil is None else profil   # ce que rend security cms -D -i
+        self.fin_certificat = fin_certificat    # ce que rend openssl x509 -enddate
+        self.instant = maintenant               # l'instant que rend maintenant()
+        self.alterer_profil = alterer_profil    # signer le paquet altère le profil embarqué (une panne simulée)
+        self.droits_signes = {}                 # les droits que la dernière signature a reçus (fichier --entitlements)
+        self.droits_vus = []                    # le contenu du fichier de droits, à chaque signature
+        self.profil_au_strip = []               # le profil était-il déjà embarqué quand strip a passé ?
+        self.signatures = []                    # (code, profil embarqué ?, fichier de droits présent ?) par signature
         self.version_code = version_code    # ce que « lit » la version du code (scripts/build-app.sh)
         self.arbre = arbre                  # ce que rendrait git status --porcelain (vide : arbre propre)
         self.identites = [(EMPREINTE, NOM_COMPLET)] if identites is None else identites
@@ -70,7 +121,7 @@ class FauxOutils(publication.Outils):
         self.signature = signature
         self.notarisation = notarisation
         self.echec_signature = echec_signature
-        self.droits = droits
+        self.droits = droits                # None : les droits lus sont ceux de la dernière signature
         self.echecs = echecs or {}          # nom d'outil -> (code, sortie, erreur) : l'outil échoue toujours
         self.entrees_zip = entrees_zip or {}  # entrées plantées dans chaque archive créée (nom -> contenu)
 
@@ -83,6 +134,8 @@ class FauxOutils(publication.Outils):
                 return self.rendre(*echec)
         if nom == 'bash':
             return self._assembler(cmd)
+        if nom == 'strip':
+            self.profil_au_strip.append(self._profil_present(cmd[-1]))
         if nom == 'security':
             return self._security(cmd)
         if nom == 'openssl':
@@ -97,6 +150,9 @@ class FauxOutils(publication.Outils):
 
     def version_du_code(self, depot):
         return self.version_code
+
+    def maintenant(self):
+        return self.instant
 
     def etat_de_l_arbre(self, depot):
         return self.arbre
@@ -123,7 +179,15 @@ class FauxOutils(publication.Outils):
                 f.write(contenu)
         return self.rendre(0, 'assemblage\n%s\n' % app)
 
+    @staticmethod
+    def _profil_present(chemin):
+        """Le profil est-il embarqué dans l'app dont ce chemin (le paquet ou l'un de ses codes) fait partie ?"""
+        app = chemin[:chemin.index('.app') + 4] if '.app' in chemin else chemin
+        return os.path.isfile(os.path.join(app, 'Contents', 'embedded.provisionprofile'))
+
     def _security(self, cmd):
+        if cmd[1] == 'cms':
+            return self.rendre(0, plistlib.dumps(self.profil).decode())
         if cmd[1] == 'find-identity':
             lignes = ['  %d) %s "%s"' % (i, e, n) for i, (e, n) in enumerate(self.identites, 1)]
             return self.rendre(0, '\n'.join(lignes + ['     %d valid identities found' % len(self.identites)]) + '\n')
@@ -132,6 +196,10 @@ class FauxOutils(publication.Outils):
         return self.rendre(0, '\n'.join(blocs) + '\n')
 
     def _openssl(self, cmd):
+        if '-enddate' in cmd:
+            f = self.fin_certificat
+            return self.rendre(0, 'notAfter=%s %02d %02d:%02d:%02d %d GMT\n'
+                               % (MOIS[f.month - 1], f.day, f.hour, f.minute, f.second, f.year))
         if '-text' in cmd:
             return self.rendre(0, 'Certificate:\n    Data:\n        Version: 3 (0x2)\n')
         fp = ':'.join(EMPREINTE[i:i + 2] for i in range(0, 40, 2))
@@ -141,6 +209,18 @@ class FauxOutils(publication.Outils):
         if '--force' in cmd:
             if self.echec_signature:
                 return self.rendre(1, '', self.echec_signature)
+            fichier = cmd[cmd.index('--entitlements') + 1] if '--entitlements' in cmd else None
+            if fichier and not os.path.isfile(fichier):
+                return self.rendre(1, '', 'fichier de droits illisible')
+            self.droits_signes = {}
+            if fichier:
+                with open(fichier, 'rb') as f:
+                    self.droits_signes = plistlib.load(f)
+            self.droits_vus.append(self.droits_signes)
+            self.signatures.append((cmd[-1], self._profil_present(cmd[-1]), bool(fichier)))
+            if self.alterer_profil and cmd[-1].endswith('.app') and self._profil_present(cmd[-1]):
+                with open(os.path.join(cmd[-1], 'Contents', 'embedded.provisionprofile'), 'ab') as f:
+                    f.write(b'!')
             if cmd[-1].endswith('.app'):
                 dossier = os.path.join(cmd[-1], 'Contents', '_CodeSignature')
                 os.makedirs(dossier, exist_ok=True)
@@ -154,7 +234,9 @@ class FauxOutils(publication.Outils):
                 shutil.rmtree(os.path.join(cmd[-1], 'Contents', '_CodeSignature'), ignore_errors=True)
             return self.rendre(0)
         if '--entitlements' in cmd:
-            return self.rendre(0, self.droits)
+            if self.droits is not None:
+                return self.rendre(0, self.droits)
+            return self.rendre(0, plistlib.dumps(self.droits_signes).decode() if self.droits_signes else '')
         if any(x.startswith('--extract-certificates=') for x in cmd):
             prefixe = [x for x in cmd if x.startswith('--extract-certificates=')][0].split('=', 1)[1]
             with open(prefixe + '0', 'wb') as f:
@@ -222,6 +304,9 @@ class Base(unittest.TestCase):
         self.liste = os.path.join(self.depot, 'garde.local.txt')
         self.ecrire_liste(TITULAIRE, EQUIPE)
         self.addCleanup(publication.definir_valeurs_masquees, [])
+        self.profil = os.path.join(self.tmp, 'profil.provisionprofile')   # le profil inventé (jamais un vrai)
+        with open(self.profil, 'wb') as f:
+            f.write(CONTENU_PROFIL)
 
     def ecrire_liste(self, *valeurs):
         with open(self.liste, 'w', encoding='utf-8') as f:
@@ -230,7 +315,7 @@ class Base(unittest.TestCase):
     def env(self, **plus):
         """L'environnement neutre, recalculé à chaque appel."""
         e = {'PATH': '/usr/bin:/bin', 'HOME': '/home/exemple', 'NOTARISER': '1',
-             'PROFIL_NOTARISATION': 'djoko-notarisation'}
+             'PROFIL_NOTARISATION': 'djoko-notarisation', 'PROFIL_APPROVISIONNEMENT': self.profil}
         e.update(plus)
         return e
 
@@ -541,13 +626,16 @@ class TestDeroulement(Base):
         self.assertEqual([], [c for c in o.appels if os.path.basename(c[0]) in ('security', 'openssl')])
 
     def test_droits_inattendus_refus(self):
-        for xml in (plistlib.dumps({'com.apple.security.get-task-allow': True}),
-                    plistlib.dumps({'com.apple.security.cs.allow-jit': True})):
-            e = self.env()
-            o = FauxOutils(e, droits=xml.decode())
-            with sans_bruit(), self.assertRaises(publication.Refus):
-                publication.publier(self.args(), o, e)
-            self.assertNotIn('archiver', o.etapes())
+        # Les cinq droits du profil sont là, et une exception s'y ajoute : refusée, et nommée.
+        for cle in ('com.apple.security.get-task-allow', 'com.apple.security.cs.allow-jit'):
+            with self.subTest(cle):
+                xml = plistlib.dumps(dict(droits_attendus(), **{cle: True}))
+                e = self.env()
+                o = FauxOutils(e, droits=xml.decode())
+                with sans_bruit(), self.assertRaises(publication.Refus) as r:
+                    publication.publier(self.args(), o, e)
+                self.assertIn(cle.rsplit('.', 1)[-1], str(r.exception))
+                self.assertNotIn('archiver', o.etapes())
 
     def test_arguments(self):
         a = publication.arguments(['0.6.0', '--repetition'], self.depot)
@@ -938,6 +1026,268 @@ class TestStripEtVersion(Base):
     def test_masque_les_deux_points_echappes(self):
         masque = publication.masquer_identite('CN\\=Developer ID Application\\: %s (%s)' % (TITULAIRE, EQUIPE))
         self.assertEqual([], vu(masque), masque)
+
+
+class TestProfil(Base):
+    """Le profil Developer ID : lu, contrôlé par sa nature, embarqué, et les droits qu'on en tire (tâche 7)."""
+
+    def refuse(self, o):
+        """La publication refusée par le profil : avant toute construction. Rend le message, qui ne dit rien de
+        l'identité."""
+        e = self.env()
+        with sans_bruit(), self.assertRaises(publication.Refus) as r:
+            publication.publier(self.args(), o, e)
+        self.assertEqual([], vu(str(r.exception)), 'le refus recopie une valeur')
+        self.assertNotIn('assembler', o.etapes())
+        self.assertNotIn('signer', o.etapes())
+        return str(r.exception)
+
+    def refuse_pour(self, quoi, **parametres):
+        return self.refuse(FauxOutils(self.env(), profil=profil_essai(**parametres), **quoi))
+
+    def test_profil_absent_refus(self):
+        os.remove(self.profil)
+        message = self.refuse(FauxOutils(self.env()))
+        self.assertIn('PROFIL_APPROVISIONNEMENT', message)
+        # Sans la variable : le profil par défaut, lu dans le dossier de l'utilisateur (ici un dossier d'essai vide).
+        self.assertEqual('~/Library/Developer/Jalons/developer-id.provisionprofile', publication.PROFIL_DEFAUT)
+        e = self.env()
+        del e['PROFIL_APPROVISIONNEMENT']
+        o = FauxOutils(e)
+        with mock.patch.object(publication.os.path, 'expanduser', lambda c: c.replace('~', self.tmp, 1)), \
+                sans_bruit(), self.assertRaises(publication.Refus) as r:
+            publication.publier(self.args(), o, e)
+        self.assertIn('PROFIL_APPROVISIONNEMENT', str(r.exception))
+        self.assertNotIn('assembler', o.etapes())
+
+    def test_profil_de_developpement_refus(self):
+        # Un profil de développement (appareils listés, ou plateforme autre) n'est pas un Developer ID.
+        for nom, parametres in (('ProvisionsAllDevices faux', {'ProvisionsAllDevices': False}),
+                                ('ProvisionsAllDevices absent', {'retirer': ('ProvisionsAllDevices',)}),
+                                ('ProvisionedDevices présent', {'ProvisionedDevices': ['appareil-1']})):
+            with self.subTest(nom):
+                self.assertIn('profil de développement', self.refuse_pour({}, **parametres))
+        for nom, parametres in (('plateforme iOS', {'Platform': ['iOS']}), ('plateforme absente', {'retirer': ('Platform',)})):
+            with self.subTest(nom):
+                self.assertIn('OSX', self.refuse_pour({}, **parametres))
+
+    def test_profil_d_un_autre_certificat_refus(self):
+        self.assertIn('empreinte', self.refuse_pour({}, DeveloperCertificates=[b'un autre certificat']))
+        # Autre chose qu'un certificat unique : rien, du texte, deux certificats, une chaîne au lieu d'une liste.
+        for nom, parametres in (('absent', {'retirer': ('DeveloperCertificates',)}), ('vide', {'DeveloperCertificates': []}),
+                                ('du texte', {'DeveloperCertificates': ['certificat-essai']}),
+                                ('deux', {'DeveloperCertificates': [CERTIFICAT_ESSAI, b'autre']}),
+                                ('pas une liste', {'DeveloperCertificates': CERTIFICAT_ESSAI})):
+            with self.subTest(nom):
+                self.assertIn('un seul certificat', self.refuse_pour({}, **parametres))
+
+    def test_profil_hors_production_refus(self):
+        cle = 'com.apple.developer.icloud-container-environment'
+        for nom, valeur in (('Development', 'Development'), ('liste Development', ['Development']),
+                            ('liste vide', []), ('deux environnements', ['Production', 'Development'])):
+            with self.subTest(nom):
+                self.assertIn('Production', self.refuse_pour({}, droits_plus={cle: valeur}))
+        with self.subTest('absent'):
+            self.assertIn('Production', self.refuse_pour({}, droits_retirer=(cle,)))
+        # Production, en chaîne ou en liste, est accepté.
+        for valeur in ('Production', ['Production']):
+            with self.subTest('accepté', valeur=valeur):
+                o = FauxOutils(self.env(), profil=profil_essai(droits_plus={cle: valeur}))
+                self.publier(o)
+                self.assertIn('signer', o.etapes())
+
+    def test_profil_sans_conteneur_refus(self):
+        ids = 'com.apple.developer.icloud-container-identifiers'
+        services = 'com.apple.developer.icloud-services'
+        # Le conteneur : absent, vide, ou un autre.
+        for nom, parametres in (('conteneur absent', {'droits_retirer': (ids,)}),
+                                ('conteneur vide', {'droits_plus': {ids: []}}),
+                                ('autre conteneur', {'droits_plus': {ids: ['iCloud.exemple.autre']}})):
+            with self.subTest(nom):
+                self.assertIn('conteneur', self.refuse_pour({}, **parametres))
+        # Les services : sans CloudKit ni « * ».
+        for nom, parametres in (('autres services', {'droits_plus': {services: ['KeyValueStorage']}}),
+                                ('services absents', {'droits_retirer': (services,)})):
+            with self.subTest(nom):
+                self.assertIn('CloudKit', self.refuse_pour({}, **parametres))
+        # CloudKit en liste, ou « * » : accepté.
+        with self.subTest('CloudKit en liste'):
+            self.publier(FauxOutils(self.env(), profil=profil_essai(droits_plus={services: ['CloudKit']})))
+        # L'identifiant d'app : une autre app, ou une autre équipe que celle du profil.
+        app = 'com.apple.application-identifier'
+        for nom, valeur in (('autre app', EQUIPE + '.exemple.autre'), ('autre équipe', 'ZZZZZ99999.' + IDENTIFIANT_APP),
+                            ('sans équipe', IDENTIFIANT_APP)):
+            with self.subTest(nom):
+                self.assertIn('application-identifier', self.refuse_pour({}, droits_plus={app: valeur}))
+
+    def test_profil_expire_refus(self):
+        self.assertIn('le profil est expiré', self.refuse_pour({}, ExpirationDate=MAINTENANT - datetime.timedelta(seconds=1)))
+        with self.subTest('sans date'):
+            self.assertIn('le profil', self.refuse_pour({}, retirer=('ExpirationDate',)))
+
+    def test_certificat_expire_refus(self):
+        message = self.refuse(FauxOutils(self.env(), fin_certificat=MAINTENANT - datetime.timedelta(seconds=1)))
+        self.assertIn('le certificat du profil est expiré', message)
+        # Un échec d'openssl est un refus qui ne recopie pas sa sortie.
+        message = self.refuse(FauxOutils(self.env(), echecs={('openssl', '-enddate'): (1, 'SORTIEBRUTE ' + PLANTE, '')}))
+        self.assertEqual(0, message.count('SORTIEBRUTE'))
+
+    def test_certificat_proche_de_son_echeance_avertit(self):
+        for nom, parametres, mot, jours in (
+                ('certificat', {'fin_certificat': MAINTENANT + datetime.timedelta(days=30)}, 'le certificat du profil', 30),
+                ('profil', {'profil': profil_essai(ExpirationDate=MAINTENANT + datetime.timedelta(days=12))},
+                 'le profil', 12)):
+            with self.subTest(nom):
+                e = self.env()
+                sortie = io.StringIO()
+                with contextlib.redirect_stdout(sortie):
+                    produits = publication.publier(self.args(), FauxOutils(e, **parametres), e)
+                self.assertIn('avertissement', sortie.getvalue())
+                self.assertIn('%s expire dans %d jours' % (mot, jours), sortie.getvalue())
+                self.assertTrue(os.path.isfile(os.path.join(produits, 'Jalons-0.6.0.zip')))  # la publication continue
+        # Loin de l'échéance : aucun avertissement.
+        e = self.env()
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie):
+            publication.publier(self.args(), FauxOutils(e, fin_certificat=MAINTENANT + datetime.timedelta(days=120)), e)
+        self.assertNotIn('avertissement', sortie.getvalue())
+
+    def test_profil_embarque_avant_la_signature(self):
+        o, _ = self.publier()
+        appels = [(i, os.path.basename(c[0]), c) for i, c in enumerate(o.appels)]
+        cms = [i for i, nom, c in appels if nom == 'security' and c[1] == 'cms']
+        fin = [i for i, nom, c in appels if nom == 'openssl' and '-enddate' in c]
+        assembler = [i for i, nom, c in appels if nom == 'bash']
+        self.assertEqual(1, len(cms), 'security cms doit passer une fois')
+        self.assertTrue(fin, 'la fin du certificat doit se lire')
+        self.assertEqual(['cms', '-D', '-i', self.profil], o.appels[cms[0]][1:])
+        # Les vérifications, profil compris, précèdent l'assemblage.
+        self.assertLess(cms[0], assembler[0])
+        self.assertLess(fin[0], assembler[0])
+        # strip passe avant le profil ; chaque signature trouve le profil déjà embarqué et le fichier de droits écrit.
+        self.assertEqual([False], o.profil_au_strip)
+        self.assertEqual(2, len(o.signatures))
+        for code, profil_present, droits_present in o.signatures:
+            self.assertTrue(profil_present, 'le profil n\'est pas embarqué à la signature de ' + os.path.basename(code))
+            self.assertTrue(droits_present, 'aucun fichier de droits à la signature de ' + os.path.basename(code))
+        embarque = os.path.join(self.cache, 'publication', '0.6.0', 'app', 'Jalons.app', 'Contents',
+                                'embedded.provisionprofile')
+        with open(embarque, 'rb') as f:
+            self.assertEqual(CONTENU_PROFIL, f.read())
+
+    def test_droits_tires_du_profil_et_seuls(self):
+        o, _ = self.publier()
+        self.assertEqual(2, len(o.droits_vus))
+        for droits in o.droits_vus:
+            self.assertEqual(droits_attendus(), droits)  # les cinq clés, ni plus ni moins (pas keychain-access-groups)
+        # La fonction elle-même : les identifiants du profil, le reste fixé ; « * » devient CloudKit.
+        self.assertEqual(droits_attendus(), publication.droits_du_profil(profil_essai()))
+        cle = 'com.apple.developer.icloud-container-environment'
+        self.assertEqual(droits_attendus(), publication.droits_du_profil(profil_essai(droits_plus={cle: ['Production']})))
+
+    def test_droits_signes_en_trop_refus(self):
+        # Les droits relus sur l'app signée ne sont pas les cinq : refus, avant l'archive.
+        en_trop = dict(droits_attendus(), **{'keychain-access-groups': ['%s.*' % EQUIPE]})
+        sans_un = {k: v for k, v in droits_attendus().items() if k != 'com.apple.developer.team-identifier'}
+        change = dict(droits_attendus(), **{'com.apple.developer.icloud-container-environment': 'Development'})
+        for nom, droits in (('keychain-access-groups en trop', en_trop), ('une clé en moins', sans_un),
+                            ('une valeur changée', change), ('aucun droit', {})):
+            with self.subTest(nom):
+                e = self.env()
+                o = FauxOutils(e, droits=plistlib.dumps(droits).decode() if droits else '')
+                with sans_bruit(), self.assertRaises(publication.Refus) as r:
+                    publication.publier(self.args(), o, e)
+                self.assertIn('droits', str(r.exception))
+                self.assertEqual([], vu(str(r.exception)))
+                self.assertNotIn('archiver', o.etapes())
+        with self.subTest('keychain-access-groups nommé'):
+            e = self.env()
+            with sans_bruit(), self.assertRaises(publication.Refus) as r:
+                publication.publier(self.args(), FauxOutils(e, droits=plistlib.dumps(en_trop).decode()), e)
+            self.assertIn('keychain-access-groups', str(r.exception))
+        # Le profil embarqué doit rester identique, octet pour octet, à la source.
+        with self.subTest('profil embarqué altéré'):
+            e = self.env()
+            o = FauxOutils(e, alterer_profil=True)
+            with sans_bruit(), self.assertRaises(publication.Refus) as r:
+                publication.publier(self.args(), o, e)
+            self.assertIn('profil embarqué', str(r.exception))
+            self.assertNotIn('archiver', o.etapes())
+
+    def test_plist_des_droits_en_600_hors_du_depot(self):
+        ouvertures = []
+        reel = os.open
+
+        def noter(chemin, drapeaux, mode=0o777, *suite, **nommes):
+            ouvertures.append((str(chemin), mode))
+            return reel(chemin, drapeaux, mode, *suite, **nommes)
+
+        o = FauxOutils(self.env())
+        with mock.patch.object(publication.os, 'open', noter):
+            self.publier(o)
+        signature = [c for c in o.appels if os.path.basename(c[0]) == 'codesign' and '--force' in c][0]
+        self.assertIn('--entitlements', signature)
+        plist = signature[signature.index('--entitlements') + 1]
+        # Dans le dossier de travail (hors du dépôt, hors des produits), jamais dans le dépôt.
+        self.assertTrue(plist.startswith(os.path.join(self.cache, 'publication', '0.6.0') + os.sep), plist)
+        self.assertFalse(plist.startswith(self.depot))
+        self.assertEqual(0o600, os.stat(plist).st_mode & 0o777)
+        # Le fichier naît en 600 : créé par os.open avec ce mode, avant d'être rempli.
+        self.assertIn((plist, 0o600), ouvertures)
+        with open(plist, 'rb') as f:
+            self.assertEqual(droits_attendus(), plistlib.load(f))
+
+    def test_garde_retire_le_profil_embarque(self):
+        # Le profil embarqué porte le titulaire et l'équipe (la liste locale les connaît) : il est retiré de la copie
+        # que lisent les gardes, celle de soumission comme la finale. Seule la forme notarisée a deux gardes.
+        formes = (('publication notarisée : gardes de soumission et finale', {}, False, 2),
+                  ('répétition Developer ID sans notarisation : garde finale seule', {'NOTARISER': '0'}, True, 1))
+        for nom, plus, repetition, gardes in formes:
+            with self.subTest(nom, cas='accepté'):
+                o, sortie = self.publier(repetition=repetition, **plus)
+                self.assertEqual(gardes, o.etapes().count('garder'))
+                with zipfile.ZipFile(os.path.join(sortie, 'Jalons-0.6.0.zip')) as z:
+                    profils = [z.read(n) for n in z.namelist() if n.endswith('Contents/embedded.provisionprofile')]
+                self.assertEqual([CONTENU_PROFIL], profils)  # le profil est bien dans l'archive, et la garde passe
+            with self.subTest(nom, cas='mêmes octets ailleurs'):
+                e = self.env(**plus)
+                o = FauxOutils(e, ressources={'Contents/Resources/copie.bin': CONTENU_PROFIL})
+                with sans_bruit(), self.assertRaises(publication.Refus) as r:
+                    publication.publier(self.args(repetition), o, e)
+                self.assertIn('copie.bin', str(r.exception))
+                self.assertNotIn('embedded.provisionprofile', str(r.exception))
+                self.assertEqual([], vu(str(r.exception)))
+
+    def test_repetition_ad_hoc_sans_profil_ni_droits(self):
+        # Le profil n'existe même pas : une signature ad hoc ne le lit pas, ne l'embarque pas, ne signe aucun droit.
+        os.remove(self.profil)
+        o, sortie = self.publier(repetition=True, IDENTITE_SIGNATURE='-', NOTARISER='0')
+        self.assertEqual([], [c for c in o.appels if os.path.basename(c[0]) in ('security', 'openssl')])
+        for c in o.appels:
+            if '--force' in c:
+                self.assertNotIn('--entitlements', c)
+        self.assertEqual([False, False], [profil for _, profil, _ in o.signatures])
+        self.assertEqual([False, False], [droits for _, _, droits in o.signatures])
+        with zipfile.ZipFile(os.path.join(sortie, 'Jalons-0.6.0.zip')) as z:
+            self.assertEqual([], [n for n in z.namelist() if n.endswith('embedded.provisionprofile')])
+        # Le témoin : c'est bien l'identité qui décide. Developer ID, même répétition, et le profil se lit.
+        self.assertEqual([], [c for c in o.appels if c[1:2] == ['cms']])
+        with open(self.profil, 'wb') as f:
+            f.write(CONTENU_PROFIL)
+        o2, _ = self.publier(repetition=True, NOTARISER='0')
+        self.assertEqual(1, len([c for c in o2.appels if c[1:2] == ['cms']]))
+
+    def test_repetition_developer_id_avec_profil_et_droits(self):
+        o, sortie = self.publier(repetition=True, NOTARISER='0')
+        self.assertEqual(['assembler', 'signer', 'vérifier', 'archiver', 'garder'], o.etapes())
+        self.assertEqual([True, True], [profil for _, profil, _ in o.signatures])
+        self.assertEqual([droits_attendus()] * 2, o.droits_vus)
+        with zipfile.ZipFile(os.path.join(sortie, 'Jalons-0.6.0.zip')) as z:
+            self.assertEqual(CONTENU_PROFIL, z.read('Jalons-repetition.app/Contents/embedded.provisionprofile'))
+        # Le profil se contrôle en répétition comme en publication : un profil refusé arrête la répétition.
+        e = self.env(NOTARISER='0')
+        with sans_bruit(), self.assertRaises(publication.Refus):
+            publication.publier(self.args(True), FauxOutils(e, profil=profil_essai(ProvisionsAllDevices=False)), e)
 
 
 if __name__ == '__main__':
