@@ -707,7 +707,7 @@ suspendue ne verrait pas la course.
 - [x] **Étape 2 : lancer et voir rouge** : `swift test --filter "CloudKitStoreTests|ICloudSurveyTests"` (forme vérifiée le 03/12).
 - [x] **Étape 3 : écrire le code.**
 - [x] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
-- [ ] **Étape 5 : essai sur les vraies données, en lecture seule** (tests-djoko, règle 6).
+- [x] **Étape 5 : essai sur les vraies données, en lecture seule** (tests-djoko, règle 6).
   - `scripts/build-app.sh --sortie "$(mktemp -d)"` (forme vérifiée le 02/12 par `signer-essai.sh` de la phase 1 ; sa
     dernière ligne donne le chemin de l'app), puis lancer son binaire avec
     `-releveICloud ~/Dev/jalons/.superpowers/sdd/2026-12-03-jalons-iphone-phase-3-publication/releves/adhoc-$(date '+%Y%m%d-%H%M%S')`.
