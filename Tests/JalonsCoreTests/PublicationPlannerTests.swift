@@ -112,14 +112,15 @@ import Testing
 
     private func place() -> WaitPlace { WaitPlace(repository: "/depot/.git", copyRoots: ["/depot"], plansByCopy: [:]) }
 
-    private func loaded(plan text: String = Samples.planPhase2, readAt: Date) throws -> PublicationSource {
+    private func loaded(plan text: String = Samples.planPhase2, readAt: Date,
+                        path: String = "/depot/docs/superpowers/specs/2026-01-01-projet-design.md") throws -> PublicationSource {
         let folder = try FixtureFolder()
         defer { folder.remove() }
         let url = try folder.writeSpec(Samples.spec)
         try folder.writePlan(text, name: "phase-2-inventaire.md")
         guard case .loaded(var roadmap) = RoadmapLoader.load(specURL: url) else { throw CancellationError() }
         roadmap.readAt = readAt
-        return PublicationSource(path: "/depot/docs/superpowers/specs/2026-01-01-projet-design.md", state: .loaded(roadmap),
+        return PublicationSource(path: path, state: .loaded(roadmap),
                                  place: place(), watchUnavailable: false)
     }
 
@@ -140,6 +141,16 @@ import Testing
         let changed = try loaded(plan: "# Plan\n\n### Task 1: Autre\n- [ ] Étape 1\n", readAt: Date(timeIntervalSince1970: 1_700_000_100))
         let third = try at(PublicationPlanner.desired(input([changed]), home: home, mac: mac), 0)
         #expect(third.digest != first.digest)
+
+        let readAt = Date(timeIntervalSince1970: 1_700_000_100)
+        let main = try loaded(readAt: readAt)
+        let other = try loaded(readAt: readAt, path: "/depot/docs/superpowers/specs/2026-01-02-autre-design.md")
+        let mainName = RecordNaming.feuille(mac: mac, key: SnapshotBuilder.relativeKey(main.path, home: home))
+        let mainFirst = try PublicationPlanner.desired(input([main, other]), home: home, mac: mac)
+        let mainSecond = try PublicationPlanner.desired(input([other, main]), home: home, mac: mac)
+        let before = try #require(mainFirst.first { $0.name == mainName })
+        let after = try #require(mainSecond.first { $0.name == mainName })
+        #expect(before.digest != after.digest)
     }
 
     @Test func aWaitNamesItsHomeFeuille() throws {
