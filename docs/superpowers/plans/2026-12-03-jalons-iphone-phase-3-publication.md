@@ -902,7 +902,7 @@ d'être rempli.
   employée pour la 0.5.0 : signée Developer ID, sans notarisation. Elle éprouve le profil (lu, contrôlé, embarqué), les
   droits signés et la garde finale, sans lancer l'app. Attendu : « produits : build/repetition/0.6.0 », et aucun refus
   du profil.
-- [ ] **Étape 5 : publication notarisée**, session déverrouillée, Djoko présent.
+- [x] **Étape 5 : publication notarisée**, session déverrouillée, Djoko présent.
   - `bash scripts/publier.sh 0.6.0` se lance dans un onglet du Terminal, sortie suivie à travers la liste blanche de la
     phase 2 (`suivre-publication.sh`, `filtre-publication.txt`, recopiés dans l'espace du plan).
   - `bash ~/.claude/outils/guetter.sh` attend la fin.
