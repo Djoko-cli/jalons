@@ -24,7 +24,7 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
         case .available: break
         case .noAccount: throw StoreFailure.noAccount
         case .restricted: throw StoreFailure.permanent("compte iCloud restreint")
-        default: throw StoreFailure.transient(retryAfter: nil)
+        default: throw StoreFailure.transient(retryAfter: nil, code: nil)
         }
         let results = try await run {
             try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: Self.zoneID)], deleting: []).saveResults
@@ -148,7 +148,7 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
         case .notAuthenticated: return .noAccount
         case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy,
              .accountTemporarilyUnavailable:
-            return .transient(retryAfter: cloudError.retryAfterSeconds)
+            return .transient(retryAfter: cloudError.retryAfterSeconds, code: cloudError.code.rawValue)
         case .quotaExceeded: return .permanent("quota iCloud dépassé")
         default: return .permanent("CKError \(cloudError.code.rawValue)")
         }

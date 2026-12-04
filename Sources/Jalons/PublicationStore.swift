@@ -11,7 +11,8 @@ enum StoreFailure: Error, Equatable {
     case noAccount
     /// La requête dépasse la limite du serveur : l'éditeur la coupe en deux.
     case requestTooLarge
-    case transient(retryAfter: Double?)
+    /// `code` est le code `CKError` de l'échec, pour le journal ; nil quand l'échec n'en a pas.
+    case transient(retryAfter: Double?, code: Int? = nil)
     /// Le texte est un code d'erreur, jamais un titre, une question ni un chemin.
     case permanent(String)
 }

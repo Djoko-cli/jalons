@@ -353,6 +353,19 @@ private final class Rig {
         }
     }
 
+    @Test func aTransientFailureJournalsItsCloudKitCode() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        // 7 : une limite de débit ; sans code, le détail reste « - ».
+        rig.store.setScript([.thrown(.transient(retryAfter: nil, code: 7)), .thrown(.transient(retryAfter: nil))])
+        rig.feed.input = inputOf([source("a")])
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually(.seconds(5)) { rig.store.applyCount == 3 && isUpToDate(publisher) })
+        #expect(rig.lines(of: "echec").map { $0.components(separatedBy: " ").prefix(2).joined(separator: " ") }
+                == ["code=transient detail=7", "code=transient detail=-"])
+    }
+
     @Test func aMissingZoneIsPreparedAgain() async throws {
         for rendered in [false, true] {
             let rig = Rig()

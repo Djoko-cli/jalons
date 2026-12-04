@@ -517,7 +517,7 @@ final class ICloudPublisher {
         failureCount += 1
         let exponent = Double(min(failureCount - 1, 30))
         var delay = Self.seconds(of: retryBase) * pow(2, exponent)
-        if case .transient(let after?) = failure { delay = max(delay, after) }
+        if case .transient(let after?, _) = failure { delay = max(delay, after) }
         delay = min(delay, Self.seconds(of: retryCap))
         let since = failingSince ?? now()
         failingSince = since
@@ -557,9 +557,14 @@ private extension StoreFailure {
         }
     }
 
-    /// Le code d'erreur du magasin, réduit à des caractères sûrs : jamais autre chose qu'un code dans le journal.
+    /// Le code d'erreur du magasin (`CKError` pour un échec passager), réduit à des caractères sûrs : jamais autre chose qu'un code dans le journal.
     var detail: String {
-        guard case .permanent(let text) = self else { return "-" }
+        let text: String
+        switch self {
+        case .permanent(let reason): text = reason
+        case .transient(_, let code?): return String(code)
+        default: return "-"
+        }
         let safe = String(text.unicodeScalars.prefix(60).map { scalar -> Character in
             let ok = ("A"..."Z").contains(scalar) || ("a"..."z").contains(scalar) || ("0"..."9").contains(scalar)
                 || scalar == "_" || scalar == "-" || scalar == "."
