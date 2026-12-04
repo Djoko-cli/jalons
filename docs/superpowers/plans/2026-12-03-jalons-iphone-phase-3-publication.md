@@ -366,7 +366,7 @@ Règles :
     `attente-<sessionID>-<fin>` quand il tient en 200 caractères pris dans `[A-Za-z0-9_-]` ; sinon
     `attente-h` + `stableHash(sessionID + "\n" + fin)`.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - Dans `RecordNamingTests`, valeurs vérifiées le 03/12 par un calcul Python indépendant (registre) :
     - `stableHashMatchesTheReferenceVectors` : `""` rend `cbf29ce484222325`, `"a"` rend `af63dc4c8601ec8c`,
       `"foobar"` rend `85944171f73967e8` et `"jalons"` rend `1f5ab8918a8a0ae6` ;
@@ -407,12 +407,12 @@ Règles :
     - `watchUnavailableAddsTheTimelineWarning` ;
     - `theInputIsTheModelsLayout` : `PublicationInput.make` rend le `WaitBoard.assign` des mêmes fiches, et les avis de
       `Presentation.sessionsNotices`.
-- [ ] **Étape 2 : lancer et voir rouge** : `swift test --filter "RecordNamingTests|SnapshotBuilderTests"` (forme vérifiée le 03/12).
-- [ ] **Étape 3 : écrire le code.** `roadmapMenuTitle` rend `"\(titre) — \(roadmapSummary)"`, sauf pour `.noSpecChosen`, qui garde le
+- [x] **Étape 2 : lancer et voir rouge** : `swift test --filter "RecordNamingTests|SnapshotBuilderTests"` (forme vérifiée le 03/12).
+- [x] **Étape 3 : écrire le code.** `roadmapMenuTitle` rend `"\(titre) — \(roadmapSummary)"`, sauf pour `.noSpecChosen`, qui garde le
   seul nom du fichier (`roadmapSummary` y rend une chaîne vide). Ses tests existants, dans
   `PresentationTests`, doivent rester verts sans retouche : c'est la preuve que rien ne change à l'écran.
-- [ ] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
-- [ ] **Étape 5 : commit**, cases cochées.
+- [x] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
+- [x] **Étape 5 : commit**, cases cochées.
 
 Contrôle du relecteur : recalculer à la main un sous-titre, un compteur et l'état d'une étape du témoin. Relancer
 `RecordNamingTests` contre les vecteurs du registre. Muter `stableHash` en `hashValue` : le test des vecteurs doit

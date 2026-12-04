@@ -207,7 +207,8 @@ import Testing
         #expect(try at(snapshots, 1).pointer?.homeKey == "~/Dev/projet/docs/superpowers/specs/2026-01-01-essai-design.md")
         for snapshot in snapshots {
             let text = String(decoding: try snapshot.encoded(), as: UTF8.self)
-            #expect(!text.contains(home))
+            // Le dossier voisin garde son chemin, qui commence par les mêmes lettres : on cherche le dossier suivi de `/`.
+            #expect(!text.contains(home + "/"))
         }
         let entries = SnapshotBuilder.waits(all, home: home)
         #expect(entries.map(\.homeKey) == ["~/Dev/projet/docs/superpowers/specs/2026-01-01-essai-design.md"])

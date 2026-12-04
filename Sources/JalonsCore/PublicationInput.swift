@@ -14,9 +14,12 @@ public struct PublicationSource: Sendable, Equatable {
         self.watchUnavailable = watchUnavailable
     }
 
+    /// Lit la feuille comme `RoadmapTracker.reload` : depuis le chemin réel de la spec, puis son rattachement.
     public static func read(path: String) -> PublicationSource {
-        PublicationSource(path: path, state: .failed(.noSpecChosen),
-                          place: WaitPlace(repository: "", copyRoots: [], plansByCopy: [:]), watchUnavailable: false)
+        let spec = URL(fileURLWithPath: canonicalPath(URL(fileURLWithPath: path)))
+        let state = RoadmapLoader.load(specURL: spec)
+        return PublicationSource(path: path, state: state, place: WaitPlace(specURL: spec, roadmap: state.roadmap),
+                                 watchUnavailable: false)
     }
 }
 
@@ -39,7 +42,10 @@ public struct PublicationInput: Sendable, Equatable {
 
     public static func make(sources: [PublicationSource], sessions: SessionsSnapshot, sessionsWatchUnavailable: Bool,
                             now: Date) -> PublicationInput {
-        PublicationInput(sources: [], layout: WaitBoard.Layout(waits: [:], pointers: [:]), sessionsNotices: [],
-                         sessionsComplete: false, now: now)
+        PublicationInput(sources: sources,
+                         layout: WaitBoard.assign(sessions.records, to: sources.map { (key: $0.path, place: $0.place) }),
+                         sessionsNotices: Presentation.sessionsNotices(problem: sessions.problem,
+                                                                       watchUnavailable: sessionsWatchUnavailable),
+                         sessionsComplete: sessions.problem == nil, now: now)
     }
 }

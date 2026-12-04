@@ -46,8 +46,10 @@ public enum Wording {
         return task.total > 0 ? "\(count) · \(deferred)" : deferred
     }
 
-    public static let timelineWatchUnavailable = ""
-    public static let sessionsWatchUnavailable = ""
+    /// L'avis d'une frise dont la surveillance des fichiers a échoué.
+    public static let timelineWatchUnavailable = "Surveillance des fichiers indisponible : relecture chaque minute"
+    /// L'avis de la lecture des fiches dont la surveillance a échoué.
+    public static let sessionsWatchUnavailable = "Surveillance des sessions indisponible : relecture chaque minute"
 
     /// Après une tâche dont le plan a été lu dans une autre copie de travail du dépôt.
     public static let inAnotherCopy = "(copie de travail)"

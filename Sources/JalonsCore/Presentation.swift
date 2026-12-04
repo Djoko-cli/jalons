@@ -55,19 +55,22 @@ public enum Presentation {
     /// Le titre d'une feuille de route dans la liste du menu : « Titre — Phase 2 · 37 % », « Titre — terminée », ou le nom
     /// de la spec quand elle n'a pas pu être lue.
     public static func roadmapMenuTitle(_ state: RoadmapState, specName: String) -> String {
-        switch state {
-        case .loaded(let roadmap):
-            guard let phase = roadmap.currentPhase else { return "\(roadmap.title) — terminée" }
-            return "\(roadmap.title) — Phase \(phase.number) · \(phasePercent(phase, in: roadmap))"
-        case .failed(.specUnreadable): return "\(specName) — illisible"
-        case .failed(.noPhases): return "\(specName) — aucune phase"
-        case .failed(.noSpecChosen): return specName
-        }
+        if case .failed(.noSpecChosen) = state { return specName }
+        return "\(state.roadmap?.title ?? specName) — \(roadmapSummary(state))"
     }
 
     /// Le résumé d'une feuille de route : « Phase 2 · 37 % », « terminée », « illisible », « aucune phase » ; vide quand
     /// aucune spec n'est choisie.
-    public static func roadmapSummary(_ state: RoadmapState) -> String { "" }
+    public static func roadmapSummary(_ state: RoadmapState) -> String {
+        switch state {
+        case .loaded(let roadmap):
+            guard let phase = roadmap.currentPhase else { return "terminée" }
+            return "Phase \(phase.number) · \(phasePercent(phase, in: roadmap))"
+        case .failed(.specUnreadable): return "illisible"
+        case .failed(.noPhases): return "aucune phase"
+        case .failed(.noSpecChosen): return ""
+        }
+    }
 
     /// L'avancement d'une phase en texte, pour l'icône et le menu : « 37 % », ou « ? » quand il n'est pas mesurable
     /// (plan ou dossier illisible, plan sans case). Jamais un 0 % trompeur.

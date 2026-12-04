@@ -519,7 +519,7 @@ private struct Footer: View {
 
     var body: some View {
         let warnings = Presentation.warnings(roadmap)
-            + (tracker.watchUnavailable ? ["Surveillance des fichiers indisponible : relecture chaque minute"] : [])
+            + (tracker.watchUnavailable ? [Wording.timelineWatchUnavailable] : [])
         // Les fiches de session : une lecture incomplète se dit sur chaque frise, jamais « rien ne t'attend ».
         let notices = tracker.model?.sessionsNotices ?? []
         VStack(alignment: .leading, spacing: 4) {

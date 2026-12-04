@@ -95,7 +95,9 @@ extension Presentation {
     }
 
     /// Les avis de la lecture des fiches, en pied de frise et dans le menu.
-    public static func sessionsNotices(problem: SessionsProblem?, watchUnavailable: Bool) -> [String] { [] }
+    public static func sessionsNotices(problem: SessionsProblem?, watchUnavailable: Bool) -> [String] {
+        (problem.map { [sessionsWarning($0)] } ?? []) + (watchUnavailable ? [Wording.sessionsWatchUnavailable] : [])
+    }
 
     /// L'avertissement d'une lecture incomplète des fiches de session : jamais « rien ne t'attend » à sa place.
     public static func sessionsWarning(_ problem: SessionsProblem) -> String {

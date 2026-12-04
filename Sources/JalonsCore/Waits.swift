@@ -212,6 +212,7 @@ public enum WaitBoard {
     }
 
     private static func wait(_ session: SessionRecord, kind: SessionWaitKind, plan: URL?) -> Wait {
-        Wait(sessionID: session.id, sessionTitle: session.title, kind: kind, since: session.since, plan: plan)
+        Wait(sessionID: session.id, sessionTitle: session.title, kind: kind, since: session.since, plan: plan,
+             turn: session.turn)
     }
 }

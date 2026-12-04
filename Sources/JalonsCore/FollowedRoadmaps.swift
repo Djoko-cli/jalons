@@ -10,7 +10,10 @@ public struct FollowedRoadmaps: Sendable, Equatable, Codable {
     public init() {}
 
     /// Les chemins suivis dans l'ordre du menu : la principale d'abord, puis les autres dans l'ordre des ajouts.
-    public var menuOrder: [String] { [] }
+    public var menuOrder: [String] {
+        guard let primary, paths.contains(primary) else { return paths }
+        return [primary] + paths.filter { $0 != primary }
+    }
 
     /// Reprend le réglage d'avant les frises multiples : une seule spec, sa frise affichée ou non.
     public init(legacyPath: String?, legacyVisible: Bool) {

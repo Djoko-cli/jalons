@@ -73,8 +73,7 @@ final class AppModel {
 
     /// Les avis de la lecture des fiches, en pied de frise et dans le menu.
     var sessionsNotices: [String] {
-        (sessionsWarning.map { [$0] } ?? [])
-            + (sessions.watchUnavailable ? ["Surveillance des sessions indisponible : relecture chaque minute"] : [])
+        Presentation.sessionsNotices(problem: sessions.snapshot?.problem, watchUnavailable: sessions.watchUnavailable)
     }
 
     /// Une ligne de la section « En attente de toi » du menu.
