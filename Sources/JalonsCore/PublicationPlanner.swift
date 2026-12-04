@@ -75,13 +75,71 @@ public enum PublicationPlanner {
     public static let heartbeat: TimeInterval = 1200
     public static let sizeLimit = 800_000
 
+    /// Ce que ce Mac veut publier : une feuille par source, une attente par attente, triés par nom.
+    /// Le `digest` d'une feuille est l'instantané encodé avec `computedAt` à la date 0 ; celui d'une attente, ses
+    /// quatre champs encodés. Le champ `mac` et l'heure de publication sont posés par le magasin.
     public static func desired(_ input: PublicationInput, home: String, mac: String) throws -> [DesiredRecord] {
-        []
+        var records: [DesiredRecord] = []
+        for snapshot in SnapshotBuilder.roadmaps(input, home: home) {
+            var timeless = snapshot
+            timeless.computedAt = Date(timeIntervalSince1970: 0)
+            records.append(DesiredRecord(
+                name: RecordNaming.feuille(mac: mac, key: snapshot.key),
+                payload: .feuille(format: snapshot.format, instantane: try snapshot.encoded(), specName: snapshot.specName),
+                digest: try timeless.encoded()))
+        }
+        for wait in SnapshotBuilder.waits(input, home: home) {
+            let feuille = RecordNaming.feuille(mac: mac, key: wait.homeKey)
+            let fields = WaitFields(feuille: feuille, titreFeuille: wait.homeTitle, question: wait.detail, depuis: wait.since)
+            records.append(DesiredRecord(
+                name: wait.id,
+                payload: .attente(feuille: feuille, titreFeuille: wait.homeTitle, question: wait.detail, depuis: wait.since),
+                digest: try encode(fields)))
+        }
+        return records.sorted { $0.name < $1.name }
     }
 
+    /// Ce qu'il faut écrire et effacer. Une feuille trop grosse n'est ni écrite ni effacée : la version d'avant reste.
+    /// Une attente n'est jamais réécrite par le battement, et jamais effacée quand les fiches sont incomplètes.
     public static func plan(desired: [DesiredRecord], mirror: [String: MirrorEntry], sessionsComplete: Bool,
                             now: Date) -> PublicationPlan {
-        PublicationPlan(saves: desired.filter { mirror[$0.name]?.digest == $0.digest }, deletes: [], tooLarge: [],
-                        keptWaits: [])
+        var saves: [DesiredRecord] = []
+        var tooLarge: [TooLargeFeuille] = []
+        for record in desired {
+            if case .feuille(_, let instantane, let specName) = record.payload, instantane.count > sizeLimit {
+                tooLarge.append(TooLargeFeuille(name: record.name, specName: specName, bytes: instantane.count))
+                continue
+            }
+            if needsSave(record, known: mirror[record.name], now: now) { saves.append(record) }
+        }
+        let wanted = Set(desired.map(\.name))
+        var deletes: [String] = []
+        var keptWaits: [String] = []
+        for (name, entry) in mirror where !wanted.contains(name) {
+            if entry.kind == .attente, !sessionsComplete { keptWaits.append(name) } else { deletes.append(name) }
+        }
+        return PublicationPlan(saves: saves.sorted { $0.name < $1.name }, deletes: deletes.sorted(),
+                               tooLarge: tooLarge.sorted { $0.name < $1.name }, keptWaits: keptWaits.sorted())
+    }
+
+    private static func needsSave(_ record: DesiredRecord, known: MirrorEntry?, now: Date) -> Bool {
+        guard let known, let digest = known.digest, digest == record.digest else { return true }
+        guard record.kind == .feuille else { return false }
+        guard let publishedAt = known.publishedAt else { return true }
+        return now.timeIntervalSince(publishedAt) >= heartbeat
+    }
+
+    private struct WaitFields: Encodable {
+        var feuille: String
+        var titreFeuille: String
+        var question: String
+        var depuis: Date
+    }
+
+    private static func encode(_ fields: WaitFields) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(fields)
     }
 }
