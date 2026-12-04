@@ -107,11 +107,13 @@ bash scripts/publier.sh X.Y.Z
 It builds `Jalons-X.Y.Z.zip` and its `SHA256SUMS` in `build/publication/X.Y.Z/`. Run it from a full clone, with a clean tree and `VERSION` set to X.Y.Z in `scripts/build-app.sh`. In order, it:
 
 - runs the tool's tests;
+- reads the Developer ID provisioning profile (`~/Library/Developer/Jalons/developer-id.provisionprofile`, kept outside the repository; `PROFIL_APPROVISIONNEMENT` names another file) and checks its nature before building anything: a Developer ID profile for Mac, the Production iCloud environment, the app's container and CloudKit, the app identifier, the certificate of the signing identity, and expiry dates (it warns within 90 days);
+- embeds the profile in the app and signs only the five iCloud entitlements drawn from it (`--entitlements`, a plist written with mode 600 in the work folder), then checks that the signed entitlements and the embedded profile are exactly those;
 - signs the app with the only « Developer ID Application » identity of the keychain (hardened runtime, timestamp);
 - has it notarized with the `notarytool` keychain profile named by `PROFIL_NOTARISATION`, staples the ticket and checks it with Gatekeeper;
-- refuses to deliver an archive that holds a personal path or a value of `garde.local.txt`. The check reads a copy stripped of its signatures.
+- refuses to deliver an archive that holds a personal path or a value of `garde.local.txt`. The check reads a copy stripped of its signatures and of its embedded profile (which names the holder, like the signature).
 
-`--repetition` rehearses the same chain under the identifier `io.github.djoko-cli.jalons.repetition`; only a rehearsal may sign ad hoc (`IDENTITE_SIGNATURE=-`) or skip notarization (`NOTARISER=0`). The tool comes from macstatusd, by the same author.
+`--repetition` rehearses the same chain under the identifier `io.github.djoko-cli.jalons.repetition`; only a rehearsal may sign ad hoc (`IDENTITE_SIGNATURE=-`, with no profile and no entitlements) or skip notarization (`NOTARISER=0`). A rehearsal signed with the Developer ID still reads, checks and embeds the profile, but its app is never launched: its identifier differs from the profile's. The tool comes from macstatusd, by the same author.
 
 ### Leak guard
 
@@ -255,11 +257,13 @@ bash scripts/publier.sh X.Y.Z
 Il produit `Jalons-X.Y.Z.zip` et son `SHA256SUMS` dans `build/publication/X.Y.Z/`. Lance-le depuis un clone complet, avec un arbre propre et `VERSION` à X.Y.Z dans `scripts/build-app.sh`. Dans l'ordre, il :
 
 - lance les tests de l'outil ;
+- lit le profil d'approvisionnement Developer ID (`~/Library/Developer/Jalons/developer-id.provisionprofile`, gardé hors du dépôt ; `PROFIL_APPROVISIONNEMENT` désigne un autre fichier) et contrôle sa nature avant toute construction : un profil Developer ID de Mac, l'environnement iCloud Production, le conteneur de l'app et CloudKit, l'identifiant de l'app, le certificat de l'identité qui signe, et les échéances (il avertit à moins de 90 jours) ;
+- embarque le profil dans l'app et ne signe que les cinq droits iCloud qu'il en tire (`--entitlements`, un plist écrit en mode 600 dans le dossier de travail), puis vérifie que les droits signés et le profil embarqué sont exactement ceux-là ;
 - signe l'app avec la seule identité « Developer ID Application » du trousseau (runtime renforcé, horodatage) ;
 - la fait notariser avec le profil de trousseau de `notarytool` nommé par `PROFIL_NOTARISATION`, agrafe le ticket et la fait vérifier par Gatekeeper ;
-- refuse de livrer une archive qui contient un chemin personnel ou une valeur de `garde.local.txt`. Le contrôle lit une copie dépouillée de ses signatures.
+- refuse de livrer une archive qui contient un chemin personnel ou une valeur de `garde.local.txt`. Le contrôle lit une copie dépouillée de ses signatures et de son profil embarqué (qui nomme le titulaire, comme la signature).
 
-`--repetition` répète la même chaîne sous l'identifiant `io.github.djoko-cli.jalons.repetition` ; seule une répétition peut signer en ad hoc (`IDENTITE_SIGNATURE=-`) ou se passer de la notarisation (`NOTARISER=0`). L'outil vient de macstatusd, du même auteur.
+`--repetition` répète la même chaîne sous l'identifiant `io.github.djoko-cli.jalons.repetition` ; seule une répétition peut signer en ad hoc (`IDENTITE_SIGNATURE=-`, sans profil ni droits) ou se passer de la notarisation (`NOTARISER=0`). Une répétition signée Developer ID lit, contrôle et embarque quand même le profil, mais son app ne se lance jamais : son identifiant diffère de celui du profil. L'outil vient de macstatusd, du même auteur.
 
 ### Garde anti-fuite
 

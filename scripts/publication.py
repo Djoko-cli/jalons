@@ -12,19 +12,29 @@ Appelé par publier.sh. Dans l'ordre :
      (en répétition : X.Y.Z ou X.Y.Z-dev, arbre libre) ; l'identité de signature est la seule
      « Developer ID Application » du trousseau (trouvée par ce préfixe), au sujet et à l'émetteur d'Apple ; le profil
      de notarisation répond ; la liste locale de la garde (garde.local.txt) est lisible ;
+     signé Developer ID (publication, ou répétition), le profil d'approvisionnement est lu (security cms -D -i) et
+     contrôlé par sa nature (verifier_profil : Developer ID de Mac, Production, conteneur, équipe, certificat de
+     l'identité, échéances) ; signé ad hoc (répétition seulement), rien de tout cela ;
   1. l'assemblage : scripts/build-app.sh --sortie <dossier> (signature ad hoc, refaite à l'étape 2) ;
   1b. strip -S sur chaque exécutable de Contents/MacOS (les symboles de débogage portent des chemins personnels ;
      strip invalide la signature, il précède donc toute signature) ;
-  2. la signature : d'abord le binaire, puis le paquet, runtime renforcé et horodatage, sans --deep et sans fichier
-     de droits (une exception ne s'ajoute qu'après la preuve, au banc 3, qu'elle manque) ;
-  3. codesign --verify --strict -R <exigence> (l'exigence de signature est écrite dans le dossier de travail) ;
+  1c. Developer ID : le profil est copié dans Contents/embedded.provisionprofile, puis le fichier des droits est écrit
+     en mode 600 dans le dossier de travail (cinq clés tirées du profil : droits_du_profil) ;
+  2. la signature : d'abord le binaire, puis le paquet, runtime renforcé et horodatage, sans --deep ; Developer ID :
+     tous deux avec --entitlements (signer le paquet réécrit la signature de son exécutable principal) ; ad hoc :
+     sans fichier de droits ;
+  3. la vérification : les droits signés sont exactement les cinq clés (ni plus ni moins) et le profil embarqué est
+     identique, octet pour octet, à la source ; codesign --verify --strict -R <exigence> (l'exigence de signature
+     est écrite dans le dossier de travail) ;
   4. l'archive (ditto -c -k --norsrc --noextattr --keepParent), la garde sur cette archive (rien n'est envoyé à
      Apple si elle refuse), puis notarytool submit --keychain-profile <profil>
      --wait --output-format json (le statut « Accepted » est lu dans le JSON) ;
   5. stapler staple sur l'app, une nouvelle archive, spctl -a -vv -t exec et stapler validate ;
   6. la garde de l'archive finale : aucune entrée AppleDouble (« ._* », « __MACOSX/ ») dans le zip ; puis, sur une
-     copie dépouillée de ses signatures (codesign --remove-signature), les chemins personnels et les motifs de
-     garde.local.txt, dans tout le contenu ; les droits de l'app se contrôlent à part.
+     copie dépouillée de ses signatures (codesign --remove-signature) et de son profil embarqué (il porte le nom
+     légal du titulaire et l'équipe, comme la signature), les chemins personnels et les motifs de garde.local.txt,
+     dans tout le contenu ; les droits de l'app se contrôlent à part. La garde de soumission (étape 4) fait de même :
+     copie_sans_signatures leur est commune.
 
 Tout le travail (assemblage, signatures, archives, copie de la garde, certificats, exigence) se fait sous
 ~/Library/Caches/jalons-build/<publication|repetition>/<version>/ : hors de ~/Documents (File Provider) et hors
@@ -33,17 +43,20 @@ et seulement après une garde réussie. Avec --repetition : identité io.github.
 Jalons-repetition.app, dossiers build/repetition/<version>/ et .../repetition/<version>/.
 
 L'environnement : IDENTITE_SIGNATURE (« Developer ID Application » par défaut ; « - » seulement en répétition, sans
-notarisation), NOTARISER (1 pour notariser), PROFIL_NOTARISATION (le profil de notarytool store-credentials). Les
+notarisation), NOTARISER (1 pour notariser), PROFIL_NOTARISATION (le profil de notarytool store-credentials),
+PROFIL_APPROVISIONNEMENT (le profil Developer ID, hors du dépôt ; PROFIL_DEFAUT par défaut ; sa nature reste
+contrôlée, quel que soit son chemin). Les
 outils s'appellent par chemin absolu (/usr/bin/codesign, etc.). Seule la répétition peut les remplacer (CODESIGN,
 SECURITY, OPENSSL, DITTO, XCRUN, SPCTL, STRIP), donner une autre liste locale (GARDE_LISTE, par défaut garde.local.txt à la
 racine du dépôt) et un autre dossier de développeur (DEVELOPER_DIR, que les relais xcselect de /usr/bin suivent) :
 hors répétition, une de ces variables donne un refus avant le premier appel.
 
-Le nom légal du titulaire et l'équipe d'un Developer ID ne vont que dans la signature : tout ce que ce module affiche
+Le nom légal du titulaire et l'équipe d'un Developer ID ne vont que dans la signature et dans le profil embarqué : tout ce que ce module affiche
 passe par masquer_identite (dire, et le message d'erreur de main). Aucun identifiant n'est écrit ici : l'empreinte est
 lue dans le trousseau au moment de publier.
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -54,6 +67,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from types import SimpleNamespace
 
@@ -62,6 +76,18 @@ IDENTIFIANT = 'io.github.djoko-cli.jalons'
 DEVELOPER_ID = 'Developer ID Application'
 AD_HOC = '-'
 GET_TASK_ALLOW = 'com.apple.security.get-task-allow'
+# Le profil Developer ID, hors du dépôt ; PROFIL_APPROVISIONNEMENT le remplace (sa nature reste contrôlée).
+PROFIL_DEFAUT = '~/Library/Developer/Jalons/developer-id.provisionprofile'
+PROFIL_EMBARQUE = os.path.join('Contents', 'embedded.provisionprofile')
+CONTENEUR = 'iCloud.io.github.djoko-cli.jalons'
+CLE_APPLICATION = 'com.apple.application-identifier'
+CLE_EQUIPE = 'com.apple.developer.team-identifier'
+CLE_CONTENEURS = 'com.apple.developer.icloud-container-identifiers'
+CLE_SERVICES = 'com.apple.developer.icloud-services'
+CLE_ENVIRONNEMENT = 'com.apple.developer.icloud-container-environment'
+FIN_CERTIFICAT = '_FinDuCertificat'  # ajoutée par lire_profil au contenu du profil : la fin du certificat (UTC)
+AVERTIR_JOURS = 90
+MOIS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 # La chaîne d'un Developer ID Application, vérifiée par codesign sur l'app signée : ancrée chez Apple, un
 # intermédiaire Developer ID, une feuille Developer ID Application.
 # Les variables qui remplacent un outil, la liste de la garde ou le dossier de développeur : réservées à la répétition.
@@ -182,6 +208,10 @@ class Outils:
         échoue."""
         r = self.executer([self.git, '-C', depot, 'status', '--porcelain', '--untracked-files=no'])
         return r.sortie if r.code == 0 else None
+
+    def maintenant(self):
+        """L'instant, en UTC, sans fuseau (comme les dates d'un plist)."""
+        return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
     def lancer_muet(self, cmd, quoi, entree=None):
         """Comme lancer, pour un outil dont la sortie peut porter l'identité (security, openssl) : un échec devient un
@@ -309,6 +339,123 @@ def identite_verifiee(o, nom):
     return empreinte
 
 
+# --- le profil d'approvisionnement -----------------------------------------------------------------------------
+
+def fin_du_certificat(o, der):
+    """La date de fin d'un certificat (DER), lue par openssl x509 -enddate (par lancer_muet : un échec ne recopie rien).
+    Le certificat est public ; il passe par un fichier d'un dossier temporaire privé."""
+    with tempfile.TemporaryDirectory() as dossier:
+        fichier = os.path.join(dossier, 'certificat.der')
+        with open(fichier, 'wb') as f:
+            f.write(der)
+        sortie = o.lancer_muet([o.openssl, 'x509', '-inform', 'DER', '-noout', '-enddate', '-in', fichier],
+                               'openssl x509 -enddate')
+    m = re.search(r'notAfter=(\w{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})\s+GMT', sortie)
+    if not m or m.group(1) not in MOIS:
+        raise Refus('la fin du certificat du profil ne se lit pas (openssl x509 -enddate)')
+    return datetime.datetime(int(m.group(6)), MOIS.index(m.group(1)) + 1, int(m.group(2)),
+                             int(m.group(3)), int(m.group(4)), int(m.group(5)))
+
+
+def lire_profil(o, chemin):
+    """Le contenu (plist) du profil d'approvisionnement, lu par security cms -D -i (par lancer_muet : sa sortie porte
+    l'équipe et n'est jamais recopiée). Il porte en plus FIN_CERTIFICAT, la fin du certificat qu'il contient, quand il
+    en contient un seul. Lève Refus, en nommant PROFIL_APPROVISIONNEMENT quand le fichier manque."""
+    if not os.path.isfile(chemin):
+        raise Refus("le profil d'approvisionnement Developer ID est absent : le poser à son emplacement (%s) ou "
+                    "désigner son fichier par PROFIL_APPROVISIONNEMENT" % PROFIL_DEFAUT)
+    sortie = o.lancer_muet([o.security, 'cms', '-D', '-i', chemin], 'security cms')
+    try:
+        profil = plistlib.loads(sortie.encode())
+    except Exception:  # noqa: BLE001 - le texte de l'erreur peut citer le profil
+        profil = None
+    if not isinstance(profil, dict):
+        raise Refus("le profil d'approvisionnement ne se lit pas (security cms -D -i : un plist de dictionnaire attendu)")
+    certificats = profil.get('DeveloperCertificates')
+    if isinstance(certificats, list) and len(certificats) == 1 and isinstance(certificats[0], bytes):
+        profil[FIN_CERTIFICAT] = fin_du_certificat(o, certificats[0])
+    return profil
+
+
+def verifier_profil(profil, empreinte, maintenant):
+    """Le profil est celui d'un Developer ID de Mac, fait pour cette app et ce certificat. Rend la liste des
+    avertissements (échéance du certificat ou du profil à moins de AVERTIR_JOURS jours). Lève Refus, sans recopier
+    une valeur du profil, dans ces cas : appareils listés ou pas « tous les appareils » (profil de développement) ;
+    plateforme sans OSX ; autre chose qu'un seul certificat ; certificat qui n'est pas celui de l'identité qui signe
+    (SHA-1) ; environnement iCloud autre que « Production » ; conteneur absent ; services sans CloudKit ni « * » ;
+    identifiant d'app autre que <équipe>.io.github.djoko-cli.jalons ; profil ou certificat expirés."""
+    if profil.get('ProvisionsAllDevices') is not True or 'ProvisionedDevices' in profil:
+        raise Refus("profil de développement : un profil Developer ID vaut pour tous les appareils (ProvisionsAllDevices) "
+                    "et ne liste aucun appareil (ProvisionedDevices)")
+    plateforme = profil.get('Platform')
+    if not isinstance(plateforme, list) or 'OSX' not in plateforme:
+        raise Refus("le profil n'est pas celui d'une app de Mac (plateforme OSX attendue)")
+    certificats = profil.get('DeveloperCertificates')
+    if not (isinstance(certificats, list) and len(certificats) == 1 and isinstance(certificats[0], bytes)):
+        raise Refus('le profil doit porter un seul certificat (DeveloperCertificates)')
+    if hashlib.sha1(certificats[0]).hexdigest().upper() != empreinte:
+        raise Refus("le certificat du profil n'est pas celui de l'identité qui signe (empreinte)")
+    droits = profil.get('Entitlements')
+    if not isinstance(droits, dict):
+        raise Refus('le profil ne porte aucun droit (Entitlements)')
+    if droits.get(CLE_ENVIRONNEMENT) not in ('Production', ['Production']):
+        raise Refus("l'environnement iCloud du profil doit être Production (%s)" % CLE_ENVIRONNEMENT)
+    conteneurs = droits.get(CLE_CONTENEURS)
+    if not isinstance(conteneurs, list) or CONTENEUR not in conteneurs:
+        raise Refus("le conteneur iCloud de l'app n'est pas dans le profil (%s)" % CLE_CONTENEURS)
+    services = droits.get(CLE_SERVICES)
+    if services != '*' and not (isinstance(services, list) and ('CloudKit' in services or '*' in services)):
+        raise Refus('le profil ne donne pas le service CloudKit (%s)' % CLE_SERVICES)
+    equipe = droits.get(CLE_EQUIPE)
+    if not isinstance(equipe, str) or not equipe or droits.get(CLE_APPLICATION) != '%s.%s' % (equipe, IDENTIFIANT):
+        raise Refus("l'application-identifier du profil n'est pas <équipe>.%s (%s)" % (IDENTIFIANT, CLE_APPLICATION))
+    fin_profil = profil.get('ExpirationDate')
+    if not isinstance(fin_profil, datetime.datetime):
+        raise Refus("le profil n'a pas de date d'expiration (ExpirationDate)")
+    if fin_profil <= maintenant:
+        raise Refus('le profil est expiré')
+    fin_certificat = profil.get(FIN_CERTIFICAT)
+    if not isinstance(fin_certificat, datetime.datetime):
+        raise Refus('la fin du certificat du profil est inconnue')
+    if fin_certificat <= maintenant:
+        raise Refus('le certificat du profil est expiré')
+    avertissements = []
+    for quoi, fin in (('le certificat du profil', fin_certificat), ('le profil', fin_profil)):
+        jours = (fin - maintenant).days
+        if jours < AVERTIR_JOURS:
+            avertissements.append('%s expire dans %d jours' % (quoi, jours))
+    return avertissements
+
+
+def droits_du_profil(profil):
+    """Les cinq droits que la publication signe, et eux seuls : l'identifiant d'app et l'équipe, recopiés du profil ;
+    le conteneur, le service et l'environnement, fixés ici (le profil a plus large : « * », keychain-access-groups)."""
+    droits = profil['Entitlements']
+    return {CLE_APPLICATION: droits[CLE_APPLICATION], CLE_EQUIPE: droits[CLE_EQUIPE],
+            CLE_CONTENEURS: [CONTENEUR], CLE_SERVICES: ['CloudKit'], CLE_ENVIRONNEMENT: 'Production'}
+
+
+def ecrire_droits(chemin, droits):
+    """Le plist des droits : le fichier naît en mode 600 (os.open), avant d'être rempli ; il n'existait pas."""
+    fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        os.fchmod(f.fileno(), 0o600)
+        plistlib.dump(droits, f)
+
+
+def verifier_profil_embarque(app, source):
+    """Le profil de l'app est identique, octet pour octet, à la source. Lève Refus."""
+    try:
+        with open(os.path.join(app, PROFIL_EMBARQUE), 'rb') as f:
+            embarque = f.read()
+        with open(source, 'rb') as f:
+            original = f.read()
+    except OSError:
+        raise Refus("le profil embarqué ou sa source ne se lit pas : rien n'est publié")
+    if embarque != original:
+        raise Refus("le profil embarqué n'est pas identique à sa source : rien n'est publié")
+
+
 # --- la garde de l'archive -------------------------------------------------------------------------------------
 
 def motifs_personnels(env=None):
@@ -392,8 +539,8 @@ def codes_de_l_app(app):
 
 def copie_sans_signatures(o, archive, dossier, motifs=()):
     """Une copie du contenu de l'archive pour la garde, chaque code sans sa signature (codesign --remove-signature,
-    sur la copie seulement) : la signature d'un Developer ID individuel porte le nom légal du titulaire, publié dans
-    la signature et nulle part ailleurs. Le reste du code, les textes et les noms restent contrôlés. Un code dont
+    sur la copie seulement), et son profil embarqué retiré : la signature d'un Developer ID individuel et son profil
+    portent le nom légal du titulaire et l'équipe, publiés là et nulle part ailleurs. Le reste du code, les textes et les noms restent contrôlés. Un code dont
     codesign ne sait pas retirer la signature est refusé (Refus, sans recopier un nom qui porte un motif). Rend le
     dossier de la copie."""
     shutil.rmtree(dossier, ignore_errors=True)
@@ -401,6 +548,10 @@ def copie_sans_signatures(o, archive, dossier, motifs=()):
     for nom in sorted(os.listdir(dossier)):
         chemin = os.path.join(dossier, nom)
         if nom.endswith('.app') and os.path.isdir(chemin) and not os.path.islink(chemin):
+            # Le profil embarqué porte le nom légal du titulaire et l'équipe, comme la signature : il part de la copie.
+            profil = os.path.join(chemin, PROFIL_EMBARQUE)
+            if os.path.lexists(profil):
+                os.remove(profil)
             for code in codes_de_l_app(chemin):
                 if o.executer([o.codesign, '--remove-signature', code]).code != 0:
                     shutil.rmtree(dossier, ignore_errors=True)
@@ -453,26 +604,36 @@ def lire_droits(o, app):
     return droits
 
 
-def verifier_droits(o, app):
-    """Les droits de l'app signée, relus : aucun fichier de droits n'a été donné, donc aucune exception. Jamais
-    get-task-allow (un débogueur pourrait s'attacher à l'app), ni aucune exception du runtime renforcé
-    (com.apple.security.cs.*). Une exception ne s'ajoute qu'après la preuve, au banc 3, qu'elle manque. Lève
-    Refus."""
+def verifier_droits(o, app, attendus=None):
+    """Les droits de l'app signée, relus. Jamais get-task-allow (un débogueur pourrait s'attacher à l'app), ni aucune
+    exception du runtime renforcé (com.apple.security.cs.*). Une exception ne s'ajoute qu'après la preuve, au banc 3,
+    qu'elle manque. Developer ID (attendus : les cinq droits du profil) : exactement ces clés et ces valeurs, ni plus
+    ni moins ; ad hoc (attendus None) : aucun fichier de droits n'a été donné, donc aucune exception. Lève Refus, en
+    nommant les clés (jamais les valeurs)."""
     droits = lire_droits(o, app)
     if GET_TASK_ALLOW in droits:
         raise Refus("droits de l'app signée : %s est présent" % GET_TASK_ALLOW)
     exceptions = sorted(k for k in droits if k.startswith('com.apple.security.cs.'))
     if exceptions:
         raise Refus("droits de l'app signée : exception du runtime renforcé %s" % ', '.join(exceptions))
+    if attendus is not None:
+        en_trop = sorted(k for k in droits if k not in attendus)
+        absents = sorted(k for k in attendus if k not in droits)
+        differents = sorted(k for k in attendus if k in droits and droits[k] != attendus[k])
+        if en_trop or absents or differents:
+            raise Refus("droits de l'app signée : pas ceux du profil (en trop : %s ; absents : %s ; différents : %s)"
+                        % (', '.join(en_trop) or 'aucun', ', '.join(absents) or 'aucun',
+                           ', '.join(differents) or 'aucun'))
 
 
 # --- la publication --------------------------------------------------------------------------------------------
 
-def signer(o, identite, chemin, horodatage):
-    """Signe un code (par l'empreinte de l'identité, ou « - » pour l'ad hoc) : runtime renforcé, horodatage, aucun
-    fichier de droits, jamais --deep."""
+def signer(o, identite, chemin, horodatage, droits=None):
+    """Signe un code (par l'empreinte de l'identité, ou « - » pour l'ad hoc) : runtime renforcé, horodatage, jamais
+    --deep. droits : le fichier des droits (--entitlements), pour un Developer ID ; sans lui, aucun droit."""
     o.lancer([o.codesign, '--force', '--sign', identite, '--options', 'runtime',
-              '--timestamp' if horodatage else '--timestamp=none', chemin])
+              '--timestamp' if horodatage else '--timestamp=none'] + (['--entitlements', droits] if droits else [])
+             + [chemin])
 
 
 def archiver(o, app, archive):
@@ -556,6 +717,15 @@ def publier(a, o=None, env=None):
     definir_valeurs_masquees([m for m, _ in motifs_liste])
     motifs = motifs_personnels(e) + motifs_liste
     empreinte = identite_verifiee(o, identite) if developer_id(identite) else AD_HOC
+    # Le profil suit l'identité, pas la répétition : signée Developer ID, l'app lit et contrôle le profil, l'embarque et
+    # signe ses droits ; signée ad hoc (répétition seulement), rien de tout cela.
+    source_profil = droits = None
+    if developer_id(identite):
+        source_profil = e.get('PROFIL_APPROVISIONNEMENT') or os.path.expanduser(PROFIL_DEFAUT)
+        contenu_profil = lire_profil(o, source_profil)
+        for avertissement in verifier_profil(contenu_profil, empreinte, o.maintenant()):
+            dire('avertissement : ' + avertissement)
+        droits = droits_du_profil(contenu_profil)
     if notarise and o.executer([o.xcrun, 'notarytool', 'history', '--keychain-profile', profil]).code != 0:
         raise Refus('le profil de notarisation %s ne répond pas (notarytool history)' % profil)
 
@@ -583,13 +753,22 @@ def publier(a, o=None, env=None):
     for code in codes_de_l_app(app)[:-1]:
         o.lancer([o.strip, '-S', code])
 
-    # 2. la signature : le binaire, puis le paquet
+    # 1c. Developer ID : le profil dans l'app, puis le fichier des droits (600, dans le travail, hors du dépôt)
+    fichier_droits = None
+    if droits is not None:
+        shutil.copyfile(source_profil, os.path.join(app, PROFIL_EMBARQUE))
+        fichier_droits = os.path.join(travail, 'droits.plist')
+        ecrire_droits(fichier_droits, droits)
+
+    # 2. la signature : le binaire, puis le paquet (signer le paquet réécrit la signature de son exécutable principal)
     horodatage = developer_id(identite)
     for code in codes_de_l_app(app):
-        signer(o, empreinte, code, horodatage)
+        signer(o, empreinte, code, horodatage, fichier_droits)
 
-    # 3. la vérification : droits, certificat feuille, exigence
-    verifier_droits(o, app)
+    # 3. la vérification : droits, profil embarqué, certificat feuille, exigence
+    verifier_droits(o, app, droits)
+    if droits is not None:
+        verifier_profil_embarque(app, source_profil)
     if developer_id(identite):
         prefixe = os.path.join(travail, 'certificat-')
         o.lancer([o.codesign, '-d', '--extract-certificates=' + prefixe, app])

@@ -8,7 +8,12 @@
 #   IDENTITE_SIGNATURE   « Developer ID Application » par défaut (l'identité unique du trousseau, trouvée par ce
 #                        préfixe : son nom complet porte le nom légal du titulaire, il n'est écrit nulle part ici) ;
 #   NOTARISER            1 par défaut ;
-#   PROFIL_NOTARISATION  djoko-notarisation par défaut (le profil de notarytool store-credentials).
+#   PROFIL_NOTARISATION  djoko-notarisation par défaut (le profil de notarytool store-credentials) ;
+#   PROFIL_APPROVISIONNEMENT  le profil Developer ID de l'app, hors du dépôt (variable d'environnement, lue par
+#                        publication.py, qui n'est pas posée ici) : ~/Library/Developer/Jalons/developer-id.provisionprofile
+#                        par défaut. Sa nature reste contrôlée (Developer ID de Mac, Production, conteneur iCloud, équipe,
+#                        certificat de l'identité qui signe, échéances) : il est embarqué dans l'app et ses droits iCloud
+#                        sont signés. Une répétition signée ad hoc (IDENTITE_SIGNATURE=-) n'en lit aucun.
 # Hors --repetition, refus aussi si CODESIGN, SECURITY, OPENSSL, DITTO, XCRUN, SPCTL, STRIP, DEVELOPER_DIR ou
 # GARDE_LISTE est posée.
 # Le cliquet : hors --repetition, refus si IDENTITE_SIGNATURE n'est pas « Developer ID Application » ou si

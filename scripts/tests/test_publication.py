@@ -554,7 +554,9 @@ class TestDeroulement(Base):
             self.assertEqual(['--sign', EMPREINTE], c[c.index('--sign'):c.index('--sign') + 2])
             self.assertEqual('runtime', c[c.index('--options') + 1])
             self.assertIn('--timestamp', c)
-            self.assertNotIn('--entitlements', c)
+            # Developer ID : les droits tirés du profil, par un fichier qui précède le chemin du code signé.
+            self.assertEqual(['--entitlements'], c[-3:-2])
+        self.assertEqual(signatures[0][-2], signatures[1][-2])
         for c in o.appels:
             self.assertNotIn('--deep', c)
 
