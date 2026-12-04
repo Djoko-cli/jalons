@@ -65,6 +65,10 @@ public enum Presentation {
         }
     }
 
+    /// Le résumé d'une feuille de route : « Phase 2 · 37 % », « terminée », « illisible », « aucune phase » ; vide quand
+    /// aucune spec n'est choisie.
+    public static func roadmapSummary(_ state: RoadmapState) -> String { "" }
+
     /// L'avancement d'une phase en texte, pour l'icône et le menu : « 37 % », ou « ? » quand il n'est pas mesurable
     /// (plan ou dossier illisible, plan sans case). Jamais un 0 % trompeur.
     public static func phasePercent(_ phase: Phase, in roadmap: Roadmap) -> String {

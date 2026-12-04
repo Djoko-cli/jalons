@@ -8,15 +8,19 @@ public struct Wait: Sendable, Equatable, Identifiable {
     public var since: Date
     /// Le plan précis ; nil pour la feuille entière.
     public var plan: URL?
+    /// Le tour résumé (`SessionRecord.turn`) : avec la session, l'identité d'une attente publiée.
+    public var turn: String?
 
     public var id: String { sessionID }
 
-    public init(sessionID: String, sessionTitle: String, kind: SessionWaitKind, since: Date, plan: URL?) {
+    public init(sessionID: String, sessionTitle: String, kind: SessionWaitKind, since: Date, plan: URL?,
+                turn: String? = nil) {
         self.sessionID = sessionID
         self.sessionTitle = sessionTitle
         self.kind = kind
         self.since = since
         self.plan = plan
+        self.turn = turn
     }
 }
 
