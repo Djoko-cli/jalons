@@ -289,4 +289,27 @@ private final class Bench {
         #expect(bench.model.trackers.map(\.specURL.lastPathComponent) == ["a.md"])
         #expect(alerts.count == 1)
     }
+
+    /// Rien n'est publiable avant la première lecture des fiches ; ensuite, les feuilles viennent dans l'ordre du menu :
+    /// la principale d'abord, les autres dans l'ordre des ajouts.
+    @Test func publicationInputFollowsTheMenuOrderAfterTheFirstSessionsRead() async throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        bench.model.start()
+        let a = try bench.spec("a.md")
+        let b = try bench.spec("b.md")
+        let c = try bench.spec("c.md")
+        for url in [a, b, c] { bench.model.add(url) }
+        #expect(bench.model.publicationInput == nil)
+        let second = try #require(bench.model.trackers.dropFirst().first)
+        bench.model.setPrimary(second)
+        await bench.model.sessions.scanNow()
+        let input = try #require(bench.model.publicationInput)
+        let paths = bench.model.trackers.map(\.path)
+        #expect(input.sources.map(\.path) == [paths[1], paths[0], paths[2]])
+        #expect(bench.model.orderedTrackers.map(\.path) == input.sources.map(\.path))
+        #expect(input.sources.allSatisfy { $0.state.roadmap?.phases.count == 1 })
+        #expect(input.sessionsComplete)
+        #expect(input.sessionsNotices == bench.model.sessionsNotices)
+    }
 }

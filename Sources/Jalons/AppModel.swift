@@ -76,6 +76,9 @@ final class AppModel {
         Presentation.sessionsNotices(problem: sessions.snapshot?.problem, watchUnavailable: sessions.watchUnavailable)
     }
 
+    /// Ce que la publication iCloud calcule ; nil tant que la première lecture des fiches n'est pas faite.
+    var publicationInput: PublicationInput? { nil }
+
     /// Une ligne de la section « En attente de toi » du menu.
     struct MenuWait: Identifiable {
         var id: String
