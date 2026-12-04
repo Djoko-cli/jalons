@@ -497,7 +497,13 @@ final class ICloudPublisher {
             generation += 1
             journal?.write("echec", "code=\(failure.code) detail=- nouvel_essai_s=0")
             return .again("zone")
-        case .zoneMissing, .requestTooLarge, .transient, .permanent:
+        case .zoneMissing:
+            // Le second échec de suite attend le délai, mais la zone se prépare de nouveau à l'essai suivant.
+            mirror = [:]
+            zoneRead = false
+            generation += 1
+            return scheduleRetry(failure)
+        case .requestTooLarge, .transient, .permanent:
             return scheduleRetry(failure)
         }
     }

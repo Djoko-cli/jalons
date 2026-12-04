@@ -366,6 +366,21 @@ private final class Rig {
                 == ["code=transient detail=7", "code=transient detail=-"])
     }
 
+    @Test func aZoneLostTwiceInARowIsPreparedAgainAtTheNextTry() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        rig.store.setScript([.thrown(.zoneMissing), .thrown(.zoneMissing)])
+        rig.feed.input = inputOf([source("a")])
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually(.seconds(5)) { rig.store.applyCount == 3 && isUpToDate(publisher) })
+        // Départ, nouvel essai immédiat après le premier échec, puis la zone préparée de nouveau après le délai.
+        #expect(rig.store.prepareCount == 3)
+        let times = rig.store.applyTimes
+        #expect(times[1].duration(to: times[2]) >= .milliseconds(100))
+        #expect(rig.lines(of: "echec").count == 2)
+    }
+
     @Test func aMissingZoneIsPreparedAgain() async throws {
         for rendered in [false, true] {
             let rig = Rig()
@@ -591,7 +606,8 @@ private final class Rig {
         // Une seule reprise sans délai : la deuxième écriture suit la première de près, la troisième attend `retryBase`.
         #expect(times[0].duration(to: times[1]) < .milliseconds(400))
         #expect(times[1].duration(to: times[2]) >= .milliseconds(400))
-        #expect(rig.store.prepareCount == 2)
+        // Départ, reprise immédiate, puis la zone préparée de nouveau au nouvel essai.
+        #expect(rig.store.prepareCount == 3)
     }
 
     @Test func anAccountChangeRewritesUnchangedFeuillesToTheNewZone() async throws {
