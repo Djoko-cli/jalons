@@ -17,10 +17,10 @@ final class AppModel {
     let sessions: SessionsMonitor
     @ObservationIgnored private let defaults: UserDefaults
 
-    static let followedKey = "feuillesDeRoute"
+    nonisolated static let followedKey = "feuillesDeRoute"
     /// Les réglages d'avant les frises multiples : repris une fois, puis laissés tels quels.
-    static let legacySpecPathKey = "cheminFeuilleDeRoute"
-    static let legacyPanelVisibleKey = "friseVisible"
+    nonisolated static let legacySpecPathKey = "cheminFeuilleDeRoute"
+    nonisolated static let legacyPanelVisibleKey = "friseVisible"
     static let legacyFrameName = "JalonsFrise"
 
     init(options: LaunchOptions) {

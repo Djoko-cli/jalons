@@ -6,24 +6,143 @@ import JalonsSnapshot
 /// La zone iCloud de Jalons, lue et écrite par CloudKit. À construire seulement après
 /// `ICloudEntitlements.missingReason() == nil` : un `CKContainer` sans droits fait planter le processus.
 final class CloudKitStore: PublicationStore, @unchecked Sendable {
-    init(containerIdentifier: String = CloudSchema.container) {}
+    private let container: CKContainer
+    private let database: CKDatabase
 
-    func prepare() async throws { throw StoreFailure.permanent("à écrire") }
+    init(containerIdentifier: String = CloudSchema.container) {
+        container = CKContainer(identifier: containerIdentifier)
+        database = container.privateCloudDatabase
+    }
 
-    func fetchAll() async throws -> [StoredRecord] { throw StoreFailure.permanent("à écrire") }
+    static let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zone, ownerName: CKCurrentUserDefaultName)
+
+    // MARK: - PublicationStore
+
+    func prepare() async throws {
+        let status = try await run { try await container.accountStatus() }
+        switch status {
+        case .available: break
+        case .noAccount: throw StoreFailure.noAccount
+        case .restricted: throw StoreFailure.permanent("compte iCloud restreint")
+        default: throw StoreFailure.transient(retryAfter: nil)
+        }
+        let results = try await run {
+            try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: Self.zoneID)], deleting: []).saveResults
+        }
+        for result in results.values {
+            if case .failure(let error) = result { throw Self.failure(for: error) }
+        }
+    }
+
+    func fetchAll() async throws -> [StoredRecord] {
+        var records: [StoredRecord] = []
+        var token: CKServerChangeToken?
+        var more = true
+        while more {
+            let page = try await run { try await database.recordZoneChanges(inZoneWith: Self.zoneID, since: token) }
+            for result in page.modificationResultsByID.values {
+                switch result {
+                case .success(let modification): records.append(Self.stored(modification.record))
+                case .failure(let error): throw Self.failure(for: error)
+                }
+            }
+            token = page.changeToken
+            more = page.moreComing
+        }
+        return records
+    }
 
     func apply(saves: [DesiredRecord], deletes: [String], mac: String,
                publishedAt: Date) async throws -> [String: Result<Void, StoreFailure>] {
-        throw StoreFailure.permanent("à écrire")
+        let records = saves.map { Self.record(for: $0, mac: mac, publishedAt: publishedAt) }
+        let ids = deletes.map { CKRecord.ID(recordName: $0, zoneID: Self.zoneID) }
+        let answer = try await run {
+            try await database.modifyRecords(saving: records, deleting: ids, savePolicy: .allKeys, atomically: false)
+        }
+        var results: [String: Result<Void, StoreFailure>] = [:]
+        for save in saves {
+            let id = CKRecord.ID(recordName: save.name, zoneID: Self.zoneID)
+            switch answer.saveResults[id] {
+            case .success: results[save.name] = .success(())
+            case .failure(let error): results[save.name] = .failure(Self.failure(for: error))
+            case nil: results[save.name] = .failure(.permanent("résultat absent"))
+            }
+        }
+        for name in deletes {
+            let id = CKRecord.ID(recordName: name, zoneID: Self.zoneID)
+            switch answer.deleteResults[id] {
+            case .success: results[name] = .success(())
+            case .failure(let error):
+                // Un enregistrement déjà effacé est un effacement réussi.
+                if let cloudError = error as? CKError, cloudError.code == .unknownItem {
+                    results[name] = .success(())
+                } else {
+                    results[name] = .failure(Self.failure(for: error))
+                }
+            case nil: results[name] = .failure(.permanent("résultat absent"))
+            }
+        }
+        return results
     }
 
+    /// Traduit toute erreur levée par CloudKit en `StoreFailure` : l'éditeur ne connaît pas `CKError`.
+    private func run<T>(_ body: () async throws -> T) async throws -> T {
+        do { return try await body() } catch { throw Self.failure(for: error) }
+    }
+
+    // MARK: - Enregistrements
+
+    /// Les champs du schéma déployé, ni plus ni moins.
     static func record(for desired: DesiredRecord, mac: String, publishedAt: Date) -> CKRecord {
-        CKRecord(recordType: "Stub")
+        let id = CKRecord.ID(recordName: desired.name, zoneID: zoneID)
+        switch desired.payload {
+        case .feuille(let format, let instantane, _):
+            let record = CKRecord(recordType: CloudSchema.Feuille.type, recordID: id)
+            record[CloudSchema.Feuille.format] = Int64(format)
+            record[CloudSchema.Feuille.instantane] = instantane
+            record[CloudSchema.Feuille.mac] = mac
+            record[CloudSchema.Feuille.publieLe] = publishedAt
+            return record
+        case .attente(let feuille, let titreFeuille, let question, let depuis):
+            let record = CKRecord(recordType: CloudSchema.Attente.type, recordID: id)
+            record[CloudSchema.Attente.feuille] = feuille
+            record[CloudSchema.Attente.titreFeuille] = titreFeuille
+            record[CloudSchema.Attente.question] = question
+            record[CloudSchema.Attente.depuis] = depuis
+            record[CloudSchema.Attente.mac] = mac
+            return record
+        }
     }
 
     static func stored(_ record: CKRecord) -> StoredRecord {
-        StoredRecord(name: "", kind: nil, mac: nil, publishedAt: nil, createdAt: nil, format: nil, instantane: nil)
+        let kind: RecordKind?
+        switch record.recordType {
+        case CloudSchema.Feuille.type: kind = .feuille
+        case CloudSchema.Attente.type: kind = .attente
+        default: kind = nil
+        }
+        return StoredRecord(
+            name: record.recordID.recordName, kind: kind, mac: record[CloudSchema.Feuille.mac] as? String,
+            publishedAt: record[CloudSchema.Feuille.publieLe] as? Date, createdAt: record.creationDate,
+            format: (record[CloudSchema.Feuille.format] as? NSNumber)?.intValue,
+            instantane: record[CloudSchema.Feuille.instantane] as? Data)
     }
 
-    static func failure(for error: Error) -> StoreFailure { .permanent("à écrire") }
+    // MARK: - Erreurs
+
+    /// Le texte d'un échec permanent est un code, jamais un titre, une question ni un chemin.
+    static func failure(for error: Error) -> StoreFailure {
+        guard let cloudError = error as? CKError else { return .permanent("erreur inattendue") }
+        switch cloudError.code {
+        case .zoneNotFound: return .zoneMissing
+        case .userDeletedZone: return .zoneDeletedByUser
+        case .limitExceeded: return .requestTooLarge
+        case .notAuthenticated: return .noAccount
+        case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy,
+             .accountTemporarilyUnavailable:
+            return .transient(retryAfter: cloudError.retryAfterSeconds)
+        case .quotaExceeded: return .permanent("quota iCloud dépassé")
+        default: return .permanent("CKError \(cloudError.code.rawValue)")
+        }
+    }
 }

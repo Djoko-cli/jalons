@@ -17,6 +17,9 @@ struct LaunchOptions: Sendable {
     /// `-sessionsDir <dossier>` : lit les fiches de session dans ce dossier plutôt que dans celui de l'app Claude.
     var sessionsDirectory: String?
 
+    /// `-releveICloud <dossier>` : écrit le relevé de la publication iCloud dans ce dossier, puis quitte. Ni modèle ni fenêtre.
+    var releveICloud: String?
+
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
     init(arguments: [String]) {
@@ -31,5 +34,6 @@ struct LaunchOptions: Sendable {
         appearance = value(after: "-appearance")
         noWatch = arguments.contains("-noWatch")
         sessionsDirectory = value(after: "-sessionsDir")
+        releveICloud = value(after: "-releveICloud")
     }
 }

@@ -8,6 +8,17 @@ struct JalonsApp: App {
     @State private var model: AppModel
 
     init() {
+        // Le relevé iCloud passe avant tout : ni modèle, ni fenêtre. `write(to:)` ne repasse jamais par l'acteur principal.
+        if let directory = LaunchOptions.current.releveICloud {
+            let outcome = SurveyOutcome()
+            let done = DispatchSemaphore(value: 0)
+            Task.detached {
+                outcome.code = await ICloudSurvey.write(to: directory)
+                done.signal()
+            }
+            done.wait()
+            exit(outcome.code)
+        }
         let model = AppModel(options: LaunchOptions.current)
         model.start()
         SpecInbox.shared.connect(to: model)
@@ -22,6 +33,11 @@ struct JalonsApp: App {
         }
         .menuBarExtraStyle(.menu)
     }
+}
+
+/// Le code de sortie du relevé, rendu par la tâche détachée au fil principal qui l'attend.
+private final class SurveyOutcome: @unchecked Sendable {
+    var code: Int32 = 1
 }
 
 /// L'icône de la barre des menus : l'anneau de l'avancement global et « Phase 2 · 37 % ».

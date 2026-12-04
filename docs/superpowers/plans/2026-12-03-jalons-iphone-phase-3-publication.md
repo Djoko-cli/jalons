@@ -691,7 +691,7 @@ suspendue ne verrait pas la course.
 
     Codes de sortie : 0 en réussite, 1 si les droits manquent ou si la lecture échoue.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - `recordsCarryExactlyTheDeployedFields` : `Set(allKeys())` d'une feuille égale `["format", "instantane", "mac", "publieLe"]`
     (`allKeys()` n'est pas trié, vérifié le 03/12 par le relecteur du plan),
     et celles d'une attente `["depuis", "feuille", "mac", "question", "titreFeuille"]`. Les valeurs sont relues.
@@ -704,16 +704,16 @@ suspendue ne verrait pas la course.
   - `theSurveyCountsWithoutTitlesOrQuestions` : enregistrements inventés, dont un d'un autre Mac. Comptes et comparaison
     justes, et ni `Titre-ESSAI-7f3a` ni `Question-ESSAI-91c2` dans les deux textes.
   - `theSurveyWithoutEntitlementsSaysSoAndNothingElse`.
-- [ ] **Étape 2 : lancer et voir rouge** : `swift test --filter "CloudKitStoreTests|ICloudSurveyTests"` (forme vérifiée le 03/12).
-- [ ] **Étape 3 : écrire le code.**
-- [ ] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
+- [x] **Étape 2 : lancer et voir rouge** : `swift test --filter "CloudKitStoreTests|ICloudSurveyTests"` (forme vérifiée le 03/12).
+- [x] **Étape 3 : écrire le code.**
+- [x] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
 - [ ] **Étape 5 : essai sur les vraies données, en lecture seule** (tests-djoko, règle 6).
   - `scripts/build-app.sh --sortie "$(mktemp -d)"` (forme vérifiée le 02/12 par `signer-essai.sh` de la phase 1 ; sa
     dernière ligne donne le chemin de l'app), puis lancer son binaire avec
     `-releveICloud ~/Dev/jalons/.superpowers/sdd/2026-12-03-jalons-iphone-phase-3-publication/releves/adhoc-$(date '+%Y%m%d-%H%M%S')`.
   - Attendu : code 1, `icloud.txt` qui dit « droits iCloud absents : app construite sans profil », aucun plantage, et
     `instantanes.txt` rempli depuis les vraies feuilles, chacune sous 800 000 octets.
-- [ ] **Étape 6 : commit**, cases cochées.
+- [x] **Étape 6 : commit**, cases cochées.
 
 Contrôle du relecteur, et contrôle de risque de la tâche :
 - Le contrôleur écrit d'abord `verifications/compter-cases.py`, un compteur indépendant en Python. Pour les plans
