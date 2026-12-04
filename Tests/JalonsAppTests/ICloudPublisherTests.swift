@@ -102,12 +102,13 @@ private final class Rig {
     }
 
     func make(mac: String = macOne, window: Duration = .milliseconds(50), heartbeat: Duration = .seconds(3600),
-              retryBase: Duration = .milliseconds(100), limit: (records: Int, bytes: Int) = (400, 1_500_000),
+              retryBase: Duration = .milliseconds(100), retryCap: Duration = .seconds(300),
+              limit: (records: Int, bytes: Int) = (400, 1_500_000),
               now: @escaping () -> Date = Date.init) -> ICloudPublisher {
         let feed = self.feed
         let publisher = ICloudPublisher(store: store, mac: mac, home: home, input: { feed.input }, journal: journal,
                                         window: window, heartbeatCheck: heartbeat, retryBase: retryBase,
-                                        retryCap: .seconds(300), requestLimit: limit, now: now)
+                                        retryCap: retryCap, requestLimit: limit, now: now)
         publishers.append(publisher)
         return publisher
     }
@@ -307,6 +308,49 @@ private final class Rig {
         let again = rig.store.applyTimes
         #expect(again[4].duration(to: again[5]) >= .milliseconds(100))
         #expect(again[4].duration(to: again[5]) < .milliseconds(700))
+    }
+
+    @Test func aRetryAfterLongerThanTheBackoffIsWaitedFor() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        rig.store.setScript([.thrown(.transient(retryAfter: 0.6))])
+        rig.feed.input = inputOf([source("a")])
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually(.seconds(5)) { rig.store.applyCount == 2 && isUpToDate(publisher) })
+        let times = rig.store.applyTimes
+        // Le délai de base est de 100 ms : seule la demande du serveur fait attendre 600 ms.
+        #expect(times[0].duration(to: times[1]) >= .milliseconds(600))
+        #expect(rig.lines(of: "echec") == ["code=transient detail=- nouvel_essai_s=0.6"])
+    }
+
+    @Test func theRetryDelayNeverExceedsTheCap() async throws {
+        // Le doublement seul : 100, 200, puis 400 ms plafonnés à 250.
+        do {
+            let rig = Rig()
+            defer { rig.tearDown() }
+            rig.store.setScript(Array(repeating: .thrown(.transient(retryAfter: nil)), count: 3))
+            rig.feed.input = inputOf([source("a")])
+            let publisher = rig.make(retryCap: .milliseconds(250))
+            publisher.start()
+            try #require(await eventually(.seconds(5)) { rig.store.applyCount == 4 && isUpToDate(publisher) })
+            #expect(rig.lines(of: "echec").map { $0.components(separatedBy: " ").last }
+                    == ["nouvel_essai_s=0.1", "nouvel_essai_s=0.2", "nouvel_essai_s=0.25"])
+            let times = rig.store.applyTimes
+            #expect(times[2].duration(to: times[3]) >= .milliseconds(250))
+            #expect(times[2].duration(to: times[3]) < .milliseconds(1500))
+        }
+        // La demande du serveur, démesurée, est plafonnée elle aussi.
+        do {
+            let rig = Rig()
+            defer { rig.tearDown() }
+            rig.store.setScript([.thrown(.transient(retryAfter: 100_000))])
+            rig.feed.input = inputOf([source("a")])
+            let publisher = rig.make(retryCap: .milliseconds(300))
+            publisher.start()
+            try #require(await eventually(.seconds(5)) { rig.store.applyCount == 2 && isUpToDate(publisher) })
+            #expect(rig.lines(of: "echec") == ["code=transient detail=- nouvel_essai_s=0.3"])
+        }
     }
 
     @Test func aMissingZoneIsPreparedAgain() async throws {

@@ -1,4 +1,5 @@
 import AppKit
+import CloudKit
 import Foundation
 import JalonsCore
 import Testing
@@ -181,6 +182,23 @@ private func input(notices: [String] = []) -> PublicationInput {
         #expect(bench.details(of: "refus").allSatisfy { $0.hasPrefix("raison=") })
         // Aucune ligne n'est écrite par un refus autre que `refus`.
         #expect(bench.journalLines.count == 3)
+    }
+
+    @Test func anAccountChangeLeavesTheOffState() async throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        // Le modèle d'essai lit ses fiches de façon asynchrone : tant qu'il n'a rien lu, rien ne se publie.
+        bench.model.start()
+        defer { bench.model.sessions.stop() }
+        try #require(await eventually(.seconds(5)) { bench.model.sessions.snapshot != nil })
+        bench.calls.fake.setAccount(false)
+        let publisher = try #require(bench.make().publisher)
+        try #require(await eventually(.seconds(5)) { if case .off = publisher.status { true } else { false } })
+        // Un compte apparaît : seule la notification de CloudKit en sort, sans relancer l'app.
+        bench.calls.fake.setAccount(true)
+        NotificationCenter.default.post(name: .CKAccountChanged, object: nil)
+        try #require(await eventually(.seconds(5)) { if case .upToDate = publisher.status { true } else { false } })
+        #expect(bench.calls.fake.prepareCount >= 2)
     }
 
     @Test func theMenuShowsThePublicationLine() async throws {

@@ -15,6 +15,15 @@ private let since = Date(timeIntervalSince1970: 1_699_990_000)
 
 private struct Unexpected: Error {}
 
+/// `Result<Void, _>` n'est pas `Equatable` : on compare une description.
+private func outcome(_ result: Result<Void, StoreFailure>?) -> String {
+    switch result {
+    case .success?: "ok"
+    case .failure(let failure)?: "échec \(failure)"
+    case nil: "absent"
+    }
+}
+
 @Suite struct CloudKitStoreTests {
     @Test func recordsCarryExactlyTheDeployedFields() throws {
         let payload = Data("instantane-fictif".utf8)
@@ -90,6 +99,44 @@ private struct Unexpected: Error {}
         for (error, expected) in cases {
             #expect(CloudKitStore.failure(for: error) == expected, "pour \(error)")
         }
+    }
+
+    @Test func perRecordAnswersAreTranslated() {
+        func id(_ name: String) -> CKRecord.ID { CKRecord.ID(recordName: name, zoneID: CloudKitStore.zoneID) }
+        func record(_ name: String) -> CKRecord { CKRecord(recordType: "Feuille", recordID: id(name)) }
+        let saved = CloudKitStore.results(
+            saves: ["ecrit", "perdu", "absent"], deletes: [],
+            saveResults: [id("ecrit"): .success(record("ecrit")),
+                          id("perdu"): .failure(CKError(.zoneNotFound))],
+            deleteResults: [:])
+        #expect(outcome(saved["ecrit"]) == "ok")
+        // Une zone perdue pour un seul enregistrement remonte comme `zoneMissing`.
+        #expect(outcome(saved["perdu"]) == outcome(Result<Void, StoreFailure>.failure(.zoneMissing)))
+        // Un résultat absent est un échec permanent, jamais une réussite.
+        #expect(outcome(saved["absent"]) == outcome(Result<Void, StoreFailure>.failure(.permanent("résultat absent"))))
+        #expect(saved.count == 3)
+
+        let deleted = CloudKitStore.results(
+            saves: [], deletes: ["efface", "deja-efface", "refuse", "perdu", "absent"],
+            saveResults: [:],
+            deleteResults: [id("efface"): .success(()),
+                            id("deja-efface"): .failure(CKError(.unknownItem)),
+                            id("refuse"): .failure(CKError(.quotaExceeded)),
+                            id("perdu"): .failure(CKError(.zoneNotFound))])
+        #expect(outcome(deleted["efface"]) == "ok")
+        // Un enregistrement déjà effacé est un effacement réussi.
+        #expect(outcome(deleted["deja-efface"]) == "ok")
+        // Les autres erreurs d'un effacement restent des échecs.
+        #expect(outcome(deleted["refuse"]) == outcome(Result<Void, StoreFailure>.failure(.permanent("quota iCloud dépassé"))))
+        #expect(outcome(deleted["perdu"]) == outcome(Result<Void, StoreFailure>.failure(.zoneMissing)))
+        #expect(outcome(deleted["absent"]) == outcome(Result<Void, StoreFailure>.failure(.permanent("résultat absent"))))
+        #expect(deleted.count == 5)
+
+        // Un `unknownItem` n'est une réussite que pour un effacement : une écriture reste un échec.
+        let unknownSave = CloudKitStore.results(saves: ["x"], deletes: [],
+                                                saveResults: [id("x"): .failure(CKError(.unknownItem))],
+                                                deleteResults: [:])
+        #expect(outcome(unknownSave["x"]) == outcome(Result<Void, StoreFailure>.failure(.permanent("CKError \(CKError.Code.unknownItem.rawValue)"))))
     }
 
     @Test func entitlementsWithoutCloudKitOrContainerOrProductionAreRefused() {

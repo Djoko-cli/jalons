@@ -59,25 +59,33 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
         let answer = try await run {
             try await database.modifyRecords(saving: records, deleting: ids, savePolicy: .allKeys, atomically: false)
         }
+        return Self.results(saves: saves.map(\.name), deletes: deletes, saveResults: answer.saveResults,
+                            deleteResults: answer.deleteResults)
+    }
+
+    /// Les réponses par enregistrement de `modifyRecords`, traduites : un résultat par nom écrit ou effacé.
+    /// Un effacement d'un enregistrement déjà absent (`unknownItem`) est une réussite ; un résultat manquant est un échec.
+    static func results(saves: [String], deletes: [String], saveResults: [CKRecord.ID: Result<CKRecord, Error>],
+                        deleteResults: [CKRecord.ID: Result<Void, Error>]) -> [String: Result<Void, StoreFailure>] {
         var results: [String: Result<Void, StoreFailure>] = [:]
-        for save in saves {
-            let id = CKRecord.ID(recordName: save.name, zoneID: Self.zoneID)
-            switch answer.saveResults[id] {
-            case .success: results[save.name] = .success(())
-            case .failure(let error): results[save.name] = .failure(Self.failure(for: error))
-            case nil: results[save.name] = .failure(.permanent("résultat absent"))
+        for name in saves {
+            let id = CKRecord.ID(recordName: name, zoneID: zoneID)
+            switch saveResults[id] {
+            case .success: results[name] = .success(())
+            case .failure(let error): results[name] = .failure(failure(for: error))
+            case nil: results[name] = .failure(.permanent("résultat absent"))
             }
         }
         for name in deletes {
-            let id = CKRecord.ID(recordName: name, zoneID: Self.zoneID)
-            switch answer.deleteResults[id] {
+            let id = CKRecord.ID(recordName: name, zoneID: zoneID)
+            switch deleteResults[id] {
             case .success: results[name] = .success(())
             case .failure(let error):
                 // Un enregistrement déjà effacé est un effacement réussi.
                 if let cloudError = error as? CKError, cloudError.code == .unknownItem {
                     results[name] = .success(())
                 } else {
-                    results[name] = .failure(Self.failure(for: error))
+                    results[name] = .failure(failure(for: error))
                 }
             case nil: results[name] = .failure(.permanent("résultat absent"))
             }
