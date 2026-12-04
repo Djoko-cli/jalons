@@ -451,7 +451,7 @@ Règles de `plan`, chacune tenue par un test et une mutation :
 `desired` rend l'attente avec `feuille: RecordNaming.feuille(mac:key:)` de sa feuille d'accueil, `titreFeuille` égal au
 titre de cette feuille et `question` égale au `detail`.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - `aNewRecordIsSaved`, `anUnchangedRecordIsNotSavedAgain`, `aChangedRecordIsSaved`.
   - `aRecordReadBackFromTheZoneIsRewritten` : `digest` nil.
   - `aFeuilleIsRewrittenAfterTwentyMinutes` : à 1 199 s, non ; à 1 200 s, oui.
@@ -464,10 +464,10 @@ titre de cette feuille et `question` égale au `detail`.
   - `theDigestIgnoresTheComputationTime` : deux entrées qui ne diffèrent que par `readAt` donnent le même `digest` ; une
     principale changée donne un `digest` différent.
   - `aWaitNamesItsHomeFeuille`.
-- [ ] **Étape 2 : lancer et voir rouge** : `swift test --filter PublicationPlannerTests` (forme vérifiée le 03/12).
-- [ ] **Étape 3 : écrire le code.**
-- [ ] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
-- [ ] **Étape 5 : mutations** : chaque mutant posé et prouvé posé (`git diff` non vide) avant le verdict, chaque
+- [x] **Étape 2 : lancer et voir rouge** : `swift test --filter PublicationPlannerTests` (forme vérifiée le 03/12).
+- [x] **Étape 3 : écrire le code.**
+- [x] **Étape 4 : lancer et voir vert** : le filtre, puis toute la suite et les tests Python.
+- [x] **Étape 5 : mutations** : chaque mutant posé et prouvé posé (`git diff` non vide) avant le verdict, chaque
   lancement borné (`perl -e 'alarm 120; exec @ARGV' swift test --filter PublicationPlannerTests`) (alarme de perl vérifiée le 03/12 par la campagne de mutation de la phase 2), le travail commité
   avant de muter. Les mutants :
   - M1, le battement retiré ;
@@ -479,7 +479,7 @@ titre de cette feuille et `question` égale au `detail`.
 
   Chacun doit faire échouer au moins un test nommé. Le journal de la campagne va dans le dossier `journaux/` de l'espace
   du plan.
-- [ ] **Étape 6 : commit**, cases cochées.
+- [x] **Étape 6 : commit**, cases cochées.
 
 Contrôle du relecteur : rejouer deux mutants au hasard et lire leur échec.
 
