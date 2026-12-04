@@ -835,13 +835,13 @@ après la construction du magasin : `aMissingEntitlementNeverBuildsTheStore` doi
   `test_ad_hoc_en_repetition_sans_notarisation` reste vrai. Une répétition n'est jamais lancée : son identifiant diffère
   de celui du profil.
 
-- [ ] **Étape 1 : adapter `Base` et `FauxOutils`.**
+- [x] **Étape 1 : adapter `Base` et `FauxOutils`.**
   - `Base.setUp` écrit un profil inventé dans le dossier d'essai, et `env()` pose `PROFIL_APPROVISIONNEMENT`.
   - `FauxOutils` rend par défaut les cinq droits tirés de ce profil.
   - Un profil inventé : équipe `ABCDE12345`, certificat `b'certificat-essai'`.
   - `EMPREINTE` devient le SHA-1 majuscule de ce certificat, toujours 40 chiffres hexadécimaux pour les tests du masque.
   - `security cms` rend le profil en plist, et `openssl … -enddate` rend une date.
-- [ ] **Étape 2 : écrire les tests, en rouge.**
+- [x] **Étape 2 : écrire les tests, en rouge.**
   - `test_profil_absent_refus`, avec un message qui nomme la variable.
   - `test_profil_de_developpement_refus`, `test_profil_d_un_autre_certificat_refus`, `test_profil_hors_production_refus`,
     `test_profil_sans_conteneur_refus`, `test_profil_expire_refus`, `test_certificat_expire_refus`.
@@ -853,19 +853,19 @@ après la construction du magasin : `aMissingEntitlementNeverBuildsTheStore` doi
     une autre ressource sont refusés.
   - `test_repetition_ad_hoc_sans_profil_ni_droits` et `test_repetition_developer_id_avec_profil_et_droits`.
   - `test_garde_retire_le_profil_embarque` couvre les deux gardes, de soumission et finale.
-- [ ] **Étape 3 : lancer et voir rouge** :
+- [x] **Étape 3 : lancer et voir rouge** :
   `env -i PATH=/usr/bin:/bin HOME="$HOME" python3 -m unittest discover -s scripts/tests -p 'test_publication.py'`.
-- [ ] **Étape 4 : écrire le code.**
-- [ ] **Étape 5 : lancer et voir vert** : les tests Python, au départ 87, et toute la suite Swift.
-- [ ] **Étape 6 : mutations.** Un mutant par refus de `verifier_profil`, un pour le retrait du profil par la garde, un
+- [x] **Étape 4 : écrire le code.**
+- [x] **Étape 5 : lancer et voir vert** : les tests Python, au départ 87, et toute la suite Swift.
+- [x] **Étape 6 : mutations.** Un mutant par refus de `verifier_profil`, un pour le retrait du profil par la garde, un
   pour la comparaison des droits signés. Chacun doit faire échouer un test nommé.
-- [ ] **Étape 7 : témoins réels, en lecture seule, sans rien signer.**
+- [x] **Étape 7 : témoins réels, en lecture seule, sans rien signer.**
   - Un petit script de l'espace du plan appelle `lire_profil` et `verifier_profil` sur le vrai profil, avec l'empreinte
     de la vraie identité. Attendu : accepté, sans avertissement avant 2031.
   - Le même script, sur `developpement-pris-par-erreur.provisionprofile`. Attendu : refusé, raison « profil de
     développement ».
   - Sortie masquée.
-- [ ] **Étape 8 : commit**, cases cochées.
+- [x] **Étape 8 : commit**, cases cochées.
 
 Contrôle du relecteur : rejouer le témoin négatif réel, et lire dans le diff que le plist des droits naît en 600 avant
 d'être rempli.
