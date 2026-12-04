@@ -896,9 +896,9 @@ d'être rempli.
     - une valeur refusée dans `test_publication.py`, à garder.
   - `NOTES-VERSIONS.md` reçoit une section 0.6.0, anglais puis français.
   - Les deux suites passent, puis commit « Version 0.6.0 : publication de l'état dans iCloud ».
-- [ ] **Étape 3 : la liste de la garde.** `cp -p ~/Dev/jalons/garde.local.txt` dans la copie, `git check-ignore` du
+- [x] **Étape 3 : la liste de la garde.** `cp -p ~/Dev/jalons/garde.local.txt` dans la copie, `git check-ignore` du
   fichier, et son mode relu (600).
-- [ ] **Étape 4 : répétition.** `/usr/bin/env NOTARISER=0 /bin/bash scripts/publier.sh --repetition 0.6.0`, la forme
+- [x] **Étape 4 : répétition.** `/usr/bin/env NOTARISER=0 /bin/bash scripts/publier.sh --repetition 0.6.0`, la forme
   employée pour la 0.5.0 : signée Developer ID, sans notarisation. Elle éprouve le profil (lu, contrôlé, embarqué), les
   droits signés et la garde finale, sans lancer l'app. Attendu : « produits : build/repetition/0.6.0 », et aucun refus
   du profil.
