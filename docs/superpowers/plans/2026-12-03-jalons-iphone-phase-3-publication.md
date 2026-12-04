@@ -872,14 +872,14 @@ d'être rempli.
 
 ### Tâche 8 : relecture finale de la branche (Opus)
 
-- [ ] **Étape 1 : la fiche.** Le relecteur relit la branche sur une révision figée (`git worktree add --detach` à la tête
+- [x] **Étape 1 : la fiche.** Le relecteur relit la branche sur une révision figée (`git worktree add --detach` à la tête
   de `publication-icloud`), avec la spec, ce plan et `git diff main...publication-icloud`. Les mineurs hérités des
   relectures de tâche sont pointés contre la tête avant l'envoi. Contrôles de risque nommés :
   - le relevé ad hoc de la Tâche 5, relancé sur la révision, contre le compteur indépendant ;
   - les deux témoins réels du profil (Tâche 7) ;
   - les campagnes de mutation des Tâches 3, 4 et 7, relues dans leurs journaux, mutant par mutant ;
   - la recherche des appelants de chaque fonction modifiée de `JalonsCore` (`git grep`).
-- [ ] **Étape 2 : traiter chaque constat.** Un correctif borné part à un agent neuf, avec une fiche écrite
+- [x] **Étape 2 : traiter chaque constat.** Un correctif borné part à un agent neuf, avec une fiche écrite
   (plans-djoko, règle 5). Le rapport et le sort de chaque constat vont dans `relecture-finale.md` de l'espace du plan.
 
 ### Tâche 9 : candidate notarisée et mesure de la fenêtre
