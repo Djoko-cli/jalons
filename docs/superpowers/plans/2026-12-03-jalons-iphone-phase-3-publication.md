@@ -884,9 +884,9 @@ d'être rempli.
 
 ### Tâche 9 : candidate notarisée et mesure de la fenêtre
 
-- [ ] **Étape 1 (Djoko) : la version.** Question à alternatives : « 0.6.0, ou un autre numéro ? ». La publication sur
+- [x] **Étape 1 (Djoko) : la version.** Question à alternatives : « 0.6.0, ou un autre numéro ? ». La publication sur
   GitHub se décide après le banc (Tâche 11).
-- [ ] **Étape 2 : la version dans la branche.**
+- [x] **Étape 2 : la version dans la branche.**
   - `VERSION` monte dans `scripts/build-app.sh`.
   - `/usr/bin/grep -rn '0\.5\.0' --exclude-dir=.build --exclude-dir=build --exclude-dir=.superpowers --exclude-dir=.git --exclude-dir=__pycache__ . | ~/.claude/outils/masquer`,
     chaque occurrence classée : à monter, historique à garder, ou version d'un autre composant. Lancée le 03/12 sur

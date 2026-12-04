@@ -7,7 +7,7 @@
 # Le chemin absolu de l'app est imprimé sur la dernière ligne (scripts/publication.py le lit).
 set -euo pipefail
 
-VERSION="0.5.0"
+VERSION="0.6.0"
 BUNDLE_ID="io.github.djoko-cli.jalons"
 SORTIE="build"
 
