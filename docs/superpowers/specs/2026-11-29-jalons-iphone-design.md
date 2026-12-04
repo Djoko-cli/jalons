@@ -90,8 +90,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 ### 1. L'instantané publié par le Mac
 
 - Un instantané par feuille de route suivie : titre, rang de principale, phases (libellé, état, avancement), plans de
-  chaque phase (nom, faites, total, reportées, copie de travail), tâches (titre, état), avertissements, attentes,
-  date du calcul.
+  chaque phase (nom, faites, total, reportées, copie de travail), tâches (titre, état) et leurs étapes, avertissements,
+  attentes, date du calcul. *(les étapes : choix de Djoko, 03/12/2026, pour que la frise de l'iPhone se déplie comme
+  celle du Mac)*
 - Un type `Codable` commun au Mac et à l'iPhone, avec un numéro de format. Un iPhone qui reçoit un format plus récent
   que le sien le dit (« mets à jour l'app ») au lieu d'afficher faux.
 - Ce type vit dans un module SwiftPM neuf, Foundation seulement, déclaré pour macOS et iOS, que le projet XcodeGen
@@ -99,11 +100,18 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   et UniformTypeIdentifiers (constaté le 29/11). *(choix du constructeur)*
 - Schéma : une zone privée à jeton de changements, un enregistrement par feuille (l'instantané en JSON) et un par
   attente. Le jeton de changements fait voir à l'iPhone, même revenu d'une longue absence, les feuilles disparues.
-  Volume : Djoko suit 3 feuilles (constaté, réglages de Jalons), loin de la limite de taille d'un enregistrement.
-  *(choix du constructeur)*
+  Volume : Djoko suit 5 feuilles (constaté le 03/12, réglages de Jalons ; 3 le 29/11). Avec les étapes, la plus grosse
+  pèse environ 125 Ko (estimé d'après ses 702 cases, 95 Ko de texte), et les cinq environ 260 Ko : loin de la limite de
+  1 Mo d'un enregistrement. *(choix du constructeur)*
 - Les chemins y sont relatifs au dossier personnel (`~/Dev/…`), jamais absolus.
 - Jalons republie à chaque changement d'état, regroupé par un court délai (valeur mesurée en phase 3) ; une feuille
   qui n'est plus suivie disparaît d'iCloud.
+- Sans changement, Jalons réécrit chaque feuille toutes les 20 min : l'heure de publication, que l'iPhone affiche, dit
+  alors que l'état est encore juste, et ne dépasse 1 h que si le Mac dort, est éteint ou ne joint plus iCloud. *(choix
+  de Djoko, 03/12/2026 ; coût estimé : environ 20 Mo par jour envoyés vers iCloud, une seule version gardée)*
+- Si Djoko efface les données iCloud de Jalons depuis les réglages, la Jalons du Mac cesse de publier et le dit, jusqu'à
+  son prochain lancement ou un changement de compte : elle ne recrée pas ce qu'il vient d'effacer. *(choix de Djoko,
+  04/12/2026)*
 
 ### 2. Les attentes, lues sur le Mac
 
@@ -162,6 +170,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Le Mac écrit un enregistrement « attente » quand une attente apparaît, et l'efface quand elle se résout. Son
   identifiant est stable : la session et le tour qui la bloque (`postTurnSummary.summarizes_uuid`). Une republication
   ou un redémarrage du Mac ne recrée donc rien ; un nouveau blocage de la même session est une nouvelle attente.
+- Une session « à relire » donne aussi un enregistrement « attente », comme une question : l'app Claude classe parfois
+  une vraie question « à relire » (banc de la phase 2). *(choix de Djoko, 03/12/2026)*
 - Un abonnement CloudKit sur la création de ces enregistrements produit une notification visible : « Un plan t'attend
   — <feuille> : <question> ». Le texte vient des champs de l'enregistrement.
 - Un réglage de l'app coupe ou rétablit l'abonnement.
@@ -252,6 +262,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   par Xcode à la reconstruction reste **supposé**, comme pour Platine.
 - **Constaté** (phase 1) : une requête CloudKit ne voit pas un enregistrement 0,6 s après son écriture, mais le voit
   15 s après (index différés, supposé). La lecture par jeton de changements (§ 1) reste à mesurer en phase 3 ou 4.
+- **Constaté** (03/12/2026, binaire sans droits iCloud) : créer un `CKContainer` sans les droits iCloud fait planter le
+  processus. La Jalons construite sans profil (`build-app.sh`, tests, bancs) doit donc lire ses droits avant tout appel
+  à CloudKit.
 - **Supposé** : un lien profond ouvrirait une session de l'app Claude ; le schéma `claude://` existe, le chemin d'une
   session est inconnu. Hors du cœur : à explorer après la phase 5.
 
