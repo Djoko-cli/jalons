@@ -42,7 +42,7 @@ final class AppModel {
 
     /// Les feuilles suivies dans l'ordre du menu : la principale d'abord.
     var orderedTrackers: [RoadmapTracker] {
-        primary.map { primary in [primary] + trackers.filter { $0 !== primary } } ?? trackers
+        followed.menuOrder.compactMap { path in trackers.first { $0.path == path } }
     }
 
     func waits(for tracker: RoadmapTracker) -> [Wait] { waitsByRoadmap[tracker.path] ?? [] }
@@ -77,7 +77,14 @@ final class AppModel {
     }
 
     /// Ce que la publication iCloud calcule ; nil tant que la première lecture des fiches n'est pas faite.
-    var publicationInput: PublicationInput? { nil }
+    var publicationInput: PublicationInput? {
+        guard let snapshot = sessions.snapshot else { return nil }
+        let sources = orderedTrackers.map {
+            PublicationSource(path: $0.path, state: $0.state, place: $0.waitPlace, watchUnavailable: $0.watchUnavailable)
+        }
+        return PublicationInput.make(sources: sources, sessions: snapshot,
+                                     sessionsWatchUnavailable: sessions.watchUnavailable, now: sessions.now)
+    }
 
     /// Une ligne de la section « En attente de toi » du menu.
     struct MenuWait: Identifiable {

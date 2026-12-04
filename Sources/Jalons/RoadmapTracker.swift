@@ -65,9 +65,9 @@ final class RoadmapTracker: Identifiable {
     /// dossier des plans du même chemin, même si un dossier intermédiaire est un lien symbolique.
     func reload() {
         guard !isStopped else { return }
-        let spec = URL(fileURLWithPath: canonicalPath(specURL))
-        state = RoadmapLoader.load(specURL: spec)
-        waitPlace = WaitPlace(specURL: spec, roadmap: state.roadmap)
+        let source = PublicationSource.read(path: path)
+        state = source.state
+        waitPlace = source.place
         model?.refreshLaunchAtLogin()
         // Une copie apparue ou disparue : surveiller ses plans, puis relire ce qui a pu changer entre-temps.
         if watchedScope != nil, currentScope() != watchedScope {
