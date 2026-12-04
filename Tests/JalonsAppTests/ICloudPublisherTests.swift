@@ -118,6 +118,7 @@ private final class Rig {
     func tearDown() {
         publishers.forEach { $0.stop() }
         store.openGate()
+        store.openFetchGate()
         try? FileManager.default.removeItem(at: folder)
     }
 }
@@ -504,6 +505,66 @@ private final class Rig {
         try #require(await eventually { rig.store.fetchAllCount == 2 && rig.store.applyCount == 2 && isUpToDate(publisher) })
         #expect(rig.store.maxInFlight == 1)
         // Si les résultats de l'ancienne écriture étaient entrés dans le miroir, la feuille serait crue publiée.
+        #expect(Set(rig.store.records.keys) == Set(try wanted(input).map(\.name)))
+    }
+
+    @Test func aZoneMissingAgainIsNotRetriedInALoop() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        // La zone rend `zoneMissing` aux deux premières écritures : une reprise aussitôt, puis l'attente du délai.
+        rig.store.setScript([.thrown(.zoneMissing), .thrown(.zoneMissing)])
+        rig.feed.input = inputOf([source("a")])
+        let publisher = rig.make(retryBase: .milliseconds(400))
+        var sawFailing = false
+        publisher.start()
+        try #require(await eventually(.seconds(5)) {
+            if isFailing(publisher) { sawFailing = true }
+            return rig.store.applyCount == 3 && isUpToDate(publisher)
+        })
+        #expect(sawFailing)
+        let times = rig.store.applyTimes
+        try #require(times.count == 3)
+        // Une seule reprise sans délai : la deuxième écriture suit la première de près, la troisième attend `retryBase`.
+        #expect(times[0].duration(to: times[1]) < .milliseconds(400))
+        #expect(times[1].duration(to: times[2]) >= .milliseconds(400))
+        #expect(rig.store.prepareCount == 2)
+    }
+
+    @Test func anAccountChangeRewritesUnchangedFeuillesToTheNewZone() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        let input = inputOf([source("a")])
+        rig.feed.input = input
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually { rig.store.applyCount == 1 && isUpToDate(publisher) })
+        // Un autre compte, une zone vide ; la feuille, elle, n'a pas changé.
+        rig.store.wipeZone()
+        publisher.accountChanged()
+        try #require(await eventually { rig.store.fetchAllCount == 2 && isUpToDate(publisher) })
+        #expect(rig.store.applyCount == 2)
+        #expect(Set(rig.store.records.keys) == Set(try wanted(input).map(\.name)))
+    }
+
+    @Test func anAccountChangeDuringTheZoneReadKeepsTheOldStateOut() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        // Dans l'ancienne zone, une feuille de ce Mac que la nouvelle n'a pas.
+        rig.store.seed([storedFeuille("feuille-00000000000000aa", mac: macOne)])
+        rig.store.closeFetchGate()
+        let input = inputOf([source("a")])
+        rig.feed.input = input
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually { rig.store.fetchSuspended == 1 })
+        // La lecture de l'ancienne zone est suspendue : le compte change, la zone est celle du nouveau compte.
+        rig.store.wipeZone()
+        publisher.accountChanged()
+        rig.store.openFetchGate()
+        try #require(await eventually { rig.store.applyCount >= 1 && isUpToDate(publisher) })
+        // Le résultat de l'ancienne lecture est jeté : la zone est relue, et rien n'est effacé dans la nouvelle.
+        #expect(rig.store.fetchAllCount == 2)
+        #expect(rig.store.batches == [FakePublicationStore.Batch(saves: try wanted(input).map(\.name), deletes: [])])
         #expect(Set(rig.store.records.keys) == Set(try wanted(input).map(\.name)))
     }
 

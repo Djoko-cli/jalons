@@ -2,7 +2,8 @@ import Foundation
 import JalonsCore
 @testable import Jalons
 
-/// Une zone iCloud simulée : un dictionnaire, des compteurs, une file d'échecs et une porte qui suspend `apply`.
+/// Une zone iCloud simulée : un dictionnaire, des compteurs, une file d'échecs et deux portes, l'une qui suspend
+/// `apply`, l'autre `fetchAll`.
 /// Sous verrou ; aucune valeur réelle.
 final class FakePublicationStore: PublicationStore, @unchecked Sendable {
     /// Un échec à rendre au prochain `apply` accepté : levé pour toute la requête, ou rendu pour le seul premier
@@ -40,6 +41,8 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
     private var recordLimit: Int?
     private var gateClosed = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var fetchGateClosed = false
+    private var fetchWaiters: [CheckedContinuation<Void, Never>] = []
 
     // MARK: - Ce que les tests règlent
 
@@ -86,6 +89,21 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
         for waiter in toResume { waiter.resume() }
     }
 
+    /// Ferme la porte de `fetchAll` : la zone est lue à l'appel, puis le résultat attend `openFetchGate()`.
+    func closeFetchGate() {
+        lock.withLock { fetchGateClosed = true }
+    }
+
+    func openFetchGate() {
+        let toResume: [CheckedContinuation<Void, Never>] = lock.withLock {
+            fetchGateClosed = false
+            let all = fetchWaiters
+            fetchWaiters = []
+            return all
+        }
+        for waiter in toResume { waiter.resume() }
+    }
+
     // MARK: - Ce que les tests lisent
 
     var records: [String: StoredRecord] { lock.withLock { zone } }
@@ -94,6 +112,8 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
     var applyCount: Int { lock.withLock { applies } }
     var rejectedCount: Int { lock.withLock { rejects } }
     var inFlight: Int { lock.withLock { inFlightNow } }
+    /// Le nombre de `fetchAll` suspendus à la porte de lecture.
+    var fetchSuspended: Int { lock.withLock { fetchWaiters.count } }
     var maxInFlight: Int { lock.withLock { inFlightMax } }
     var batches: [Batch] { lock.withLock { accepted } }
     var applyTimes: [ContinuousClock.Instant] { lock.withLock { times } }
@@ -111,12 +131,15 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
     }
 
     func fetchAll() async throws -> [StoredRecord] {
-        try lock.withLock {
+        // La zone est lue à l'appel ; derrière la porte, le résultat peut déjà être périmé.
+        let snapshot: [StoredRecord] = try lock.withLock {
             fetches += 1
             guard hasAccountNow else { throw StoreFailure.noAccount }
             guard zoneExists else { throw StoreFailure.zoneMissing }
             return zone.values.sorted { $0.name < $1.name }
         }
+        await passFetchGate()
+        return snapshot
     }
 
     func apply(saves: [DesiredRecord], deletes: [String], mac: String,
@@ -192,6 +215,19 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
             lock.lock()
             if gateClosed {
                 waiters.append(continuation)
+                lock.unlock()
+            } else {
+                lock.unlock()
+                continuation.resume()
+            }
+        }
+    }
+
+    private func passFetchGate() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if fetchGateClosed {
+                fetchWaiters.append(continuation)
                 lock.unlock()
             } else {
                 lock.unlock()
