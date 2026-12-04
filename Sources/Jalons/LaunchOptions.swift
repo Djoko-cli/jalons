@@ -20,6 +20,9 @@ struct LaunchOptions: Sendable {
     /// `-releveICloud <dossier>` : écrit le relevé de la publication iCloud dans ce dossier, puis quitte. Ni modèle ni fenêtre.
     var releveICloud: String?
 
+    /// Vrai en marche normale seulement : aucune option de mise au point, avec ou sans valeur.
+    var publishes: Bool { true }
+
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
     init(arguments: [String]) {

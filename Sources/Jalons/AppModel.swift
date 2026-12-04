@@ -16,6 +16,12 @@ final class AppModel {
     /// Les fiches de session de l'app Claude : les attentes de Djoko.
     let sessions: SessionsMonitor
     @ObservationIgnored private let defaults: UserDefaults
+    /// L'éditeur iCloud, quand la publication tourne ici.
+    var publisher: ICloudPublisher?
+    /// Pourquoi la publication n'a pas démarré ; nil quand elle tourne.
+    var publicationOffLine: String?
+    /// La ligne iCloud du menu ; nil quand tout va bien.
+    var publicationLine: String? { nil }
 
     nonisolated static let followedKey = "feuillesDeRoute"
     /// Les réglages d'avant les frises multiples : repris une fois, puis laissés tels quels.

@@ -1,0 +1,235 @@
+import AppKit
+import Foundation
+import JalonsCore
+import Testing
+@testable import Jalons
+
+// Le branchement de la publication. Tout est factice : droits, identité, verrou et magasin sont des paramètres, le
+// journal et le verrou vivent dans un dossier temporaire, jamais sous ~/Library, et le `CloudKitStore()` par défaut
+// n'est jamais appelé (un `CKContainer` fait planter un processus sans droits iCloud).
+
+/// Compte les appels des paramètres de `make`.
+@MainActor
+private final class Calls {
+    var entitlements = 0
+    var identity = 0
+    var lock = 0
+    var store = 0
+    let fake = FakePublicationStore()
+    var heldLock: PublicationLock?
+}
+
+@MainActor
+private final class Bench {
+    let folder: URL
+    let journalURL: URL
+    let journal: PublicationJournal
+    let lockURL: URL
+    let model: AppModel
+    let calls = Calls()
+    private(set) var publishers: [ICloudPublisher] = []
+
+    init() throws {
+        _ = NSApplication.shared
+        folder = URL(fileURLWithPath: canonicalPath(FileManager.default.temporaryDirectory))
+            .appendingPathComponent("jalons-branchement-\(UUID().uuidString)", isDirectory: true)
+        let sessions = folder.appendingPathComponent("fiches", isDirectory: true)
+        try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
+        journalURL = folder.appendingPathComponent("publication.log")
+        journal = PublicationJournal(url: journalURL)
+        lockURL = folder.appendingPathComponent("Jalons/publication.verrou")
+        let suite = "jalons-tests-\(UUID().uuidString)"
+        model = AppModel(options: LaunchOptions(arguments: ["Jalons", "-settingsSuite", suite, "-noWatch",
+                                                            "-sessionsDir", sessions.path]))
+    }
+
+    /// `make` avec des paramètres factices ; `entitlements`, `identity` et `lock` se règlent.
+    func make(arguments: [String] = ["Jalons"], entitlements: String? = nil, identity: String? = "mac-0000000000000001",
+              lockHeldElsewhere: Bool = false) -> (publisher: ICloudPublisher?, offLine: String?) {
+        let calls = self.calls
+        let lockURL = self.lockURL
+        let result = PublicationSetup.make(
+            model: model, options: LaunchOptions(arguments: arguments),
+            entitlements: { calls.entitlements += 1; return entitlements },
+            identity: { calls.identity += 1; return identity },
+            lock: { calls.lock += 1; return lockHeldElsewhere ? nil : PublicationLock.acquire(at: lockURL) },
+            store: { calls.store += 1; return calls.fake },
+            journal: journal)
+        if let publisher = result.publisher { publishers.append(publisher) }
+        return result
+    }
+
+    var journalLines: [String] {
+        ((try? String(contentsOf: journalURL, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    }
+
+    /// Les détails des lignes d'un événement, sans l'horodatage.
+    func details(of event: String) -> [String] {
+        journalLines.compactMap { line in
+            let parts = line.components(separatedBy: " | ")
+            return parts.count == 3 && parts[1] == event ? parts[2] : nil
+        }
+    }
+
+    func tearDown() {
+        publishers.forEach { $0.stop() }
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
+
+@MainActor
+private func eventually(_ timeout: Duration = .seconds(3), _ condition: @MainActor () -> Bool) async -> Bool {
+    let deadline = ContinuousClock.now + timeout
+    while ContinuousClock.now < deadline {
+        if condition() { return true }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return condition()
+}
+
+private func input(notices: [String] = []) -> PublicationInput {
+    let place = WaitPlace(repository: "/depot-fictif-a", copyRoots: ["/depot-fictif-a"], plansByCopy: [:])
+    let source = PublicationSource(path: "/maison-fictive/anna/Dev/depot-a/a.md", state: .failed(.noSpecChosen),
+                                   place: place, watchUnavailable: false)
+    return PublicationInput(sources: [source], layout: WaitBoard.Layout(waits: [:], pointers: [:]),
+                            sessionsNotices: notices, sessionsComplete: true,
+                            now: Date(timeIntervalSince1970: 1_700_000_000))
+}
+
+@MainActor @Suite(.serialized) struct PublicationSetupTests {
+    private static let debugLines: [[String]] = [
+        ["-specPath", "/fictif/spec.md"], ["-snapshotDir", "/fictif/images"], ["-sessionsDir", "/fictif/fiches"],
+        ["-settingsSuite", "suite-fictive"], ["-noWatch"], ["-releveICloud", "/fictif/releve"], ["-quitAfterSnapshot"],
+        ["-appearance", "dark"],
+        // Une option donnée sans valeur coupe aussi la publication.
+        ["-releveICloud"], ["-specPath"], ["-snapshotDir"], ["-sessionsDir"], ["-settingsSuite"], ["-appearance"],
+    ]
+
+    @Test func debugOptionsNeverPublish() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        #expect(LaunchOptions(arguments: ["Jalons"]).publishes)
+        for option in Self.debugLines {
+            let arguments = ["Jalons"] + option
+            #expect(!LaunchOptions(arguments: arguments).publishes, "\(option)")
+            let result = bench.make(arguments: arguments)
+            #expect(result.publisher == nil, "\(option)")
+            #expect(result.offLine == "Publication iCloud coupée : option de mise au point", "\(option)")
+        }
+        #expect(bench.calls.entitlements == 0)
+        #expect(bench.calls.identity == 0)
+        #expect(bench.calls.lock == 0)
+        #expect(bench.calls.store == 0)
+    }
+
+    @Test func aMissingEntitlementNeverBuildsTheStore() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let result = bench.make(entitlements: "app construite sans profil")
+        #expect(result.publisher == nil)
+        #expect(result.offLine == "iCloud indisponible, rien n'est publié : app construite sans profil")
+        #expect(bench.calls.store == 0)
+        #expect(bench.calls.lock == 0)
+        // Les autres refus ne construisent pas non plus le magasin.
+        let noIdentity = bench.make(identity: nil)
+        #expect(noIdentity.offLine == "iCloud indisponible, rien n'est publié : identité du Mac illisible")
+        let locked = bench.make(lockHeldElsewhere: true)
+        #expect(locked.offLine == "iCloud : une autre Jalons publie déjà, rien n'est publié ici")
+        #expect(bench.calls.store == 0)
+    }
+
+    @Test func theTestProcessItselfHasNoICloudEntitlement() {
+        #expect(ICloudEntitlements.missingReason() != nil)
+    }
+
+    @Test func aSecondPublisherIsRefusedByTheLock() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("jalons-verrou-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("Jalons/publication.verrou")
+        var first = PublicationLock.acquire(at: url)
+        #expect(first != nil)
+        #expect(PublicationLock.acquire(at: url) == nil)
+        first = nil
+        let again = PublicationLock.acquire(at: url)
+        #expect(again != nil)
+        withExtendedLifetime(again) {}
+    }
+
+    @Test func theLockLivesAsLongAsThePublisher() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let result = bench.make()
+        let publisher = try #require(result.publisher)
+        #expect(result.offLine == nil)
+        #expect(bench.calls.store == 1)
+        #expect(PublicationLock.acquire(at: bench.lockURL) == nil)
+        withExtendedLifetime(publisher) {}
+    }
+
+    @Test func aRefusalIsJournaled() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        _ = bench.make(arguments: ["Jalons", "-releveICloud"])
+        _ = bench.make(arguments: ["Jalons", "-noWatch"])
+        #expect(bench.details(of: "refus").isEmpty)
+        _ = bench.make(entitlements: "app construite sans profil")
+        #expect(bench.details(of: "refus") == ["raison=app construite sans profil"])
+        _ = bench.make(identity: nil)
+        _ = bench.make(lockHeldElsewhere: true)
+        #expect(bench.details(of: "refus").count == 3)
+        #expect(bench.details(of: "refus").allSatisfy { $0.hasPrefix("raison=") })
+        // Aucune ligne n'est écrite par un refus autre que `refus`.
+        #expect(bench.journalLines.count == 3)
+    }
+
+    @Test func theMenuShowsThePublicationLine() async throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let model = bench.model
+        #expect(model.publicationLine == nil)
+        model.publicationOffLine = "Publication iCloud coupée : option de mise au point"
+        #expect(model.publicationLine == "Publication iCloud coupée : option de mise au point")
+        model.publicationOffLine = nil
+
+        func publisher(_ store: FakePublicationStore, _ feed: PublicationInput) -> ICloudPublisher {
+            let publisher = ICloudPublisher(store: store, mac: "mac-0000000000000001", home: "/maison-fictive/anna",
+                                            input: { feed }, journal: bench.journal, window: .milliseconds(20),
+                                            heartbeatCheck: .seconds(3600), retryBase: .seconds(60))
+            model.publisher = publisher
+            publisher.start()
+            return publisher
+        }
+
+        // Hors service : pas de compte.
+        let noAccount = FakePublicationStore()
+        noAccount.setAccount(false)
+        let off = publisher(noAccount, input())
+        defer { off.stop() }
+        try #require(await eventually { if case .off = off.status { true } else { false } })
+        #expect(model.publicationLine == "iCloud indisponible, rien n'est publié : aucun compte iCloud sur ce Mac")
+        off.stop()
+
+        // En échec : une panne passagère, nouvel essai loin.
+        let flaky = FakePublicationStore()
+        flaky.setScript([.thrown(.transient(retryAfter: nil))])
+        let failing = publisher(flaky, input())
+        defer { failing.stop() }
+        try #require(await eventually { if case .failing = failing.status { true } else { false } })
+        #expect(model.publicationLine?.hasPrefix("Publication iCloud en échec depuis ") == true)
+        failing.stop()
+
+        // Une feuille trop grande pour iCloud.
+        let big = publisher(FakePublicationStore(), input(notices: [String(repeating: "x", count: 900_000)]))
+        defer { big.stop() }
+        try #require(await eventually { if case .upToDate = big.status { true } else { false } })
+        #expect(model.publicationLine?.hasPrefix("Feuille trop grande pour iCloud, non publiée : ") == true)
+        big.stop()
+
+        // Tout va bien : aucune ligne.
+        let fine = publisher(FakePublicationStore(), input())
+        defer { fine.stop() }
+        try #require(await eventually { if case .upToDate = fine.status { true } else { false } })
+        #expect(model.publicationLine == nil)
+    }
+}
