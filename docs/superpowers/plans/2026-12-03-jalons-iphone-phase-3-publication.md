@@ -272,14 +272,14 @@ Au décodage :
   traduira par « mets à jour l'app » ;
 - un cas inconnu ou un champ obligatoire absent donne `unreadable`, jamais une valeur par défaut.
 
-- [ ] **Étape 1 : copie de travail.**
+- [x] **Étape 1 : copie de travail.**
   - `git -C ~/Dev/jalons check-ignore .superpowers/`, puis
     `git -C ~/Dev/jalons worktree add .superpowers/wt-publication -b publication-icloud main`.
   - Le garde est actif dans la copie : `cmp -s` du `pre-commit` du dossier git commun
     (`git rev-parse --path-format=absolute --git-common-dir`) contre `.githooks/pre-commit`, et `core.hooksPath` vide.
   - Suite de départ dans la copie : `swift test` (247 tests, trois bilans de 10, 186 et 51) et les 87 tests Python.
   - Dire à Djoko qu'un plan coché dans la copie fait avancer la phase 3 dans Jalons, qui lit la version la plus avancée.
-- [ ] **Étape 2 : écrire les tests, en rouge.**
+- [x] **Étape 2 : écrire les tests, en rouge.**
   - `roundTripKeepsEverything` : un instantané témoin qui remplit chaque champ, chaque cas d'énumération au moins une
     fois et chaque optionnel, ressort égal à lui-même après `encoded()` puis `decode(…, recordFormat: 1)`.
   - `encodingIsTheReferenceJSON` : `encoded()` du témoin égale une chaîne de référence écrite dans le test. La chaîne
@@ -291,23 +291,23 @@ Au décodage :
   - `aMissingFieldIsUnreadable` : le JSON du témoin sans `phases` rend `.unreadable`.
   - `schemaNamesMatchTheDeployedSchema` : les valeurs de `CloudSchema` égalent, lettre pour lettre, le schéma des
     Contraintes globales.
-- [ ] **Étape 3 : lancer et voir rouge.** `swift test --filter JalonsSnapshotTests` (forme vérifiée le 03/12, avec
+- [x] **Étape 3 : lancer et voir rouge.** `swift test --filter JalonsSnapshotTests` (forme vérifiée le 03/12, avec
   `--filter "WaitBoardTests|WaitWordingTests"` : 29 tests en 2 suites, code 0) : échec de compilation, les types
   n'existent pas. Le commit des tests porte les types vides qui les font compiler (plans-djoko, règle 4) : à ce commit,
   la suite compile et ces tests sont rouges.
-- [ ] **Étape 4 : écrire le module et `Package.swift`.**
+- [x] **Étape 4 : écrire le module et `Package.swift`.**
   - Le paquet déclare `platforms: [.macOS(.v15), .iOS("27.0")]`.
   - Il ajoute le produit `.library(name: "JalonsSnapshot", targets: ["JalonsSnapshot"])`.
   - Il ajoute la cible `JalonsSnapshot`, sans dépendance, et la cible de test `JalonsSnapshotTests`.
   - `JalonsCore` dépend de `["PlanParsing", "JalonsSnapshot"]`, et `JalonsCoreTests` aussi de `JalonsSnapshot`.
   - `decode` lit d'abord le seul `format` du JSON, puis le reste.
-- [ ] **Étape 5 : lancer et voir vert.**
+- [x] **Étape 5 : lancer et voir vert.**
   - `swift test --filter JalonsSnapshotTests` (forme vérifiée le 03/12) passe, puis toute la suite : 247 + 6 tests.
   - Compilation pour iOS, sortie masquée et code capturé avant le filtre :
     `xcodebuild -scheme JalonsSnapshot -destination 'generic/platform=iOS' -derivedDataPath build/dd-ios build`. Attendu :
     `** BUILD SUCCEEDED **`.
   - `/usr/bin/grep -h '^import' Sources/JalonsSnapshot/*.swift | sort -u` rend `import Foundation` seul.
-- [ ] **Étape 6 : commit** sur `publication-icloud`, avec les cases de cette tâche cochées dans le plan de la copie.
+- [x] **Étape 6 : commit** sur `publication-icloud`, avec les cases de cette tâche cochées dans le plan de la copie.
 
 Contrôle du relecteur : relire la chaîne de référence clé par clé contre le tableau, relancer la compilation iOS, et
 vérifier qu'aucun test ne compare à une sortie produite par le code lui-même, hors de la chaîne figée.

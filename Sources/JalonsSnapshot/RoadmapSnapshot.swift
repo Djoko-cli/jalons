@@ -107,6 +107,11 @@ public struct PhaseSnapshot: Codable, Sendable, Equatable {
     }
 }
 
+/// L'instantané publié d'une feuille : le contrat entre la Jalons du Mac et l'app iPhone.
+///
+/// Règle du format :
+/// - un champ facultatif ajouté ne change pas le format ;
+/// - un cas d'énumération ajouté, un champ retiré ou un sens changé le fait monter (`currentFormat`).
 public struct RoadmapSnapshot: Codable, Sendable, Equatable {
     public static let currentFormat = 1
 
@@ -149,9 +154,27 @@ public struct RoadmapSnapshot: Codable, Sendable, Equatable {
         self.pointer = pointer
     }
 
-    public func encoded() throws -> Data { Data() }
-
-    public static func decode(_ data: Data, recordFormat: Int) -> Result<RoadmapSnapshot, SnapshotDecodeError> {
-        .failure(.unreadable("pas écrit"))
+    public func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(self)
     }
+
+    /// Lit d'abord le seul `format`, puis le reste. Un format plus récent (de l'enregistrement ou du JSON) donne
+    /// `newerFormat` ; un cas inconnu ou un champ obligatoire absent donne `unreadable`, jamais une valeur par défaut.
+    public static func decode(_ data: Data, recordFormat: Int) -> Result<RoadmapSnapshot, SnapshotDecodeError> {
+        if recordFormat > currentFormat { return .failure(.newerFormat(recordFormat)) }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do {
+            let probe = try decoder.decode(FormatProbe.self, from: data)
+            if probe.format > currentFormat { return .failure(.newerFormat(probe.format)) }
+            return .success(try decoder.decode(RoadmapSnapshot.self, from: data))
+        } catch {
+            return .failure(.unreadable(String(describing: error)))
+        }
+    }
+
+    private struct FormatProbe: Decodable { let format: Int }
 }
