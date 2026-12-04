@@ -51,6 +51,8 @@ final class ICloudPublisher {
     @ObservationIgnored private var zoneRetried = false
     @ObservationIgnored private var mirror: [String: MirrorEntry] = [:]
     @ObservationIgnored private var lastDesired: [String: (kind: RecordKind, digest: Data)]?
+    /// Les feuilles trop grandes déjà dites au journal à la publication précédente : une ligne `taille` à l'entrée seulement.
+    @ObservationIgnored private var saidTooLarge: Set<String> = []
     @ObservationIgnored private var failureCount = 0
     @ObservationIgnored private var failingSince: Date?
     /// Posé quand la publication est arrêtée (`off`) : seule `accountChanged()` en sort.
@@ -289,6 +291,10 @@ final class ICloudPublisher {
             let plan = PublicationPlanner.plan(desired: desired, mirror: mirror, sessionsComplete: current.sessionsComplete,
                                                now: now())
             tooLarge = plan.tooLarge
+            for big in plan.tooLarge where !saidTooLarge.contains(big.name) {
+                journal?.write("taille", "feuille=\(big.name) octets=\(big.bytes)")
+            }
+            saidTooLarge = Set(plan.tooLarge.map(\.name))
             if plan.saves.isEmpty, plan.deletes.isEmpty {
                 succeed()
                 return .finished
@@ -296,7 +302,7 @@ final class ICloudPublisher {
             let report = await send(plan, generation: captured)
             if report.stale { return .stale }
             if report.written + report.deleted > 0 {
-                let kept = plan.keptWaits.count + plan.tooLarge.count
+                let kept = plan.keptWaits.count
                 let milliseconds = Int(began.duration(to: .now) / .milliseconds(1))
                 journal?.write("publication", "raison=\(reason) enregistrees=\(report.written) effacees=\(report.deleted)"
                     + " octets=\(report.bytes) duree_ms=\(milliseconds) lots=\(report.batches)"

@@ -113,6 +113,13 @@ private final class Rig {
     }
 
     var log: String { (try? String(contentsOf: journalURL, encoding: .utf8)) ?? "" }
+    /// Les lignes du journal d'un événement, sans l'horodatage.
+    func lines(of event: String) -> [String] {
+        log.split(separator: "\n").map(String.init).compactMap { line in
+            let parts = line.components(separatedBy: " | ")
+            return parts.count == 3 && parts[1] == event ? parts[2] : nil
+        }
+    }
     var rotatedLog: String { (try? String(contentsOf: URL(fileURLWithPath: journalURL.path + ".1"), encoding: .utf8)) ?? "" }
 
     func tearDown() {
@@ -675,6 +682,10 @@ private final class Rig {
         try #require(await eventually(.seconds(5)) { rig.store.applyCount == 2 && isUpToDate(publisher) })
         rig.feed.input = inputOf([source("a", watchUnavailable: true)])
         try #require(await eventually(.seconds(5)) { rig.store.applyCount == 3 && isUpToDate(publisher) })
+        // Une feuille devenue trop grande : le journal le dit, sans publication.
+        let huge = inputOf([source("a", watchUnavailable: true)], notices: [String(repeating: "x", count: 900_000)])
+        rig.feed.input = huge
+        try #require(await eventually(.seconds(5)) { !rig.lines(of: "taille").isEmpty })
         publisher.stop()
         rig.journal.write("refus", "raison=option-de-mise-au-point")
 
@@ -683,6 +694,7 @@ private final class Rig {
             "zone": ["enregistrements", "de_ce_mac"],
             "changement": ["feuilles", "attentes"],
             "publication": ["raison", "enregistrees", "effacees", "octets", "duree_ms", "lots"],
+            "taille": ["feuille", "octets"],
             "echec": ["code", "detail", "nouvel_essai_s"],
             "refus": ["raison"],
             "arret": [],
@@ -707,6 +719,12 @@ private final class Rig {
             #expect(allowed.contains(keys), "champs inattendus pour \(event)")
             for pair in parts[2].split(separator: " ") {
                 #expect(pair.contains("="))
+                if event == "taille", pair.hasPrefix("feuille=") {
+                    #expect(pair.hasPrefix("feuille=feuille-"))
+                }
+                if event == "taille", pair.hasPrefix("octets=") {
+                    #expect(Int(pair.dropFirst("octets=".count)) != nil)
+                }
                 if event == "publication", pair.hasPrefix("raison=") {
                     #expect(reasons.contains(String(pair.dropFirst("raison=".count))))
                 }
@@ -788,5 +806,44 @@ private final class Rig {
         rig.feed.input = inputOf([source("grosse")])
         try #require(await eventually { rig.store.applyCount == 1 && isUpToDate(publisher) })
         #expect(publisher.menuLine == nil)
+    }
+
+    @Test func aTooLargeFeuilleIsSaidInTheJournalOnce() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        let huge = inputOf([source("grosse")], notices: [String(repeating: "x", count: 900_000)])
+        let desired = try #require(try wanted(huge).first)
+        guard case .feuille(_, let instantane, _) = desired.payload else {
+            Issue.record("la charge utile n'est pas une feuille")
+            return
+        }
+        rig.feed.input = huge
+        let publisher = rig.make(heartbeat: .milliseconds(20))
+        publisher.start()
+        try #require(await eventually { isUpToDate(publisher) })
+        // Plusieurs passes du battement, et rien de plus dans le journal.
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(rig.lines(of: "taille") == ["feuille=\(desired.name) octets=\(instantane.count)"])
+        #expect(rig.lines(of: "publication").isEmpty)
+        #expect(rig.store.applyCount == 0)
+    }
+
+    @Test func theKeptCountIsTheKeptWaitsAloneWhenAFeuilleIsTooLarge() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        let path = source("a").path
+        rig.feed.input = inputOf([source("a"), source("b")], waits: [path: [question("Une question ?")]])
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually { rig.store.applyCount == 1 && isUpToDate(publisher) })
+        // Les fiches deviennent illisibles (l'attente est gardée), « b » n'est plus suivie (son effacement est écrit),
+        // et « a » devient trop grande (jamais comptée parmi les attentes gardées).
+        rig.feed.input = inputOf([source("a")], complete: false, notices: [String(repeating: "x", count: 900_000)])
+        try #require(await eventually { rig.store.applyCount == 2 && isUpToDate(publisher) })
+        let published = rig.lines(of: "publication")
+        try #require(published.count == 2)
+        #expect(published[1].contains(" effacees=1 "))
+        #expect(published[1].hasSuffix(" gardees=1"))
+        #expect(rig.lines(of: "taille").count == 1)
     }
 }
