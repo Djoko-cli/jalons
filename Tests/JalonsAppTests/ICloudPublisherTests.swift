@@ -315,7 +315,8 @@ private final class Rig {
             } else {
                 rig.store.dropZone()
             }
-            let latest = inputOf([source("a", watchUnavailable: true), source("b")])
+            // « a » ne change pas : seul un miroir vidé la réécrit dans la zone recréée.
+            let latest = inputOf([source("a"), source("b")])
             rig.feed.input = latest
             try #require(await eventually { rig.store.applyCount == 3 && isUpToDate(publisher) })
             #expect(rig.store.prepareCount == 2)
