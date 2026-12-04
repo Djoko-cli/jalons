@@ -562,7 +562,7 @@ Comportement :
   - `refus` : `raison`, écrit par la Tâche 6 ;
   - `arret`.
 
-- [ ] **Étape 1 : écrire le faux magasin.**
+- [x] **Étape 1 : écrire le faux magasin.**
   - Il est `Sendable` (un `actor`, ou une classe sous verrou).
   - Sa zone est un `[String: StoredRecord]` simulé.
   - Il compte `prepare`, `fetchAll` et `apply`, et note `inFlight` et `maxInFlight`.
@@ -571,7 +571,7 @@ Comportement :
     jusqu'à son ouverture.
   - Il horodate chaque appel, et simule une limite de requête en nombre d'enregistrements.
   - Les entrées des tests passent par un objet `@Observable` de test, pour que l'observation marche.
-- [ ] **Étape 2 : écrire les tests, en rouge**, avec une fenêtre de 50 ms et un `retryBase` de 100 ms :
+- [x] **Étape 2 : écrire les tests, en rouge**, avec une fenêtre de 50 ms et un `retryBase` de 100 ms :
   - `nothingIsPublishedBeforeTheFirstSessionsRead` ;
   - `theFirstPublicationReadsTheZoneThenRewritesWhatIsOwned` : une feuille et une attente périmées de ce Mac sont
     effacées, l'enregistrement d'un autre Mac reste intact, et l'état voulu est écrit ;
@@ -607,11 +607,11 @@ Comportement :
   - `theJournalTurnsOverAtItsLimit` ;
   - `aTooLargeFeuilleIsSaidInTheMenu` ;
   - dans `AppModelTests`, `publicationInputFollowsTheMenuOrderAfterTheFirstSessionsRead`.
-- [ ] **Étape 3 : lancer et voir rouge** : `swift test --filter "ICloudPublisherTests|AppModelTests"` (forme vérifiée le 03/12).
-- [ ] **Étape 4 : écrire le code.**
-- [ ] **Étape 5 : lancer et voir vert.** Le filtre, lancé trois fois de suite, puisque ces tests touchent l'horloge
+- [x] **Étape 3 : lancer et voir rouge** : `swift test --filter "ICloudPublisherTests|AppModelTests"` (forme vérifiée le 03/12).
+- [x] **Étape 4 : écrire le code.**
+- [x] **Étape 5 : lancer et voir vert.** Le filtre, lancé trois fois de suite, puisque ces tests touchent l'horloge
   (tests-djoko, règle 17). Puis toute la suite et les tests Python.
-- [ ] **Étape 6 : mutations**, mêmes règles qu'à la Tâche 3 :
+- [x] **Étape 6 : mutations**, mêmes règles qu'à la Tâche 3 :
   - P1, la garde « une publication à la fois » retirée ;
   - P2, un nouvel essai sans délai ;
   - P3, `zoneMissing` qui ne vide pas le miroir ;
@@ -622,7 +622,7 @@ Comportement :
   - P8, les lots retirés, tout en une requête.
 
   Chacun doit faire échouer un test nommé.
-- [ ] **Étape 7 : commit**, cases cochées.
+- [x] **Étape 7 : commit**, cases cochées.
 
 Contrôle du relecteur : relire le comptage de `maxInFlight` dans le faux magasin. Un compteur posé hors de la section
 suspendue ne verrait pas la course.
