@@ -920,7 +920,7 @@ d'être rempli.
     Production a été vidée de ses témoins à la clôture de la phase 1 (seize effacés, registre de la phase 1, T7 é3).
     Sinon, question à Djoko : effacer ces reliquats par la console, avec son accord, et le noter pour la phase 4.
   - Ce relevé refait la preuve d'écriture de la phase 1 avec une Jalons notarisée, et la consigne au registre.
-- [ ] **Étape 8 : témoin de l'instrument.**
+- [x] **Étape 8 : témoin de l'instrument.**
   - Le contrôleur fait suivre une spec inventée de l'espace du plan (`banc/spec-essai.md` et son plan) par
     `open -g -a Jalons <spec>`.
   - Il coche trois cases à des heures notées par `date`, à 30 s d'écart.
