@@ -104,8 +104,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   pèse environ 125 Ko (estimé d'après ses 702 cases, 95 Ko de texte), et les cinq environ 260 Ko : loin de la limite de
   1 Mo d'un enregistrement. *(choix du constructeur)*
 - Les chemins y sont relatifs au dossier personnel (`~/Dev/…`), jamais absolus.
-- Jalons republie à chaque changement d'état, regroupé par un court délai (valeur mesurée en phase 3) ; une feuille
-  qui n'est plus suivie disparaît d'iCloud.
+- Jalons republie à chaque changement d'état, regroupé par un délai de 10 s, mesuré en phase 3 (2 h d'usage réel :
+  67 publications contre 80 à 3 s ; délai plus écriture, 11,5 s au p95) ; une feuille qui n'est plus suivie disparaît
+  d'iCloud.
 - Sans changement, Jalons réécrit chaque feuille toutes les 20 min : l'heure de publication, que l'iPhone affiche, dit
   alors que l'état est encore juste, et ne dépasse 1 h que si le Mac dort, est éteint ou ne joint plus iCloud. *(choix
   de Djoko, 03/12/2026 ; coût estimé : environ 20 Mo par jour envoyés vers iCloud, une seule version gardée)*
@@ -279,7 +280,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - La structure exacte des modules et du projet XcodeGen.
 - Les champs et les index du schéma CloudKit (le § 1 fixe la zone et les enregistrements).
-- Le délai de regroupement des publications, une fois mesuré.
+- Le délai de regroupement des publications : 10 s, fixé par la mesure de la phase 3 (Tâche 9, étape 10 de son plan).
 - Les glyphes finaux, dans les canaux décidés au § 2.
 
 ## Feuille de route

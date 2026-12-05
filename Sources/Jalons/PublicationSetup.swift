@@ -9,7 +9,8 @@ enum PublicationSetup {
                      identity: () -> String? = { MacIdentity.current() },
                      lock: () -> PublicationLock? = { PublicationLock.acquire(at: PublicationLock.defaultURL) },
                      store: () -> any PublicationStore = { CloudKitStore() },
-                     journal: PublicationJournal? = PublicationJournal.standard)
+                     journal: PublicationJournal? = PublicationJournal.standard,
+                     window: Duration = ICloudPublisher.defaultWindow)
         -> (publisher: ICloudPublisher?, offLine: String?) {
         // Ordre fixe : aucun refus n'appelle `store()`, qui crée un `CKContainer` et ferait planter un processus sans droits.
         guard options.publishes else {
@@ -29,7 +30,7 @@ enum PublicationSetup {
         let publisher = ICloudPublisher(store: store(), mac: mac,
                                         home: FileManager.default.homeDirectoryForCurrentUser.path,
                                         input: { [weak model] in model?.publicationInput }, journal: journal,
-                                        holding: held)
+                                        window: window, holding: held)
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak publisher] _ in
             MainActor.assumeIsolated { publisher?.accountChanged() }
         }

@@ -12,7 +12,8 @@ import Observation
 /// - Un battement : le planificateur ne réécrit que les feuilles dues.
 @MainActor @Observable
 final class ICloudPublisher {
-    static let defaultWindow: Duration = .seconds(3)
+    /// Délai de regroupement : 10 s, fixé par la mesure de la phase 3 (2 h d'usage réel, règle écrite avant la mesure).
+    static let defaultWindow: Duration = .seconds(10)
 
     enum Status: Equatable {
         case waiting

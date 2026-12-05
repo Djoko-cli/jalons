@@ -44,9 +44,11 @@ private final class Bench {
                                                             "-sessionsDir", sessions.path]))
     }
 
-    /// `make` avec des paramètres factices ; `entitlements`, `identity` et `lock` se règlent.
+    /// `make` avec des paramètres factices ; `entitlements`, `identity` et `lock` se règlent. `window` vaut 3 s, la
+    /// valeur sur laquelle ces tests sont calés, indépendante de la fenêtre de production.
     func make(arguments: [String] = ["Jalons"], entitlements: String? = nil, identity: String? = "mac-0000000000000001",
-              lockHeldElsewhere: Bool = false) -> (publisher: ICloudPublisher?, offLine: String?) {
+              lockHeldElsewhere: Bool = false, window: Duration = .seconds(3))
+        -> (publisher: ICloudPublisher?, offLine: String?) {
         let calls = self.calls
         let lockURL = self.lockURL
         let result = PublicationSetup.make(
@@ -55,7 +57,7 @@ private final class Bench {
             identity: { calls.identity += 1; return identity },
             lock: { calls.lock += 1; return lockHeldElsewhere ? nil : PublicationLock.acquire(at: lockURL) },
             store: { calls.store += 1; return calls.fake },
-            journal: journal)
+            journal: journal, window: window)
         if let publisher = result.publisher { publishers.append(publisher) }
         return result
     }
