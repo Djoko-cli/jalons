@@ -913,7 +913,7 @@ d'être rempli.
   - Il quitte Jalons : Djoko donne son « prêt » dans un message à lui.
   - Puis `pgrep -x Jalons`, deux fois à 10 s d'écart : la même app vit, sans refus de signature.
   - Le journal porte `depart` (droits présents, compte disponible) puis une `publication` de raison `depart`.
-- [ ] **Étape 7 : premier relevé.**
+- [x] **Étape 7 : premier relevé.**
   - `~/Applications/Jalons.app/Contents/MacOS/Jalons -releveICloud ~/Dev/jalons/.superpowers/sdd/2026-12-03-jalons-iphone-phase-3-publication/releves/candidate-$(date '+%Y%m%d-%H%M%S')`.
   - Attendu : toutes les feuilles suivies dans `icloud.txt`, de « ce Mac » ; autant d'attentes que d'attentes
     distinctes dans `instantanes.txt` ; comparaison sans écart. Aucune ligne « autre Mac » ni « sans Mac » : la
