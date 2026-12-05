@@ -950,9 +950,9 @@ Chaque geste de Djoko s'annonce dans un message à lui, un geste par message (ob
 fait, ce qu'il regarde, et pose une question à alternatives. Chaque mesure se lit dans un relevé ou au journal, avant le
 verdict.
 
-- [ ] **Étape 1 : témoin du relevé.** La feuille inventée de la Tâche 9 est dans `icloud.txt`, avec ses phases ; les
+- [x] **Étape 1 : témoin du relevé.** La feuille inventée de la Tâche 9 est dans `icloud.txt`, avec ses phases ; les
   feuilles réelles aussi.
-- [ ] **Étape 2 : tâche cochée.** Le contrôleur coche une case du plan inventé et note l'heure. Attendu : dans W + 10 s,
+- [x] **Étape 2 : tâche cochée.** Le contrôleur coche une case du plan inventé et note l'heure. Attendu : dans W + 10 s,
   le relevé montre la case de plus et `publieLe` avancé. Délai mesuré au journal.
 - [ ] **Étape 3 (Djoko) : « Ne plus suivre ».** Djoko retire la feuille inventée par le menu. Attendu : l'enregistrement
   disparaît du relevé suivant.
