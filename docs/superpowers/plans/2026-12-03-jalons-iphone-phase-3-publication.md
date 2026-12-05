@@ -960,7 +960,7 @@ verdict.
   - Le contrôleur finit un tour sur une question. Attendu : la main violette sur la frise, et un enregistrement
     `Attente` au relevé, avec son heure de création.
   - Djoko répond. Attendu : l'enregistrement disparaît, délai noté.
-- [ ] **Étape 5 (Djoko) : relance.**
+- [x] **Étape 5 (Djoko) : relance.**
   - Djoko quitte Jalons par le menu, puis la rouvre (`open -a Jalons`).
   - Attendu : les attentes ont les mêmes dates de création qu'avant, donc aucune recréation ; les feuilles sont
     republiées.
