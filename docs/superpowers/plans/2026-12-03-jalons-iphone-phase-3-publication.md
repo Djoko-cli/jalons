@@ -964,7 +964,7 @@ verdict.
   - Djoko quitte Jalons par le menu, puis la rouvre (`open -a Jalons`).
   - Attendu : les attentes ont les mêmes dates de création qu'avant, donc aucune recréation ; les feuilles sont
     republiées.
-- [ ] **Étape 6 : battement.** Après 20 min sans changement, le journal porte `raison=battement`, et le relevé montre
+- [x] **Étape 6 : battement.** Après 20 min sans changement, le journal porte `raison=battement`, et le relevé montre
   `publieLe` avancé pour chaque feuille.
 - [x] **Étape 7 (Djoko) : app sans profil.**
   - Le contrôleur quitte la candidate et lance le binaire ad hoc de la branche en marche normale.
