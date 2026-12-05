@@ -926,7 +926,7 @@ d'être rempli.
   - Il coche trois cases à des heures notées par `date`, à 30 s d'écart.
   - Attendu : trois lignes `changement` à ces heures, à 2 s près, et les publications qui suivent.
   - Si le journal les rate, la mesure ne part pas.
-- [ ] **Étape 9 : mesure en usage réel.**
+- [x] **Étape 9 : mesure en usage réel.**
   - Au moins 2 h de marche, avec au moins une session d'agent qui coche un plan suivi. Critère d'arrêt : au moins 30
     lignes `changement`.
   - `fenetre.py` (espace du plan) rejoue les `changement` pour W dans {1, 2, 3, 5, 10, 20} s. Il ne compte que les
@@ -937,7 +937,7 @@ d'être rempli.
     1,5 s d'écart (0, 1,5, 3 et 4,5 s) en donne 1 à W = 5 s et 2 à W = 2 s (observation 0323).
   - Trois issues : mesure faite ; changements trop peu nombreux, et la mesure se prolonge ; erreurs (limite de débit,
     échecs), à diagnostiquer avant tout choix.
-- [ ] **Étape 10 : décision, par une règle écrite avant la mesure.**
+- [x] **Étape 10 : décision, par une règle écrite avant la mesure.**
   - On prend la plus petite W de {2, 3, 5, 10} s dont le nombre de publications dépasse de moins de 10 % celui de
     W = 20 s ; à défaut, 10 s.
   - Contrainte : W + p95 d'une écriture ≤ 15 s, pour garder la marge des 30 s de la phase 4.
