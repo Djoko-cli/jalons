@@ -966,7 +966,7 @@ verdict.
     republiées.
 - [ ] **Étape 6 : battement.** Après 20 min sans changement, le journal porte `raison=battement`, et le relevé montre
   `publieLe` avancé pour chaque feuille.
-- [ ] **Étape 7 (Djoko) : app sans profil.**
+- [x] **Étape 7 (Djoko) : app sans profil.**
   - Le contrôleur quitte la candidate et lance le binaire ad hoc de la branche en marche normale.
   - Djoko ouvre le menu. Question : « la ligne dit “iCloud indisponible, rien n'est publié : app construite sans
     profil”, autre chose, ou pas de ligne ? ».
