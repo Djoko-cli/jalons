@@ -908,7 +908,7 @@ d'être rempli.
   - `bash ~/.claude/outils/guetter.sh` attend la fin.
   - Attendu : « notarisation acceptée », « app agrafée et acceptée par Gatekeeper », « produits :
     build/publication/0.6.0 ».
-- [ ] **Étape 6 (Djoko) : installer la candidate.**
+- [x] **Étape 6 (Djoko) : installer la candidate.**
   - `installer-0.6.0.sh`, recopié de `installer-0.5.0.sh` par différence : versions, dossier de mise de côté.
   - Il quitte Jalons : Djoko donne son « prêt » dans un message à lui.
   - Puis `pgrep -x Jalons`, deux fois à 10 s d'écart : la même app vit, sans refus de signature.
