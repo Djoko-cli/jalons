@@ -956,7 +956,7 @@ verdict.
   le relevé montre la case de plus et `publieLe` avancé. Délai mesuré au journal.
 - [x] **Étape 3 (Djoko) : « Ne plus suivre ».** Djoko retire la feuille inventée par le menu. Attendu : l'enregistrement
   disparaît du relevé suivant.
-- [ ] **Étape 4 (Djoko) : une vraie attente.**
+- [x] **Étape 4 (Djoko) : une vraie attente.**
   - Le contrôleur finit un tour sur une question. Attendu : la main violette sur la frise, et un enregistrement
     `Attente` au relevé, avec son heure de création.
   - Djoko répond. Attendu : l'enregistrement disparaît, délai noté.
