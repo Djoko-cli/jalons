@@ -133,7 +133,14 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Le dossier est surveillé comme les plans (`Sources/Jalons/FileWatcher.swift`). Une fiche illisible, ou un format
   inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente ; une fiche rangée un
   dossier plus haut ou plus bas que sa place connue, ou un dossier qui a du contenu sans aucune fiche reconnue, est un
-  format inconnu (plus loin, ou sous un autre préfixe, une fiche n'est pas vue).
+  format inconnu (plus loin, ou sous un autre préfixe, une fiche n'est pas vue). Seul le dossier `waiting-input` d'un
+  espace est connu pour ne pas contenir de fiches, malgré les noms de ses fichiers : l'app Claude y garde, un fichier
+  `local_….json` par session, les messages qui attendent d'être remis à la session (un message tapé pendant qu'elle
+  travaille, une notification), et efface ce fichier dès que ses messages sont remis ; Jalons ignore ces fichiers,
+  même illisibles (effacés entre la liste et la lecture). *(constaté le 04/12/2026, dans le code de l'app et sur le
+  disque : il donnait l'avertissement intermittent « fiche hors de la disposition connue »)* Un fichier qui s'y lirait
+  comme une fiche reste signalé comme hors de sa place, si l'app changeait un jour sa disposition. *(choix de Djoko,
+  04/12/2026)*
 - Jalons n'est pas dans le bac à sable : ses droits n'ont pas la clé `app-sandbox` (constaté le 29/11 sur la 0.4.0
   installée, Notes pour témoin). Le dossier de l'app Claude n'est pas un emplacement protégé par les autorisations
   du système : constaté le 03/12, une Jalons d'essai signée Developer ID avec le runtime renforcé, lancée par `open`,

@@ -36,9 +36,17 @@ private final class ParseCounter: @unchecked Sendable {
         try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
         try SessionFixtures.waiting(in: "/essai/depot")
             .write(to: folder.root.appendingPathComponent("compte-essai/local_haut.json"))
+        // Un dossier plus bas, y compris un voisin de `waiting-input` par le début de son nom ou par sa casse : seul le nom
+        // exact est connu pour ne contenir que des messages en attente, donc dans ces voisins un fichier à leur forme
+        // reste signalé comme une fiche.
         let deeper = folder.leaf.appendingPathComponent("sous-dossier", isDirectory: true)
         try FileManager.default.createDirectory(at: deeper, withIntermediateDirectories: true)
         try SessionFixtures.waiting(in: "/essai/depot").write(to: deeper.appendingPathComponent("local_bas.json"))
+        for (neighbour, name) in [("waiting-input-ancien", "local_ancien.json"), ("Waiting-Input", "local_casse.json")] {
+            let folderNearby = folder.leaf.appendingPathComponent(neighbour, isDirectory: true)
+            try FileManager.default.createDirectory(at: folderNearby, withIntermediateDirectories: true)
+            try SessionFixtures.waitingInputRecord.write(to: folderNearby.appendingPathComponent(name))
+        }
 
         var scanner = SessionsScanner(directory: folder.root)
         let snapshot = scanner.scan()
@@ -47,8 +55,53 @@ private final class ParseCounter: @unchecked Sendable {
             Issue.record("une fiche hors de la disposition connue doit être signalée, pas ignorée")
             return
         }
-        #expect(problems.map(\.file).sorted() == ["local_bas.json", "local_haut.json"])
+        #expect(problems.map(\.file).sorted() == ["local_ancien.json", "local_bas.json", "local_casse.json", "local_haut.json"])
         #expect(problems.allSatisfy { $0.error == .unknownFormat("fiche hors de la disposition connue") })
+    }
+
+    /// `waiting-input` : l'app Claude y garde, un fichier `local_….json` par session, les messages qui attendent d'être
+    /// remis à la session (un message tapé pendant qu'elle travaille, une notification), et efface ce fichier dès que ses
+    /// messages sont remis. Ce ne sont pas des fiches : ni une disposition inconnue, ni des sessions, même sans fiche à
+    /// leur nom (constaté le 04/12/2026 : l'avertissement « fiche hors de la disposition connue » venait et partait avec
+    /// eux). Un fichier qu'on ne lit pas (effacé entre la liste et la lecture, ses messages remis) n'est pas signalé non
+    /// plus : sinon cette course ramènerait l'avertissement.
+    @Test func theMessagesWaitingForASessionAreNotFiches() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        let waitingInput = folder.leaf.appendingPathComponent("waiting-input", isDirectory: true)
+        try FileManager.default.createDirectory(at: waitingInput, withIntermediateDirectories: true)
+        try SessionFixtures.waitingInputRecord.write(to: waitingInput.appendingPathComponent("local_a.json"))
+        try SessionFixtures.waitingInputRecord.write(to: waitingInput.appendingPathComponent("local_sans_fiche.json"))
+        let unreadable = waitingInput.appendingPathComponent("local_illisible.json")
+        try SessionFixtures.waitingInputRecord.write(to: unreadable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: unreadable.path)
+        #expect((try? Data(contentsOf: unreadable)) == nil, "le témoin d'un fichier illisible se lit encore")
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+        #expect(snapshot.problem == nil, "problème : \(String(describing: snapshot.problem))")
+    }
+
+    /// Une vraie fiche rangée dans `waiting-input`, si l'app changeait un jour sa disposition, reste signalée comme hors
+    /// de sa place, et n'est pas une session : seuls les messages en attente, qui n'ont pas la forme d'une fiche, y sont
+    /// ignorés (choix de Djoko, 04/12/2026).
+    @Test func aFicheInTheWaitingInputFolderIsStillReported() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        try folder.write(SessionFixtures.waiting(in: "/essai/depot"), name: "local_a.json")
+        let waitingInput = folder.leaf.appendingPathComponent("waiting-input", isDirectory: true)
+        try FileManager.default.createDirectory(at: waitingInput, withIntermediateDirectories: true)
+        try SessionFixtures.waitingInputRecord.write(to: waitingInput.appendingPathComponent("local_a.json"))
+        try SessionFixtures.waiting(in: "/essai/depot").write(to: waitingInput.appendingPathComponent("local_rangee.json"))
+
+        var scanner = SessionsScanner(directory: folder.root)
+        let snapshot = scanner.scan()
+        #expect(snapshot.records.map(\.id) == ["local_a"])
+        let misplaced = SessionFileProblem(file: "local_rangee.json",
+                                           error: .unknownFormat("fiche hors de la disposition connue"))
+        #expect(snapshot.problem == .files([misplaced]), "problème : \(String(describing: snapshot.problem))")
     }
 
     @Test func aFolderWithEntriesButNoRecognizedFicheIsAProblem() throws {

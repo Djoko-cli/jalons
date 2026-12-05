@@ -211,8 +211,16 @@ extension SessionsSnapshot {
 /// modification ou sa taille a changé : l'app réécrit souvent ses fiches (16 Mo pour 158 fiches, le 02/12/2026). Une
 /// fiche illisible est relue à chaque lecture, garde son dernier contenu lu, et la lecture la signale. Rien n'est écarté
 /// en silence : une fiche `local_*.json` hors de sa place connue, ou un dossier qui a du contenu sans aucune fiche
-/// reconnue, est une disposition inconnue, signalée comme telle.
+/// reconnue, est une disposition inconnue, signalée comme telle. Seul le dossier `waiting-input` d'un espace est connu
+/// pour ne contenir, malgré les noms de ses fichiers, que des messages en attente (`waitingInputFolder`) : une fiche qui
+/// s'y trouverait reste signalée.
 public struct SessionsScanner: Sendable {
+    /// Le dossier où l'app Claude garde, un fichier `local_….json` par session, les messages qui attendent d'être remis à
+    /// une session (un message tapé pendant qu'elle travaille, une notification) ; elle efface ce fichier dès que ses
+    /// messages sont remis. Le dossier voisine les fiches mais n'en contient pas (constaté le 04/12/2026, dans le code de
+    /// l'app et sur le disque) ; un fichier qui s'y lirait comme une fiche reste signalé (choix de Djoko, 04/12/2026).
+    static let waitingInputFolder = "waiting-input"
+
     public let directory: URL
     private let parse: @Sendable (Data, String) -> Result<SessionRecord, SessionReadError>
     private var cache: [String: Entry] = [:]
@@ -266,6 +274,14 @@ public struct SessionsScanner: Sendable {
             misplaced.append(SessionFileProblem(file: url.lastPathComponent,
                                                 error: .unknownFormat("fiche hors de la disposition connue")))
         }
+        // Dans `waiting-input`, seul un fichier qui se lit comme une fiche en est une : les messages en attente n'en ont pas
+        // la forme, et un fichier qu'on ne lit plus vient d'être effacé, ses messages remis.
+        let parse = self.parse
+        func readsAsAFiche(_ url: URL) -> Bool {
+            guard let data = try? Data(contentsOf: url) else { return false }
+            if case .success = parse(data, url.deletingPathExtension().lastPathComponent) { return true }
+            return false
+        }
         let fileKeys: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey]
         let accounts = list(directory, keys: [.isDirectoryKey])
         for account in accounts {
@@ -283,7 +299,10 @@ public struct SessionsScanner: Sendable {
                         let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: Set(fileKeys))
                         files.append((url, values?.contentModificationDate, values?.fileSize))
                     } else if isDirectory(url) {
-                        list(url, keys: []).filter(isFiche).forEach(outOfPlace)
+                        let waitingInput = url.lastPathComponent == Self.waitingInputFolder
+                        list(url, keys: []).filter(isFiche)
+                            .filter { !waitingInput || readsAsAFiche($0) }
+                            .forEach(outOfPlace)
                     }
                 }
             }
