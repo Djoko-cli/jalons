@@ -954,7 +954,7 @@ verdict.
   feuilles réelles aussi.
 - [x] **Étape 2 : tâche cochée.** Le contrôleur coche une case du plan inventé et note l'heure. Attendu : dans W + 10 s,
   le relevé montre la case de plus et `publieLe` avancé. Délai mesuré au journal.
-- [ ] **Étape 3 (Djoko) : « Ne plus suivre ».** Djoko retire la feuille inventée par le menu. Attendu : l'enregistrement
+- [x] **Étape 3 (Djoko) : « Ne plus suivre ».** Djoko retire la feuille inventée par le menu. Attendu : l'enregistrement
   disparaît du relevé suivant.
 - [ ] **Étape 4 (Djoko) : une vraie attente.**
   - Le contrôleur finit un tour sur une question. Attendu : la main violette sur la frise, et un enregistrement
