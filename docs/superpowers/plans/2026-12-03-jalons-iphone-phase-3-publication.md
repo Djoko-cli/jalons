@@ -973,7 +973,7 @@ verdict.
   - Le journal porte une ligne `refus` (raison : app construite sans profil), témoin positif, et aucune ligne `zone`,
     `publication` ni `echec` ; le processus vit toujours 10 s après.
   - On rouvre la candidate.
-- [ ] **Étape 8 : lecture par jeton de changements** (risque de la spec). Des relevés à 0,5, 2 et 5 s après une
+- [x] **Étape 8 : lecture par jeton de changements** (risque de la spec). Des relevés à 0,5, 2 et 5 s après une
   publication disent quand la modification devient visible à `recordZoneChanges`. Trois issues, au registre et dans
   « Risques ».
 - [ ] **Étape 9 (Djoko, facultative) : l'iPhone.** Si l'app témoin de la phase 1 est encore installée, « Lire les
