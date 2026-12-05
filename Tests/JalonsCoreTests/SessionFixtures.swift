@@ -26,11 +26,13 @@ enum SessionFixtures {
 
     /// Un fichier du dossier `waiting-input` de l'app Claude : les messages qui attendent d'être remis à une session
     /// (`<compte>/<espace>/waiting-input/local_….json`). Forme relevée le 04/12/2026 dans le code de l'app (une entrée
-    /// par message : `uuid`, `initiator`, `msg` d'un utilisateur) ; valeurs inventées.
+    /// par message : `uuid`, `initiator`, `msg` d'un utilisateur) et le 05/12/2026 sur le disque (clés du premier
+    /// niveau : `v`, `sessionId`, `savedAt`, `cleanShutdown`, `entries`) ; valeurs inventées.
     static var waitingInputRecord: Data {
         let message: [String: Any] = ["type": "user", "uuid": "message-essai-1", "parent_tool_use_id": NSNull(),
                                       "message": ["role": "user", "content": "Message inventé"]]
-        let record: [String: Any] = ["version": 1, "sessionId": "local_essai",
+        let record: [String: Any] = ["v": 1, "sessionId": "local_essai", "savedAt": 1_764_000_000_000,
+                                     "cleanShutdown": false,
                                      "entries": [["uuid": "message-essai-1", "initiator": "person", "msg": message]]]
         return try! JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
     }
