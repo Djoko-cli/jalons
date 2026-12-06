@@ -712,7 +712,7 @@ Règles :
     publication de la liste : au départ, après chaque lecture (même sans changement), et après un recalcul de
     l'horloge qui change la liste.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.** La source factice joue une suite de pages et d'erreurs, compte ses appels
+- [x] **Étape 1 : écrire les tests, en rouge.** La source factice joue une suite de pages et d'erreurs, compte ses appels
   et ses appels en vol, et peut retenir un appel derrière une porte que le test ouvre.
   - `aFirstReadAppliesEveryPageAndKeepsTheLastToken` : deux pages ; l'état porte les deux, et le cache le jeton de la
     seconde.
@@ -744,10 +744,10 @@ Règles :
     attente à la question « Question inventée ZQX », aucune ligne du journal ne contient « ZQX ». L'assertion ne
     recopie pas la valeur cherchée (tests-djoko, règle 8).
   - `aFailedSubscriptionBlocksNothing`.
-- [ ] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
-- [ ] **Étape 3 : écrire `SourceZone`, `CacheZone` et `ModeleZone`.**
-- [ ] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python.
-- [ ] **Étape 5 : mutations** :
+- [x] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
+- [x] **Étape 3 : écrire `SourceZone`, `CacheZone` et `ModeleZone`.**
+- [x] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python.
+- [x] **Étape 5 : mutations** :
   - M1, le jeton de la première page gardé → `aFirstRead…` ;
   - M2, une liste publiée après le vidage du jeton périmé → `anExpiredToken…` ;
   - M3, `zoneAbsente` traitée en erreur passagère → `aMissingZone…` ;
@@ -764,7 +764,7 @@ Règles :
   - M14, `recalculer` ne fait rien → `theListAges…` ;
   - M15, `rafraichir` rend la main avant la lecture qui le sert → `aWake…` ;
   - M16, aucun `rendu` après une lecture sans changement → `everyPublicationWrites…`.
-- [ ] **Étape 6 : commit** sur `app-ios`, cases cochées.
+- [x] **Étape 6 : commit** sur `app-ios`, cases cochées.
 
 Contrôle du relecteur : lister toutes les sorties de `rafraichir` (chaque cas de `ErreurLecture`, réussite, page
 partielle) et dire, pour chacune, ce que deviennent l'état, le jeton, `lien` et le cache (verification-djoko, règle 3).
