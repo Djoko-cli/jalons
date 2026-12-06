@@ -102,8 +102,9 @@ import Testing
     }
 
     @Test func aPublicationInTheFutureIsFresh() {
-        let widget = resume(unique(Temoin.date(12, 4, 17, 35)))
-        #expect(widget.heure == HeureWidget(texte: "à 17:35", avertit: false))
+        // Plus d'une heure d'avance : la valeur absolue de l'écart la ferait passer pour ancienne.
+        let widget = resume(unique(Temoin.date(12, 4, 18, 35)))
+        #expect(widget.heure == HeureWidget(texte: "à 18:35", avertit: false))
         #expect(!widget.avertit)
     }
 
