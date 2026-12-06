@@ -131,44 +131,45 @@ public enum SnapshotBuilder {
         }
         return PhaseSnapshot(
             number: phase.number, title: phase.title.isEmpty ? "Phase \(phase.number)" : Wording.capitalizedFirst(phase.title),
-            state: state(roadmap.status(of: phase)), progress: phase.progress, subtitle: subtitle.text,
+            state: phaseState(roadmap.status(of: phase)), progress: phase.progress, subtitle: subtitle.text,
             subtitleIsWarning: subtitle.isWarning, plans: plans,
             unreadablePlans: phase.unreadablePlans.map(\.lastPathComponent))
     }
 
     /// Les conversions de l'instantané, publiques : la frise du Mac emploie les mêmes.
-    public static func taskState(total: Int, deferred: Int, status: TaskStatus) -> TaskState { .todo }
-    public static func stepState(isChecked: Bool, isDeferred: Bool, isNext: Bool) -> StepState { .todo }
-    public static func phaseState(_ status: PhaseStatus) -> PhaseState { .upcoming }
-
-    private static func task(of item: PhaseTask, isNext: Bool) -> TaskSnapshot {
-        let parsed = item.task
-        let next = isNext ? parsed.steps.firstIndex { !$0.isChecked && !$0.isDeferred } : nil
-        let state: TaskState
-        if parsed.total == 0, parsed.deferred > 0 {
-            state = .deferred
-        } else {
-            switch parsed.status {
-            case .done: state = .done
-            case .inProgress: state = .inProgress
-            case .todo: state = .todo
-            }
+    /// Une tâche dont toutes les cases sont reportées a le statut `.done` : l'instantané la dit « reportée ».
+    public static func taskState(total: Int, deferred: Int, status: TaskStatus) -> TaskState {
+        if total == 0, deferred > 0 { return .deferred }
+        switch status {
+        case .done: return .done
+        case .inProgress: return .inProgress
+        case .todo: return .todo
         }
-        let steps = parsed.steps.enumerated().map { index, step -> StepSnapshot in
-            let stepState: StepState = step.isChecked ? .done : step.isDeferred ? .deferred : index == next ? .next : .todo
-            return StepSnapshot(label: Wording.stepLabel(step), state: stepState)
-        }
-        return TaskSnapshot(label: Wording.taskLabel(parsed), state: state,
-                            count: parsed.total + parsed.deferred == 0 ? nil : Wording.taskCount(parsed),
-                            isNext: isNext, steps: steps)
     }
 
-    private static func state(_ status: PhaseStatus) -> PhaseState {
+    public static func stepState(isChecked: Bool, isDeferred: Bool, isNext: Bool) -> StepState {
+        isChecked ? .done : isDeferred ? .deferred : isNext ? .next : .todo
+    }
+
+    public static func phaseState(_ status: PhaseStatus) -> PhaseState {
         switch status {
         case .done: .done
         case .current: .current
         case .upcoming: .upcoming
         }
+    }
+
+    private static func task(of item: PhaseTask, isNext: Bool) -> TaskSnapshot {
+        let parsed = item.task
+        let next = isNext ? parsed.steps.firstIndex { !$0.isChecked && !$0.isDeferred } : nil
+        let state = taskState(total: parsed.total, deferred: parsed.deferred, status: parsed.status)
+        let steps = parsed.steps.enumerated().map { index, step -> StepSnapshot in
+            let state = stepState(isChecked: step.isChecked, isDeferred: step.isDeferred, isNext: index == next)
+            return StepSnapshot(label: Wording.stepLabel(step), state: state)
+        }
+        return TaskSnapshot(label: Wording.taskLabel(parsed), state: state,
+                            count: parsed.total + parsed.deferred == 0 ? nil : Wording.taskCount(parsed),
+                            isNext: isNext, steps: steps)
     }
 
     // MARK: - Attentes
@@ -179,7 +180,8 @@ public enum SnapshotBuilder {
                      since: floored(wait.since))
     }
 
-    private static func kind(of wait: Wait) -> WaitKind {
+    /// Le genre d'une attente, tel que l'instantané le porte.
+    public static func kind(of wait: Wait) -> WaitKind {
         switch wait.kind {
         case .question: .question
         case .review: .review

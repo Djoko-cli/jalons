@@ -1,5 +1,6 @@
 import AppKit
 import JalonsCore
+import JalonsSignes
 
 /// L'icône de la barre des menus : un anneau qui se remplit avec l'avancement global, puis la phase en cours et son
 /// avancement, un point violet quand une session attend Djoko, un triangle orange sur une lecture incomplète. Une image
@@ -35,7 +36,7 @@ enum MenuBarIcon {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         let text = text as NSString
         let textWidth = ceil(text.size(withAttributes: [.font: font]).width)
-        let warningGlyph = warning ? symbol("exclamationmark.triangle.fill", color: .systemOrange) : nil
+        let warningGlyph = warning ? symbol(Signes.avertissement.glyphe, color: .systemOrange) : nil
         var width = 1 + ring + 5 + textWidth + 1
         if waiting { width += 4 + dot }
         if let warningGlyph { width += 4 + warningGlyph.size.width }

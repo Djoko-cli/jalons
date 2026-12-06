@@ -1,5 +1,7 @@
 import AppKit
 import JalonsCore
+import JalonsSignes
+import JalonsSnapshot
 import SwiftUI
 
 /// La frise verticale : l'en-tête (titre et avancement global), une ligne par phase reliée aux autres par un rail,
@@ -80,15 +82,16 @@ private struct WaitBlock: View {
     let wait: Wait
     let now: Date
 
+    private var waitSign: Signe { Signes.attente([SnapshotBuilder.kind(of: wait)]) ?? Signes.attente([.question])! }
+
     var body: some View {
         Button {
             ClaudeApp.open()
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Label(Presentation.waitHeadline(wait, now: now),
-                      systemImage: (Presentation.waitGlyph([wait]) ?? .hand).rawValue)
+                Label(Presentation.waitHeadline(wait, now: now), systemImage: waitSign.glyphe)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.purple)
+                    .foregroundStyle(waitSign.teinte.couleur)
                 Text(Presentation.waitDetail(wait))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -121,7 +124,7 @@ private struct Header: View {
                 .font(.headline)
                 .lineLimit(2)
             HStack(spacing: 8) {
-                ProgressBar(value: roadmap.progress, color: roadmap.isFinished ? .green : .accentColor)
+                BarreDAvancement(avancement: roadmap.progress, finie: roadmap.isFinished)
                 Text(Wording.percent(roadmap.progress))
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -166,28 +169,6 @@ private struct WaitPointerRow: View {
     }
 }
 
-/// Une barre de progression dessinée : contrairement à `ProgressView`, elle garde sa couleur quand la fenêtre est
-/// inactive, ce qui est le cas presque tout le temps pour une frise flottante.
-private struct ProgressBar: View {
-    let value: Double
-    let color: Color
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.2))
-                Capsule()
-                    .fill(color)
-                    .frame(width: value > 0 ? max(geometry.size.width * min(value, 1), 6) : 0)
-            }
-        }
-        .frame(height: 6)
-        .accessibilityElement()
-        .accessibilityLabel("Avancement global")
-        .accessibilityValue(Wording.percent(value))
-    }
-}
-
 private struct PhaseRow: View {
     let phase: Phase
     let status: PhaseStatus
@@ -205,7 +186,7 @@ private struct PhaseRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Rail(status: status, progress: phase.progress, isFirst: isFirst, isLast: isLast,
+            PhaseRail(status: status, progress: phase.progress, isFirst: isFirst, isLast: isLast,
                  upperDone: upperDone, lowerDone: phase.isChecked)
             VStack(alignment: .leading, spacing: 6) {
                 Button {
@@ -221,10 +202,10 @@ private struct PhaseRow: View {
                                 .foregroundStyle(status == .upcoming ? .secondary : .primary)
                         }
                         Spacer(minLength: 8)
-                        if let glyph = Presentation.waitGlyph(waits) {
-                            Image(systemName: glyph.rawValue)
+                        if let sign = Signes.attente(waits.map { SnapshotBuilder.kind(of: $0) }) {
+                            Image(systemName: sign.glyphe)
                                 .font(.caption)
-                                .foregroundStyle(Color.purple)
+                                .foregroundStyle(sign.teinte.couleur)
                                 .help(Wording.waitingSessions(waits.count) ?? "")
                                 .accessibilityLabel(Wording.waitingSessions(waits.count) ?? "")
                         }
@@ -257,7 +238,7 @@ private struct PhaseRow: View {
 }
 
 /// Le rail : un segment vers la phase précédente, le nœud, un segment vers la suivante (vert entre phases finies).
-private struct Rail: View {
+private struct PhaseRail: View {
     let status: PhaseStatus
     let progress: Double
     let isFirst: Bool
@@ -270,7 +251,7 @@ private struct Rail: View {
             Rectangle()
                 .fill(isFirst ? Color.clear : lineColor(done: upperDone))
                 .frame(width: 2, height: 12)
-            Node(status: status, progress: progress)
+            NoeudDePhase(SnapshotBuilder.phaseState(status), avancement: progress)
                 .frame(width: 22, height: 22)
                 .accessibilityLabel(status == .done ? "terminée" : status == .current ? "en cours" : "à venir")
             Rectangle()
@@ -281,38 +262,7 @@ private struct Rail: View {
         .frame(width: 22)
     }
 
-    private func lineColor(done: Bool) -> Color {
-        done ? Color.green.opacity(0.7) : Color.secondary.opacity(0.3)
-    }
-}
-
-/// Le nœud d'une phase : coche pleine si finie, anneau de progression si en cours, cercle vide si à venir.
-private struct Node: View {
-    let status: PhaseStatus
-    let progress: Double
-
-    var body: some View {
-        switch status {
-        case .done:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 19))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, .green)
-        case .current:
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.25), lineWidth: 3)
-                Circle()
-                    .trim(from: 0, to: max(progress, 0.001))
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .padding(2)
-        case .upcoming:
-            Circle()
-                .strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1.5)
-                .padding(3)
-        }
-    }
+    private func lineColor(done: Bool) -> Color { Rail.couleur(fait: done) }
 }
 
 /// Les tâches d'une phase dépliée. Les étapes de la prochaine tâche sont dépliées d'office ; les autres se déplient à
@@ -351,7 +301,8 @@ private struct TaskList: View {
                         tracker.open(item.plan)
                     } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            TaskIcon(status: item.task.status, isAllDeferred: item.task.total == 0 && item.task.deferred > 0)
+                            IconeDeTache(SnapshotBuilder.taskState(total: item.task.total, deferred: item.task.deferred,
+                                                                   status: item.task.status))
                             Text(Wording.taskLabel(item.task))
                                 .font(.callout)
                                 .lineLimit(2)
@@ -397,9 +348,9 @@ private struct TaskList: View {
                 }
             }
             ForEach(phase.unreadablePlans, id: \.self) { url in
-                Label("Plan illisible : \(url.lastPathComponent)", systemImage: "exclamationmark.triangle.fill")
+                Label("Plan illisible : \(url.lastPathComponent)", systemImage: Signes.avertissement.glyphe)
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Signes.avertissement.teinte.couleur)
             }
         }
         .padding(.top, 2)
@@ -421,7 +372,7 @@ private struct PlanHeader: View {
     var body: some View {
         HStack(spacing: 4) {
             if copyName != nil {
-                Image(systemName: "arrow.triangle.branch")
+                Image(systemName: Signes.copie.glyphe)
             }
             Text(title)
                 .lineLimit(1)
@@ -455,7 +406,8 @@ private struct StepList: View {
                     tracker.open(item.plan)
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        StepIcon(isChecked: step.isChecked, isDeferred: step.isDeferred, isNext: isNext)
+                        IconeDEtape(SnapshotBuilder.stepState(isChecked: step.isChecked, isDeferred: step.isDeferred,
+                                                              isNext: isNext))
                         Text(Wording.stepLabel(step))
                             .font(isNext ? .caption.weight(.semibold) : .caption)
                             .lineLimit(2)
@@ -467,48 +419,6 @@ private struct StepList: View {
                 .buttonStyle(.plain)
                 .help("Ouvrir le plan")
             }
-        }
-    }
-}
-
-private struct StepIcon: View {
-    let isChecked: Bool
-    let isDeferred: Bool
-    let isNext: Bool
-
-    var body: some View {
-        Group {
-            if isChecked {
-                Image(systemName: "checkmark").foregroundStyle(.green).accessibilityLabel("faite")
-            } else if isDeferred {
-                Image(systemName: "arrow.turn.down.right").foregroundStyle(.secondary).accessibilityLabel("reportée")
-            } else if isNext {
-                Image(systemName: "arrowtriangle.right.fill").foregroundStyle(Color.accentColor)
-                    .accessibilityLabel("étape suivante")
-            } else {
-                Image(systemName: "circle").foregroundStyle(.secondary).accessibilityLabel("à faire")
-            }
-        }
-        .font(.caption2.weight(.semibold))
-        .frame(width: 12)
-    }
-}
-
-private struct TaskIcon: View {
-    let status: TaskStatus
-    /// Toutes ses cases sont reportées : rien n'a été fait, la tâche est seulement sortie du travail.
-    var isAllDeferred = false
-
-    var body: some View {
-        switch status {
-        case .done where isAllDeferred:
-            Image(systemName: "arrow.turn.down.right.circle").foregroundStyle(.secondary).accessibilityLabel("reportée")
-        case .done:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("faite")
-        case .inProgress:
-            Image(systemName: "circle.lefthalf.filled").foregroundStyle(Color.accentColor).accessibilityLabel("en cours")
-        case .todo:
-            Image(systemName: "circle").foregroundStyle(.secondary).accessibilityLabel("à faire")
         }
     }
 }
@@ -526,22 +436,22 @@ private struct Footer: View {
             if !notices.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(notices, id: \.self) { notice in
-                        Label(notice, systemImage: "exclamationmark.triangle.fill")
+                        Label(notice, systemImage: Signes.avertissement.glyphe)
                             .font(.caption2)
                     }
                 }
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(Signes.avertissement.teinte.couleur)
             }
             if !warnings.isEmpty {
                 // L'orange ne vaut que pour les avertissements : `.secondary` se calcule à partir du style hérité.
                 VStack(alignment: .leading, spacing: 2) {
-                    Label("Lecture incomplète : l'avancement peut être faux", systemImage: "exclamationmark.triangle.fill")
+                    Label("Lecture incomplète : l'avancement peut être faux", systemImage: Signes.avertissement.glyphe)
                         .font(.caption.weight(.semibold))
                     ForEach(warnings, id: \.self) { warning in
                         Text(warning).font(.caption2)
                     }
                 }
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(Signes.avertissement.teinte.couleur)
             }
             HStack(spacing: 6) {
                 Text(Wording.updated(roadmap.readAt))
@@ -562,9 +472,9 @@ private struct FailureView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: failure == .noSpecChosen ? "map" : "exclamationmark.triangle.fill")
+            Image(systemName: failure == .noSpecChosen ? "map" : Signes.avertissement.glyphe)
                 .font(.largeTitle)
-                .foregroundStyle(failure == .noSpecChosen ? Color.secondary : Color.orange)
+                .foregroundStyle(failure == .noSpecChosen ? Teinte.discret.couleur : Signes.avertissement.teinte.couleur)
             Text(Wording.failure(failure))
                 .multilineTextAlignment(.center)
             HStack {
@@ -582,9 +492,9 @@ private struct FailureView: View {
             }
             // Une lecture incomplète des fiches de session se dit aussi sur une frise en échec.
             ForEach(tracker.model?.sessionsNotices ?? [], id: \.self) { notice in
-                Label(notice, systemImage: "exclamationmark.triangle.fill")
+                Label(notice, systemImage: Signes.avertissement.glyphe)
                     .font(.caption2)
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Signes.avertissement.teinte.couleur)
             }
         }
         .padding(24)

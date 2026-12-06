@@ -38,12 +38,14 @@ extension Roadmap {
 extension Presentation {
     /// La main dès qu'une des attentes est une question ; les lunettes s'il n'y a que des relectures ; rien sans attente.
     public static func waitGlyph(_ waits: [Wait]) -> WaitGlyph? {
-        guard !waits.isEmpty else { return nil }
-        return waits.contains { if case .question = $0.kind { return true } else { return false } } ? .hand : .glasses
+        waitGlyph(kinds: waits.map { SnapshotBuilder.kind(of: $0) })
     }
 
     /// Le même choix sur des valeurs simples, pour l'iPhone qui n'a pas de `Wait`.
-    public static func waitGlyph(kinds: [WaitKind]) -> WaitGlyph? { nil }
+    public static func waitGlyph(kinds: [WaitKind]) -> WaitGlyph? {
+        guard !kinds.isEmpty else { return nil }
+        return kinds.contains(.question) ? .hand : .glasses
+    }
 
     /// Les attentes rattachées aux plans de cette phase.
     public static func waits(_ waits: [Wait], in phase: Phase) -> [Wait] {
@@ -78,7 +80,13 @@ extension Presentation {
     }
 
     /// Le même texte sur des valeurs simples, pour l'iPhone qui n'a pas de `Wait`.
-    public static func waitHeadline(kind: WaitKind, since: Date, now: Date) -> String { "" }
+    public static func waitHeadline(kind: WaitKind, since: Date, now: Date) -> String {
+        let age = Wording.waitAge(since: since, now: now)
+        switch kind {
+        case .question: return "T'attend \(age)"
+        case .review: return "À relire \(age)"
+        }
+    }
 
     /// La question, ou pour une relecture le titre de la session.
     public static func waitDetail(_ wait: Wait) -> String {
