@@ -53,7 +53,7 @@ Jalons also reads, without writing anything, the session files of the Claude des
 Jalons publishes the state it computes into a private iCloud database (CloudKit, a zone of its own) so that a future iPhone app can read it: for each followed roadmap, a snapshot (phases, plans, tasks and their steps, warnings), and one record per wait, with the question. Nothing leaves your iCloud account. Jalons still never writes in your repositories or in the Claude app's folder: it writes only in that iCloud zone, its journal and its lock file.
 
 - It publishes only when the app is signed with its iCloud entitlements (the published, notarized build). An app built with `scripts/build-app.sh` has none: it says « iCloud indisponible, rien n'est publié » in the menu and never touches CloudKit.
-- A change is published a few seconds later, in one batch. Without any change, each roadmap is rewritten every 20 minutes, so the publication time the iPhone shows says the state is still right.
+- A change is published about ten seconds later, in one batch. Without any change, each roadmap is rewritten every 20 minutes, so the publication time the iPhone shows says the state is still right.
 - A roadmap reading that is incomplete (session files unreadable) never removes a published wait.
 - A snapshot over 800 000 bytes is not written: the menu says which roadmap and how big, never a silent cut.
 - One Jalons publishes per macOS account: a lock file (`~/Library/Application Support/Jalons/publication.verrou`) keeps a second process from publishing, and the menu says so.
@@ -203,7 +203,7 @@ Jalons lit aussi, sans rien y écrire, les fiches de session de l'app Claude pou
 Jalons publie l'état qu'elle calcule dans une base iCloud privée (CloudKit, une zone à elle) pour qu'une future app iPhone puisse le lire : pour chaque feuille de route suivie, un instantané (phases, plans, tâches et leurs étapes, avertissements), et un enregistrement par attente, avec la question. Rien ne sort de ton compte iCloud. Jalons n'écrit toujours rien dans tes dépôts ni dans le dossier de l'app Claude : elle n'écrit que dans cette zone iCloud, son journal et son fichier de verrou.
 
 - Elle ne publie que si l'app est signée avec ses droits iCloud (la version publiée et notarisée). Une app construite par `scripts/build-app.sh` n'en a aucun : le menu dit « iCloud indisponible, rien n'est publié » et elle ne touche jamais à CloudKit.
-- Un changement est publié quelques secondes plus tard, en un seul lot. Sans changement, chaque feuille est réécrite toutes les 20 minutes : l'heure de publication que l'iPhone affiche dit ainsi que l'état est encore juste.
+- Un changement est publié une dizaine de secondes plus tard, en un seul lot. Sans changement, chaque feuille est réécrite toutes les 20 minutes : l'heure de publication que l'iPhone affiche dit ainsi que l'état est encore juste.
 - Une lecture incomplète d'une feuille (fiches de session illisibles) ne retire jamais une attente déjà publiée.
 - Un instantané de plus de 800 000 octets n'est pas écrit : le menu dit quelle feuille et quelle taille, jamais une coupe en silence.
 - Une seule Jalons publie par compte macOS : un fichier de verrou (`~/Library/Application Support/Jalons/publication.verrou`) empêche un second processus de publier, et le menu le dit.
