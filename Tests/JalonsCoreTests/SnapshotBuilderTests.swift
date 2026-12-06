@@ -336,4 +336,22 @@ import Testing
         #expect(!broken.sessionsComplete)
         #expect(broken.sessionsNotices == [Presentation.sessionsWarning(.directoryMissing)])
     }
+
+    @Test func theSnapshotStatesArePublicAndUnchanged() {
+        // Une tâche dont toutes les cases sont reportées a le statut `.done` : l'instantané la dit « reportée ».
+        #expect(SnapshotBuilder.taskState(total: 0, deferred: 2, status: .done) == .deferred)
+        #expect(SnapshotBuilder.taskState(total: 3, deferred: 1, status: .done) == .done)
+        #expect(SnapshotBuilder.taskState(total: 0, deferred: 0, status: .done) == .done)
+        #expect(SnapshotBuilder.taskState(total: 3, deferred: 0, status: .inProgress) == .inProgress)
+        #expect(SnapshotBuilder.taskState(total: 3, deferred: 0, status: .todo) == .todo)
+
+        #expect(SnapshotBuilder.stepState(isChecked: true, isDeferred: false, isNext: false) == .done)
+        #expect(SnapshotBuilder.stepState(isChecked: false, isDeferred: true, isNext: false) == .deferred)
+        #expect(SnapshotBuilder.stepState(isChecked: false, isDeferred: false, isNext: true) == .next)
+        #expect(SnapshotBuilder.stepState(isChecked: false, isDeferred: false, isNext: false) == .todo)
+
+        #expect(SnapshotBuilder.phaseState(.done) == .done)
+        #expect(SnapshotBuilder.phaseState(.current) == .current)
+        #expect(SnapshotBuilder.phaseState(.upcoming) == .upcoming)
+    }
 }

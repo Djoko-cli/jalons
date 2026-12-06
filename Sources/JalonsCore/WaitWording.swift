@@ -1,4 +1,5 @@
 import Foundation
+import JalonsSnapshot
 
 extension Wording {
     /// « depuis 3 j », « depuis 5 h », « depuis 12 min », « depuis moins d'une minute » : arrondi par défaut, pour ne
@@ -41,6 +42,9 @@ extension Presentation {
         return waits.contains { if case .question = $0.kind { return true } else { return false } } ? .hand : .glasses
     }
 
+    /// Le même choix sur des valeurs simples, pour l'iPhone qui n'a pas de `Wait`.
+    public static func waitGlyph(kinds: [WaitKind]) -> WaitGlyph? { nil }
+
     /// Les attentes rattachées aux plans de cette phase.
     public static func waits(_ waits: [Wait], in phase: Phase) -> [Wait] {
         let plans = Set(phase.plans.map(\.url))
@@ -72,6 +76,9 @@ extension Presentation {
         case .review: return "À relire \(age)"
         }
     }
+
+    /// Le même texte sur des valeurs simples, pour l'iPhone qui n'a pas de `Wait`.
+    public static func waitHeadline(kind: WaitKind, since: Date, now: Date) -> String { "" }
 
     /// La question, ou pour une relecture le titre de la session.
     public static func waitDetail(_ wait: Wait) -> String {

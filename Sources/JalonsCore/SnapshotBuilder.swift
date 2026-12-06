@@ -136,6 +136,11 @@ public enum SnapshotBuilder {
             unreadablePlans: phase.unreadablePlans.map(\.lastPathComponent))
     }
 
+    /// Les conversions de l'instantané, publiques : la frise du Mac emploie les mêmes.
+    public static func taskState(total: Int, deferred: Int, status: TaskStatus) -> TaskState { .todo }
+    public static func stepState(isChecked: Bool, isDeferred: Bool, isNext: Bool) -> StepState { .todo }
+    public static func phaseState(_ status: PhaseStatus) -> PhaseState { .upcoming }
+
     private static func task(of item: PhaseTask, isNext: Bool) -> TaskSnapshot {
         let parsed = item.task
         let next = isNext ? parsed.steps.firstIndex { !$0.isChecked && !$0.isDeferred } : nil

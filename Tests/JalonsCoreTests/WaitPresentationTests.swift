@@ -1,4 +1,5 @@
 import Foundation
+import JalonsSnapshot
 import PlanParsing
 import Testing
 @testable import JalonsCore
@@ -63,5 +64,21 @@ import Testing
                 == Presentation.accessibilityLabel(state) + " ; 2 sessions t'attendent")
         #expect(Presentation.accessibilityLabel(state, waitingSessions: 0, sessionsWarning: "État des sessions illisible : x")
                 == Presentation.accessibilityLabel(state) + " ; état des sessions illisible")
+    }
+
+    @Test func theSimpleWaitTextsMatchTheWaitOnes() {
+        let since = Date(timeIntervalSince1970: 5_000_000)
+        let question = Wait(sessionID: "q", sessionTitle: "Session Q", kind: .question("Valider ?"), since: since, plan: nil)
+        let review = Wait(sessionID: "r", sessionTitle: "Session R", kind: .review, since: since, plan: nil)
+        for later in [since.addingTimeInterval(3 * 86_400), since.addingTimeInterval(20 * 60)] {
+            #expect(Presentation.waitHeadline(question, now: later) == Presentation.waitHeadline(kind: .question, since: since, now: later))
+            #expect(Presentation.waitHeadline(review, now: later) == Presentation.waitHeadline(kind: .review, since: since, now: later))
+        }
+        #expect(Presentation.waitHeadline(kind: .question, since: since, now: since.addingTimeInterval(3 * 86_400)) == "T'attend depuis 3 j")
+        #expect(Presentation.waitHeadline(kind: .review, since: since, now: since.addingTimeInterval(20 * 60)) == "À relire depuis 20 min")
+        #expect(Presentation.waitGlyph([question]) == Presentation.waitGlyph(kinds: [.question]))
+        #expect(Presentation.waitGlyph([review]) == Presentation.waitGlyph(kinds: [.review]))
+        #expect(Presentation.waitGlyph([review, question]) == Presentation.waitGlyph(kinds: [.review, .question]))
+        #expect(Presentation.waitGlyph(kinds: []) == nil)
     }
 }
