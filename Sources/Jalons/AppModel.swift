@@ -13,6 +13,8 @@ final class AppModel {
     private(set) var launchAtLoginNote: String?
 
     let options: LaunchOptions
+    /// La position du pointeur, lue au placement d'une frise neuve : une seule source, remplacée dans les tests.
+    @ObservationIgnored var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     /// Les fiches de session de l'app Claude : les attentes de Djoko.
     let sessions: SessionsMonitor
     @ObservationIgnored private let defaults: UserDefaults

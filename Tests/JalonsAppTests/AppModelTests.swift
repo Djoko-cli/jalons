@@ -4,12 +4,30 @@ import JalonsCore
 import Testing
 @testable import Jalons
 
+/// Un pointeur inventé : un point entier du premier écran, et le compte de ses lectures.
+@MainActor
+private final class FakePointer {
+    private(set) var reads = 0
+    let point: CGPoint
+
+    init() {
+        let frame = NSScreen.screens.first?.frame ?? .zero
+        point = CGPoint(x: (frame.midX).rounded(.down), y: (frame.midY).rounded(.down))
+    }
+
+    func read() -> CGPoint {
+        reads += 1
+        return point
+    }
+}
+
 /// Le modèle sur une suite de réglages jetable, sans surveillance du disque, avec des specs inventées.
 @MainActor
 private final class Bench {
     let suite = "jalons-tests-\(UUID().uuidString)"
     let folder: URL
     let model: AppModel
+    let pointer = FakePointer()
 
     /// `debugSpec` : le nom d'une spec à suivre seule, comme une mise au point (`-specPath`).
     init(debugSpec: String? = nil) throws {
@@ -27,6 +45,8 @@ private final class Bench {
             arguments += ["-specPath", url.path]
         }
         model = AppModel(options: LaunchOptions(arguments: arguments))
+        let pointer = pointer
+        model.mouseLocation = { pointer.read() }
     }
 
     func spec(_ name: String) throws -> URL {
@@ -172,6 +192,21 @@ private final class Bench {
         #expect(!opened.intersects(hidden.frame), "la frise nouvelle recouvre la masquée : \(opened) et \(hidden.frame)")
     }
 
+    /// Le placement d'une frise neuve lit le pointeur par la source du modèle, jamais par le système : les écrans et le
+    /// pointeur sont des entrées du test.
+    @Test func aNewTimelinePlacementReadsTheInjectedPointer() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        bench.model.start()
+        bench.model.receive([try bench.spec("a.md")])
+        #expect(bench.pointer.reads > 0, "le placement n'a pas lu la source du pointeur")
+        let opened = try #require(bench.model.trackers.first?.panelWindow?.frame)
+        let screens = NSScreen.screens.map { PanelPlacement.Screen(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        let origin = try #require(PanelPlacement.topRight(size: opened.size, mouse: bench.pointer.point, screens: screens,
+                                                          fallback: NSScreen.screens.first?.visibleFrame, occupied: []))
+        #expect(opened == NSRect(origin: origin, size: opened.size), "cadre ouvert \(opened), attendu à \(origin)")
+    }
+
     /// Une frise masquée lors d'un lancement précédent n'a pas encore de fenêtre, mais sa place est retenue.
     @Test func aTimelineHiddenAtTheLastLaunchKeepsItsPlace() throws {
         let bench = try Bench()
@@ -185,7 +220,7 @@ private final class Bench {
         // La place retenue de A : là où une frise nouvelle s'ouvrirait, sur l'écran du pointeur.
         let screens = NSScreen.screens.map { PanelPlacement.Screen(frame: $0.frame, visibleFrame: $0.visibleFrame) }
         let size = CGSize(width: 360, height: 660)
-        let origin = try #require(PanelPlacement.topRight(size: size, mouse: NSEvent.mouseLocation, screens: screens,
+        let origin = try #require(PanelPlacement.topRight(size: size, mouse: bench.pointer.point, screens: screens,
                                                           fallback: NSScreen.screens.first?.visibleFrame, occupied: []))
         let place = NSRect(origin: origin, size: size)
         let name = RoadmapTracker.frameName(for: a.path)
