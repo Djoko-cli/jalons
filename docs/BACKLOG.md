@@ -24,7 +24,10 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 
 ## Phase 3 de l'iPhone : dette reportée au-delà de la 0.6.0 (relectures et banc, 06/12/2026)
 
-**Statut :** à reprendre, au plus tard avant la phase 4.
+**Statut :** les deux tests instables (le test d'écran qui lit le vrai pointeur, et les bornes hautes en temps réel des
+tests de reprise de l'éditeur) entrent dans la Tâche 1 du plan de la phase 4. Le reste est reporté à la prochaine
+version du Mac : relu dans le code, aucun de ces mineurs ne change ce que l'iPhone lit. *(décision de Djoko,
+06/12/2026)*
 
 - **Libellé du journal de publication.** Une publication portée par un changement peut sortir avec `raison=battement`.
   Le battement ouvre toutes les 60 s une fenêtre de regroupement, même sans feuille due, et un changement qui la

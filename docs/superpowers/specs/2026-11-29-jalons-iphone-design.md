@@ -165,13 +165,29 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 ### 3. L'app iOS
 
 - SwiftUI, iOS 27, en lecture seule.
-- **Liste** : les feuilles de route, la principale en tête, chacune avec son anneau et « Phase N · x % », et une
-  pastille violette quand un plan attend.
-- **Frise** : les mêmes sections que sur le Mac, avec les mêmes glyphes et les mêmes couleurs.
-- En pied de chaque écran : « Mis à jour par le Mac à 16 h 05 ».
-- Mise à jour au lancement, au retour au premier plan, et à chaque notification silencieuse de CloudKit.
-- Hors ligne, ou iCloud déconnecté : l'app montre le dernier instantané gardé dans le groupe d'apps, avec sa date et
-  « iCloud injoignable » ; jamais un écran vide.
+- **Liste** : les feuilles de route, la principale en tête puis l'ordre du menu du Mac. Chacune porte son anneau (vert
+  quand elle est finie, accent sinon), « Phase N · x % », et une pastille violette quand elle ou un de ses plans attend.
+  - Une feuille en échec montre le triangle orange et le texte d'échec du Mac, jamais un anneau à 0 %. Elle s'ouvre sur
+    sa frise d'échec : le texte, les attentes, le renvoi et les avis.
+  - Une feuille au format plus récent dit « Format plus récent : mets à jour l'app depuis Xcode », un instantané
+    illisible « Instantané illisible ». Leurs attentes vont dans « Attentes sans frise », avec celles dont la feuille
+    manque. *(choix de Djoko, 06/12/2026, plan de la phase 4)*
+- **Frise** : les mêmes sections que sur le Mac, avec les mêmes glyphes et les mêmes couleurs, tirés d'un module que la
+  frise du Mac emploie aussi. La phase en cours et celles qui portent une attente se déplient d'office ; le renvoi
+  violet ouvre la frise visée ; une attente se lit, elle ne s'ouvre pas.
+- En pied de chaque écran : « Mis à jour par le Mac à 16:05 », la forme de `Wording.updated`, ou « … le 4 déc. à 16:05 »
+  un autre jour. Après plus de 1 h sans publication : « Le Mac n'a rien publié depuis 2 h, dernière publication à
+  14:05 », en orange. Au premier plan, l'écran se recalcule chaque minute, sans lire iCloud. *(choix de Djoko,
+  06/12/2026)*
+- Mise à jour au lancement (le cache d'abord), à chaque retour au premier plan, et à chaque notification silencieuse de
+  CloudKit ; pas de relecture périodique d'iCloud.
+- Hors ligne : l'app montre le dernier instantané gardé dans le groupe d'apps, avec sa date et « iCloud injoignable »,
+  en orange. iCloud déconnecté, sans compte : « compte iCloud absent ». Jamais un écran vide : sans rien en mémoire,
+  quatre états disent chacun leur raison (première lecture, compte absent, iCloud injoignable, rien de publié).
+- Deux Mac : la liste se range par Mac, sous l'avertissement « Deux Mac publient ». *(écarts acceptés par Djoko le
+  06/12/2026)* Un ancien Mac qui ne publie plus garde ce bandeau tant que ses enregistrements restent dans la zone ;
+  leur nettoyage viendra si le cas se présente. Après un changement de compte iCloud sur l'iPhone, le cache de l'ancien
+  compte se montre jusqu'à la première lecture.
 
 ### 4. Les notifications
 
@@ -282,6 +298,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   à CloudKit.
 - **Supposé** : un lien profond ouvrirait une session de l'app Claude ; le schéma `claude://` existe, le chemin d'une
   session est inconnu. Hors du cœur : à explorer après la phase 5.
+- **Supposé** : un abonnement de zone silencieux se crée directement en Production. La phase 1 a vu CloudKit refuser un
+  abonnement de requête créé directement en Production. Mesure : banc de la phase 4, recette prête (créer d'abord en
+  Development).
+- **Constaté** (06/12/2026, témoins du plan de la phase 4) : `JalonsCore` et `JalonsSnapshot` compilent pour iOS,
+  dans un projet XcodeGen qui référence le paquet par chemin local ; une app iOS non signée s'installe, se lance et se
+  capture dans le simulateur iOS 27.0.
 
 ## Laissé au constructeur
 
