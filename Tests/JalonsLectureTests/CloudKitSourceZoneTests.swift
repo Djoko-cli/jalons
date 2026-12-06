@@ -223,4 +223,25 @@ private struct Boite<T>: Error { let valeur: T }
         #expect(textes.count == 9)
         for texte in textes { #expect(TexteSource.filtrer(texte) == texte, "« \(texte) »") }
     }
+
+    /// Le refus de Production est dit même quand la liste des abonnements échouerait : on juge l'enregistrement d'abord.
+    @Test func aRefusalIsSaidEvenIfTheListFails() async {
+        let refus = CKError(.invalidArguments, userInfo: [
+            "ServerErrorDescription": "attempting to create a subscription in a production container"])
+        let appels = Compteur()
+        do {
+            _ = try await CloudKitSourceZone.abonner(
+                sauver: { [CloudKitSourceZone.abonnementID: .failure(refus)] },
+                lister: { await appels.ajouter(); throw CKError(.networkFailure) })
+            Issue.record("le refus aurait dû être levé")
+        } catch {
+            #expect(error as? ErreurLecture == .definitive("ck=12 refus=production"))
+        }
+        #expect(await appels.valeur == 0)
+    }
+}
+
+private actor Compteur {
+    private(set) var valeur = 0
+    func ajouter() { valeur += 1 }
 }

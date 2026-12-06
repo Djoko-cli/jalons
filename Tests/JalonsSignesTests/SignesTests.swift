@@ -1,5 +1,8 @@
 import JalonsSnapshot
 import SwiftUI
+#if canImport(AppKit)
+import AppKit
+#endif
 import Testing
 @testable import JalonsSignes
 
@@ -10,7 +13,7 @@ import Testing
             (.done, "checkmark.circle.fill", .fait, "faite"),
             (.inProgress, "circle.lefthalf.filled", .enCours, "en cours"),
             (.todo, "circle", .discret, "à faire"),
-            (.deferred, "arrow.turn.down.right.circle", .discret, "reportée"),
+            (.deferred, "arrow.down.right.circle", .discret, "reportée"),
         ]
         for (state, glyph, tint, label) in table {
             #expect(Signes.tache(state) == Signe(glyphe: glyph, teinte: tint, libelle: label), "tâche \(state)")
@@ -65,4 +68,22 @@ import Testing
         let used = Set(signs.map(\.teinte))
         for tint in Teinte.allCases { #expect(used.contains(tint), "teinte \(tint) jamais employée") }
     }
+
+    #if canImport(AppKit)
+    /// Aucun glyphe de la table n'est un symbole inventé : chacun existe dans les symboles du système.
+    @Test func everyGlyphOfTheTableExists() {
+        var signes: [(String, Signe)] = []
+        for etat in [TaskState.done, .inProgress, .todo, .deferred] { signes.append(("tâche \(etat)", Signes.tache(etat))) }
+        for etat in [StepState.done, .deferred, .next, .todo] { signes.append(("étape \(etat)", Signes.etape(etat))) }
+        if let s = Signes.attente([.question]) { signes.append(("attente question", s)) }
+        if let s = Signes.attente([.review]) { signes.append(("attente relecture", s)) }
+        signes.append(("avertissement", Signes.avertissement))
+        signes.append(("copie", Signes.copie))
+        #expect(signes.count == 12)
+        for (nom, signe) in signes {
+            #expect(NSImage(systemSymbolName: signe.glyphe, accessibilityDescription: nil) != nil,
+                    "\(nom) : « \(signe.glyphe) » n'existe pas")
+        }
+    }
+    #endif
 }
