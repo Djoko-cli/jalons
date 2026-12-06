@@ -734,7 +734,7 @@ Règles :
   - `apresLecture` s'appelle après chaque lecture, réussie ou non, avec l'état, le lien et le résultat ;
   - `abonnementAttentesEnAttente` est vrai tant que le voulu « actif » n'est pas enregistré.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - `theWaitSubscriptionFiresOnCreationOnly` : type `Attente`, identifiant, zone `Jalons`,
     `querySubscriptionOptions == [.firesOnRecordCreation]`, prédicat vrai.
   - `theWaitNotificationCarriesItsTextSoundAndFields` : clé, arguments, son, `desiredKeys` (trois, dans l'ordre de I1),
@@ -762,10 +762,10 @@ Règles :
     - `turningOffBeforeTheRetryUnsubscribesInstead` ;
     - `theHookRunsAfterEachReadWithItsResult` ;
     - `thePendingFlagFollowsTheWaitSubscription`.
-- [ ] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
-- [ ] **Étape 3 : écrire `NotificationsAttente.swift`**, l'abonnement aux attentes et les changements du modèle.
-- [ ] **Étape 4 : lancer et voir vert** : six bilans, Python, `verifier.sh`.
-- [ ] **Étape 5 : mutations** :
+- [x] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
+- [x] **Étape 3 : écrire `NotificationsAttente.swift`**, l'abonnement aux attentes et les changements du modèle.
+- [x] **Étape 4 : lancer et voir vert** : six bilans, Python, `verifier.sh`.
+- [x] **Étape 5 : mutations** :
   - M1, `firesOnRecordUpdate` ajouté → `theWaitSubscriptionFiresOnCreationOnly` ;
   - M2, `shouldSendMutableContent` faux → `…CarriesItsTextSoundAndFields` ;
   - M3, `feuille` retiré de `desiredKeys` → même test ;
@@ -786,7 +786,7 @@ Règles :
   - M18, `demarrer(notifications: true)` sans abonnement aux attentes → `startingWithNotificationsSubscribesToWaits` ;
   - M19, le drapeau de l'abonnement de zone ignoré au rattrapage → `aZoneSubscriptionThatFailedIsRetried…` ;
   - M20, `soundName` retiré → `theWaitNotificationCarriesItsTextSoundAndFields`.
-- [ ] **Étape 6 : commit**, cases cochées.
+- [x] **Étape 6 : commit**, cases cochées.
 
 Contrôle du relecteur : la charge `charge-attente.json` contre `verifications/charge-notification.txt` (mêmes clés), et
 les noms de champs contre `CloudSchema` et `CloudKitStore.record(for:)` du Mac.
