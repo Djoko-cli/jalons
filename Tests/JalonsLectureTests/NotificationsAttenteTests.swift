@@ -72,7 +72,7 @@ import Testing
 
     @Test func unsubscribingAnAbsentWaitIsASuccess() async throws {
         let id = "jalons-attentes"
-        #expect(try await CloudKitSourceZone.desabonner(retirer: { [id: .success(id)] }) == "abonnement=jalons-attentes etat=retire")
+        #expect(try await CloudKitSourceZone.desabonner(retirer: { [id: .success(())] }) == "abonnement=jalons-attentes etat=retire")
         #expect(try await CloudKitSourceZone.desabonner(retirer: { [id: .failure(CKError(.unknownItem))] })
                 == "abonnement=jalons-attentes etat=absent")
         let partiel = CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: [id: CKError(.unknownItem)]])

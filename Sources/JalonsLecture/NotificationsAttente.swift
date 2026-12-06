@@ -32,20 +32,37 @@ public struct NotificationLivree: Sendable, Equatable {
 public enum NotificationsAttente {
     public static let ageMinimal: TimeInterval = 60
 
+    /// Une notification de requête de l'abonnement aux attentes, avec son enregistrement ; toute autre charge rend nil.
+    /// Les champs viennent de `recordFields` (les `desiredKeys` de l'abonnement) : un champ absent ou d'un autre type est nil.
     public static func lire(_ userInfo: [AnyHashable: Any]) -> NotificationAttente? {
-        nil
+        guard let requete = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification,
+              requete.subscriptionID == CloudKitSourceZone.abonnementAttentesID,
+              let enregistrement = requete.recordID else { return nil }
+        let champs = requete.recordFields ?? [:]
+        return NotificationAttente(nomAttente: enregistrement.recordName,
+                                   feuille: champs[CloudSchema.Attente.feuille] as? String,
+                                   titreFeuille: champs[CloudSchema.Attente.titreFeuille] as? String,
+                                   question: champs[CloudSchema.Attente.question] as? String)
     }
 
+    /// Les identifiants des notifications livrées dont l'attente est résolue. Seulement après une lecture réussie : une
+    /// lecture en échec ne retire rien. Une notification de moins d'`ageMinimal` secondes reste, car l'attente qu'elle
+    /// annonce peut ne pas être encore dans la lecture qui précède.
     public static func aRetirer(_ livrees: [NotificationLivree], etat: EtatZone, lien: Lien, maintenant: Date) -> [String] {
-        []
+        guard case .lu = lien else { return [] }
+        return livrees.filter { livree in
+            guard let nom = livree.nomAttente else { return false }
+            return etat.attentes[nom] == nil && maintenant.timeIntervalSince(livree.date) > ageMinimal
+        }.map(\.identifiant)
     }
 }
 
 public enum TexteNotification {
     public static let cle = "ATTENTE_ALERTE"
 
+    /// La forme de `ATTENTE_ALERTE` dans `Localizable.strings` de l'app : le texte que montre l'extension.
     public static func attente(titreFeuille: String, question: String) -> String {
-        ""
+        "Un plan t'attend — \(titreFeuille) : \(question)"
     }
 }
 
@@ -58,6 +75,24 @@ public enum TraitementNotification {
                                rechargerWidgets: @escaping @Sendable () -> Void,
                                horloge: @escaping @Sendable () -> Date,
                                journal: @escaping @Sendable (String, String) -> Void) async -> String? {
-        nil
+        // Sans notification d'attente, seuls les widgets se rechargent.
+        guard let notification else {
+            rechargerWidgets()
+            journal("notification", "widgets=recharges")
+            return nil
+        }
+        var texte: String?
+        if let titre = notification.titreFeuille, let question = notification.question {
+            texte = TexteNotification.attente(titreFeuille: titre, question: question)
+        }
+        journal("notification", "attente=\(notification.nomAttente) champs=\(texte == nil ? "non" : "oui")")
+        let lu = await rafraichir()
+        let presentes = await livrees()
+        let retraits = NotificationsAttente.aRetirer(presentes, etat: lu.etat, lien: lu.lien, maintenant: horloge())
+        await retirer(retraits)
+        journal("retrait", "nombre=\(retraits.count)")
+        rechargerWidgets()
+        journal("notification", "widgets=recharges")
+        return texte
     }
 }

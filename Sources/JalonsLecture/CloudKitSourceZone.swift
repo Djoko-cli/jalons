@@ -6,6 +6,7 @@ import JalonsSnapshot
 /// Tout texte d'erreur a la forme `clé=valeur` du filtre du journal (`TexteSource`) : un code, jamais un message.
 public final class CloudKitSourceZone: SourceZone, Sendable {
     public static let abonnementID = "jalons-zone"
+    public static let abonnementAttentesID = "jalons-attentes"
     private static let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zone, ownerName: CKCurrentUserDefaultName)
 
     private let base: CKDatabase
@@ -55,16 +56,31 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
             lister: { try await base.allSubscriptions() })
     }
 
+    /// L'abonnement aux attentes : enregistré puis relu, comme celui de la zone.
+    public func abonnerAttentes() async throws -> String {
+        let base = self.base
+        return try await Self.abonner(
+            sauver: { try await base.modifySubscriptions(saving: [Self.abonnementAttentes()], deleting: []).saveResults },
+            lister: { try await base.allSubscriptions() }, pour: Self.abonnementAttentesID)
+    }
+
+    /// Le retrait de l'abonnement aux attentes ; un abonnement déjà absent est un retrait réussi.
+    public func desabonnerAttentes() async throws -> String {
+        let base = self.base
+        return try await Self.desabonner(
+            retirer: { try await base.modifySubscriptions(saving: [], deleting: [Self.abonnementAttentesID]).deleteResults })
+    }
+
     /// L'enregistrement est jugé avant la liste : un refus (conteneur de Production) est dit tel quel, jamais masqué par
     /// l'échec d'une liste qu'on n'appelle pas.
     static func abonner(sauver: () async throws -> [CKSubscription.ID: Result<CKSubscription, any Error>],
-                        lister: () async throws -> [CKSubscription]) async throws -> String {
+                        lister: () async throws -> [CKSubscription], pour id: CKSubscription.ID = abonnementID) async throws -> String {
         do {
             let resultats = try await sauver()
-            guard let resultat = resultats[abonnementID] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
+            guard let resultat = resultats[id] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
             if case .failure(let error) = resultat { throw erreur(error) }
             let abonnements = try await lister()
-            return try compteRendu(saveResults: resultats, abonnements: abonnements)
+            return try compteRendu(pour: id, saveResults: resultats, abonnements: abonnements)
         } catch let erreur as ErreurLecture {
             throw erreur
         } catch {
@@ -72,27 +88,28 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
         }
     }
 
-    public func abonnerAttentes() async throws -> String { throw ErreurLecture.definitive("non-implemente") }
-    public func desabonnerAttentes() async throws -> String { throw ErreurLecture.definitive("non-implemente") }
-
-    static func abonner(sauver: () async throws -> [CKSubscription.ID: Result<CKSubscription, any Error>],
-                        lister: () async throws -> [CKSubscription], pour id: CKSubscription.ID) async throws -> String {
-        throw ErreurLecture.definitive("non-implemente")
-    }
-
-    static func desabonner(retirer: () async throws -> [CKSubscription.ID: Result<CKSubscription.ID, any Error>]) async throws -> String {
-        throw ErreurLecture.definitive("non-implemente")
-    }
-
-    public static let abonnementAttentesID = "jalons-attentes"
-
-    public static func abonnementAttentes() -> CKQuerySubscription {
-        CKQuerySubscription(recordType: "Vide", predicate: NSPredicate(value: false), options: [.firesOnRecordDeletion])
-    }
-
-    public static func compteRendu(pour id: CKSubscription.ID, saveResults: [CKSubscription.ID: Result<CKSubscription, any Error>],
-                                   abonnements: [CKSubscription]) throws -> String {
-        throw ErreurLecture.definitive("non-implemente")
+    /// `unknownItem` (code 11), par élément ou dans l'échec partiel, est un retrait réussi : l'abonnement n'existait plus.
+    static func desabonner(retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
+        let id = abonnementAttentesID
+        do {
+            let resultats = try await retirer()
+            guard let resultat = resultats[id] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
+            switch resultat {
+            case .success: return "abonnement=\(id) etat=retire"
+            case .failure(let error):
+                if (error as? CKError)?.code == .unknownItem { return "abonnement=\(id) etat=absent" }
+                throw erreur(error)
+            }
+        } catch let erreur as ErreurLecture {
+            throw erreur
+        } catch let ck as CKError where ck.code == .partialFailure {
+            let parElement = ck.partialErrorsByItemID ?? [:]
+            let absent = (parElement[id] as? CKError)?.code == .unknownItem
+            if absent && parElement.count == 1 { return "abonnement=\(id) etat=absent" }
+            throw Self.erreur(ck)
+        } catch {
+            throw Self.erreur(error)
+        }
     }
 
     // MARK: - Enregistrements
@@ -192,12 +209,36 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
         return abonnement
     }
 
-    /// Le compte rendu de l'enregistrement de l'abonnement, pour le journal : identifiants et types seulement.
+    /// L'abonnement aux attentes, comme celui du témoin de la Tâche 1 : une notification visible (texte localisé, son) à
+    /// chaque `Attente` créée, jamais à sa modification ; `mutable-content` laisse l'extension remplacer le texte, et
+    /// `desiredKeys` lui donne les champs sans relire iCloud.
+    public static func abonnementAttentes() -> CKQuerySubscription {
+        let abonnement = CKQuerySubscription(recordType: CloudSchema.Attente.type, predicate: NSPredicate(value: true),
+                                             subscriptionID: abonnementAttentesID, options: [.firesOnRecordCreation])
+        abonnement.zoneID = zoneID
+        let info = CKSubscription.NotificationInfo()
+        info.alertLocalizationKey = TexteNotification.cle
+        info.alertLocalizationArgs = [CloudSchema.Attente.titreFeuille, CloudSchema.Attente.question]
+        info.soundName = "default"
+        info.desiredKeys = [CloudSchema.Attente.feuille, CloudSchema.Attente.titreFeuille, CloudSchema.Attente.question]
+        info.shouldSendMutableContent = true
+        info.shouldSendContentAvailable = true
+        abonnement.notificationInfo = info
+        return abonnement
+    }
+
+    /// Le compte rendu de l'enregistrement de l'abonnement de la zone, pour le journal.
     public static func compteRendu(saveResults: [CKSubscription.ID: Result<CKSubscription, any Error>],
                                    abonnements: [CKSubscription]) throws -> String {
-        guard let resultat = saveResults[abonnementID] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
+        try compteRendu(pour: abonnementID, saveResults: saveResults, abonnements: abonnements)
+    }
+
+    /// Le compte rendu de l'enregistrement de l'abonnement `id`, pour le journal : identifiants et types seulement.
+    public static func compteRendu(pour id: CKSubscription.ID, saveResults: [CKSubscription.ID: Result<CKSubscription, any Error>],
+                                   abonnements: [CKSubscription]) throws -> String {
+        guard let resultat = saveResults[id] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
         if case .failure(let error) = resultat { throw erreur(error) }
-        var mots = ["abonnement=\(abonnementID)", "etat=enregistre", "total=\(abonnements.count)"]
+        var mots = ["abonnement=\(id)", "etat=enregistre", "total=\(abonnements.count)"]
         for sub in abonnements.prefix(5) {
             let identifiant = reduire(sub.subscriptionID, permis: { $0 == 46 || $0 == 58 || $0 == 45 }, maximum: 40)
             mots.append("sub=\(identifiant.isEmpty ? "inconnu" : identifiant):\(genre(sub))")

@@ -17,6 +17,13 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     /// Vrai tant que l'abonnement aux attentes voulu actif n'est pas enregistré.
     public private(set) var abonnementAttentesEnAttente = false
 
+    // Les abonnements : le dernier voulu, ce qui est enregistré, et ce qu'il reste à refaire après un échec.
+    @ObservationIgnored private var attentesVoulues = false
+    @ObservationIgnored private var attentesEnregistrees = false
+    @ObservationIgnored private var attentesARefaire = false
+    @ObservationIgnored private var attentesEnVol = false
+    @ObservationIgnored private var zoneARefaire = false
+
     /// Avance à chaque recalcul de l'horloge : une frise ouverte, qui lit ce compteur, se redessine sans lecture d'iCloud.
     private var pasDHorloge = 0
 
@@ -57,13 +64,22 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
 
     // MARK: - Interface
 
-    /// Le cache, puis la lecture, puis l'abonnement : son échec s'écrit au journal et ne bloque rien.
+    /// Le cache, puis la lecture, puis l'abonnement de zone, puis celui des attentes (ou son retrait) : un échec
+    /// s'écrit au journal, ne bloque rien et se rattrape après la première lecture réussie.
     public func demarrer(notifications: Bool) async {
+        attentesVoulues = notifications
+        majEnAttente()
         _ = await rafraichir(.lancement)
         await abonner()
+        await appliquerAttentes()
     }
 
-    public func reglerNotifications(_ actives: Bool) async {}
+    /// Enregistre ou retire l'abonnement aux attentes tout de suite, et retient le voulu pour le rattrapage.
+    public func reglerNotifications(_ actives: Bool) async {
+        attentesVoulues = actives
+        majEnAttente()
+        await appliquerAttentes()
+    }
 
     /// Rend la main quand la lecture qui couvre la demande est finie, cache écrit.
     public func rafraichir(_ raison: RaisonLecture) async -> ResultatLecture {
@@ -123,15 +139,23 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         await chargerCacheSiBesoin()
         let debut = ContinuousClock.now
         let journal = self.journal
+        let resultat: ResultatLecture
+        let reussie: Bool
         do {
             // La lecture commune : partie de nil, elle ne garde rien de l'état en mémoire ; un jeton périmé relit tout depuis nil.
             let lu = try await LectureZone.lire(source: source, etat: etatCourant, jeton: jeton, surReprise: {
                 journal("lecture", "raison=\(raison.rawValue) jeton=perime relecture=depuis-zero")
             })
-            return await conclureSucces(lu, raison: raison, debut: debut)
+            resultat = await conclureSucces(lu, raison: raison, debut: debut)
+            reussie = true
         } catch {
-            return await conclureEchec(error, raison: raison)
+            resultat = await conclureEchec(error, raison: raison)
+            reussie = false
         }
+        await apresLecture?(etatCourant, lien, resultat)
+        // Une lecture en échec ne rattrape rien : seule une lecture qui a trouvé la zone refait les abonnements.
+        if reussie { await rattraper() }
+        return resultat
     }
 
     private func conclureSucces(_ brouillon: LectureZone.Resultat, raison: RaisonLecture, debut: ContinuousClock.Instant) async -> ResultatLecture {
@@ -228,11 +252,49 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     private func abonner() async -> Bool {
         do {
             journal("abonnement", TexteSource.filtrer(try await source.abonner()))
+            zoneARefaire = false
             return true
         } catch {
             journal("abonnement", "echec erreur=\(LectureZone.nom(LectureZone.erreurLecture(error)))")
+            zoneARefaire = true
             return false
         }
+    }
+
+    /// Met l'abonnement aux attentes dans l'état du dernier voulu. Un seul appel à la fois : un réglage qui change pendant
+    /// l'appel est repris aussitôt après, jamais en parallèle.
+    private func appliquerAttentes() async {
+        guard !attentesEnVol else {
+            attentesARefaire = true
+            return
+        }
+        attentesEnVol = true
+        defer { attentesEnVol = false }
+        while true {
+            let voulu = attentesVoulues
+            do {
+                let compte = voulu ? try await source.abonnerAttentes() : try await source.desabonnerAttentes()
+                journal("abonnement-attentes", TexteSource.filtrer(compte))
+                attentesEnregistrees = voulu
+                attentesARefaire = false
+            } catch {
+                journal("abonnement-attentes", "echec erreur=\(LectureZone.nom(LectureZone.erreurLecture(error)))")
+                attentesARefaire = true
+            }
+            majEnAttente()
+            guard attentesVoulues != voulu else { return }
+        }
+    }
+
+    /// Après une lecture réussie : ce qui a échoué se refait, une fois, selon le dernier voulu.
+    private func rattraper() async {
+        if zoneARefaire { await abonner() }
+        if attentesARefaire { await appliquerAttentes() }
+    }
+
+    private func majEnAttente() {
+        let enAttente = attentesVoulues && !attentesEnregistrees
+        if abonnementAttentesEnAttente != enAttente { abonnementAttentesEnAttente = enAttente }
     }
 
     // MARK: - La publication
