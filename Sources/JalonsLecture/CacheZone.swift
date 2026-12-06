@@ -18,10 +18,23 @@ public struct CacheZone: Codable, Sendable, Equatable {
 public enum ErreurCache: Error, Sendable, Equatable { case absent, illisible, autreVersion(Int) }
 
 public enum FichierCache {
+    private struct EnTete: Decodable { let version: Int }
+
+    /// La version se lit d'abord : un cache d'une autre version peut avoir une forme que ce code ne sait plus décoder.
     public static func lire(_ url: URL) -> Result<CacheZone, ErreurCache> {
-        .failure(.absent)
+        guard FileManager.default.fileExists(atPath: url.path) else { return .failure(.absent) }
+        guard let donnees = try? Data(contentsOf: url) else { return .failure(.illisible) }
+        guard let entete = try? JSONDecoder().decode(EnTete.self, from: donnees) else { return .failure(.illisible) }
+        guard entete.version == CacheZone.versionActuelle else { return .failure(.autreVersion(entete.version)) }
+        guard let cache = try? JSONDecoder().decode(CacheZone.self, from: donnees) else { return .failure(.illisible) }
+        return .success(cache)
     }
 
+    /// Écriture atomique : un fichier provisoire, puis un renommage. Le dossier est créé au besoin.
     public static func ecrire(_ cache: CacheZone, vers url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encodeur = JSONEncoder()
+        encodeur.outputFormatting = [.sortedKeys]
+        try encodeur.encode(cache).write(to: url, options: .atomic)
     }
 }
