@@ -244,9 +244,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - **Constaté** (Apple, page des capacités macOS, lue le 29/11) : une app Developer ID a droit à CloudKit, au stockage
   clé-valeur, aux notifications push et aux groupes d'apps.
-- **Constaté en partie** (phase 1, 02/12/2026) : une Jalons signée Developer ID, hors bac à sable, avec son profil
-  Developer ID, écrit et lit dans la base privée de Production ; sans notarisation. La phase 3 refait la preuve avec la
-  notarisation.
+- **Constaté** (phase 1, 02/12/2026 ; phase 3, 05/12/2026) : une Jalons signée Developer ID, hors bac à sable, avec son
+  profil Developer ID, écrit et lit dans la base privée de Production. La phase 3 l'a constaté avec une Jalons notarisée
+  (0.6.0) : première publication de 11 enregistrements, relevé sans écart, publication continue sur plus d'un jour.
 - **Constaté** (fiches de session, 29/11) : 154 fiches ; `status_category` vaut `completed`, `blocked`, `review_ready`
   ou manque ; `needs_action` est renseigné pour les 41 fiches `blocked` et pour elles seules, en 240 caractères au plus ;
   `cwd` est partout.
@@ -269,7 +269,14 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - **Constaté** (phase 1) : le profil de développement iOS de l'app expire un an après sa création ; son renouvellement
   par Xcode à la reconstruction reste **supposé**, comme pour Platine.
 - **Constaté** (phase 1) : une requête CloudKit ne voit pas un enregistrement 0,6 s après son écriture, mais le voit
-  15 s après (index différés, supposé). La lecture par jeton de changements (§ 1) reste à mesurer en phase 3 ou 4.
+  15 s après (index différés, supposé). La lecture de zone par jeton de changements (§ 1), mesurée en phase 3 (05/12),
+  voit la modification dès le premier relevé, parti 0,5 s après l'accusé de l'écriture (relevés à 0,5, 2 et 5 s).
+- **Constaté** (phase 3, 05/12/2026) : tailles réelles des instantanés, pour les 5 feuilles suivies : 125 Ko pour la plus
+  grosse (702 étapes), puis 70, 57 et 20 Ko, et moins d'1 Ko pour une feuille illisible. La première publication a
+  écrit 271 Ko en 3,6 s et un seul lot : loin de la limite d'un enregistrement (1 Mo) et du seuil d'alerte de Jalons
+  (800 000 octets).
+- **Démenti** (03/12/2026) : « Djoko suit 3 feuilles » (29/11) ; il en suit 5. Les décisions qui le supposaient
+  tiennent (registre de la phase 3) : volume (271 Ko mesurés pour 260 Ko estimés) et coût du battement.
 - **Constaté** (03/12/2026, binaire sans droits iCloud) : créer un `CKContainer` sans les droits iCloud fait planter le
   processus. La Jalons construite sans profil (`build-app.sh`, tests, bancs) doit donc lire ses droits avant tout appel
   à CloudKit.
@@ -287,7 +294,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - [x] Phase 1 : essai témoin iCloud
 - [x] Phase 2 : attentes des sessions sur le Mac
-- [ ] Phase 3 : publication de l'état dans iCloud
+- [x] Phase 3 : publication de l'état dans iCloud
 - [ ] Phase 4 : app iOS, liste et frises
 - [ ] Phase 5 : notifications et widgets
 - [ ] Phase 6 : Activité en direct, en option
