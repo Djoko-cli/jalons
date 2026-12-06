@@ -8,7 +8,7 @@ import Testing
 @MainActor
 private final class FakePointer {
     private(set) var reads = 0
-    let point: CGPoint
+    var point: CGPoint
 
     init() {
         let frame = NSScreen.screens.first?.frame ?? .zero
@@ -217,11 +217,12 @@ private final class Bench {
         followed.add(a.path)
         followed.setVisible(a.path, false)
         UserDefaults(suiteName: bench.suite)!.set(try JSONEncoder().encode(followed), forKey: AppModel.followedKey)
-        // La place retenue de A : là où une frise nouvelle s'ouvrirait, sur l'écran du pointeur.
+        // La place retenue de A : là où une frise nouvelle s'ouvrirait, sous le pointeur injecté.
         let screens = NSScreen.screens.map { PanelPlacement.Screen(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        let fallback = NSScreen.screens.first?.visibleFrame
         let size = CGSize(width: 360, height: 660)
         let origin = try #require(PanelPlacement.topRight(size: size, mouse: bench.pointer.point, screens: screens,
-                                                          fallback: NSScreen.screens.first?.visibleFrame, occupied: []))
+                                                          fallback: fallback, occupied: []))
         let place = NSRect(origin: origin, size: size)
         let name = RoadmapTracker.frameName(for: a.path)
         let probe = NSWindow(contentRect: place, styleMask: [.titled], backing: .buffered, defer: true)
@@ -230,9 +231,18 @@ private final class Bench {
         defer { NSWindow.removeFrame(usingName: name) }
         bench.model.start()
         #expect(bench.model.trackers.first?.panelWindow == nil, "la frise masquée a déjà une fenêtre")
+        // AppKit relit la place retenue sur l'écran qu'il juge être le sien : entre écrans de même taille, ce peut être
+        // un autre que celui du pointeur. Le pointeur injecté suit la place relue, et la frise neuve s'y ouvre.
+        let known = try #require(bench.model.trackers.first?.knownPanelFrame)
+        let home = try #require(NSScreen.screens.first { $0.frame.contains(CGPoint(x: known.midX, y: known.midY)) })
+        bench.pointer.point = CGPoint(x: home.frame.midX.rounded(.down), y: home.frame.midY.rounded(.down))
+        let first = try #require(PanelPlacement.topRight(size: size, mouse: bench.pointer.point, screens: screens,
+                                                         fallback: fallback, occupied: []))
+        try #require(known.intersects(NSRect(origin: first, size: size)),
+                     "la place relue \(known) n'est pas la première place de son écran : le test ne prouverait rien")
         bench.model.receive([b])
         let opened = try #require(bench.model.trackers.last?.panelWindow?.frame)
-        #expect(!opened.intersects(place), "la frise nouvelle prend la place retenue de la masquée : \(opened)")
+        #expect(!opened.intersects(known), "la frise nouvelle prend la place retenue de la masquée : \(opened)")
     }
 
     /// Une mise au point (`-specPath`, capture) suit sa seule spec : un fichier reçu n'est pas suivi, et l'alerte sonne.

@@ -273,7 +273,7 @@ private final class Rig {
         defer { rig.tearDown() }
         rig.store.setScript(Array(repeating: .thrown(.transient(retryAfter: nil)), count: 3))
         rig.feed.input = inputOf([source("a")])
-        let publisher = rig.make()
+        let publisher = rig.make(retryBase: .milliseconds(250))
         var sawFailing = false
         var failingLine: String?
         var failingStatus: ICloudPublisher.Status?
@@ -298,16 +298,17 @@ private final class Rig {
         }
         let times = rig.store.applyTimes
         try #require(times.count == 4)
-        #expect(times[0].duration(to: times[1]) >= .milliseconds(100))
-        #expect(times[1].duration(to: times[2]) >= .milliseconds(200))
-        #expect(times[2].duration(to: times[3]) >= .milliseconds(400))
-        // Après la réussite, le décompte repart de zéro : le nouvel échec attend le délai de base, pas huit fois plus.
+        #expect(times[0].duration(to: times[1]) >= .milliseconds(250))
+        #expect(times[1].duration(to: times[2]) >= .milliseconds(500))
+        #expect(times[2].duration(to: times[3]) >= .milliseconds(1000))
+        // Après la réussite, le décompte repart de zéro : le nouvel échec attend le délai de base (250 ms), pas huit fois
+        // plus (2 000 ms). La borne haute, à 1 250 ms, est à 1 000 ms de l'attendu et à 750 ms de la valeur fautive.
         rig.store.setScript([.thrown(.transient(retryAfter: nil))])
         rig.feed.input = inputOf([source("a", watchUnavailable: true)])
         try #require(await eventually(.seconds(5)) { rig.store.applyCount == 6 && isUpToDate(publisher) })
         let again = rig.store.applyTimes
-        #expect(again[4].duration(to: again[5]) >= .milliseconds(100))
-        #expect(again[4].duration(to: again[5]) < .milliseconds(700))
+        #expect(again[4].duration(to: again[5]) >= .milliseconds(250))
+        #expect(again[4].duration(to: again[5]) < .milliseconds(1250))
     }
 
     @Test func aRetryAfterLongerThanTheBackoffIsWaitedFor() async throws {
@@ -593,7 +594,7 @@ private final class Rig {
         // La zone rend `zoneMissing` aux deux premières écritures : une reprise aussitôt, puis l'attente du délai.
         rig.store.setScript([.thrown(.zoneMissing), .thrown(.zoneMissing)])
         rig.feed.input = inputOf([source("a")])
-        let publisher = rig.make(retryBase: .milliseconds(400))
+        let publisher = rig.make(retryBase: .seconds(1))
         var sawFailing = false
         publisher.start()
         try #require(await eventually(.seconds(5)) {
@@ -603,9 +604,11 @@ private final class Rig {
         #expect(sawFailing)
         let times = rig.store.applyTimes
         try #require(times.count == 3)
-        // Une seule reprise sans délai : la deuxième écriture suit la première de près, la troisième attend `retryBase`.
-        #expect(times[0].duration(to: times[1]) < .milliseconds(400))
-        #expect(times[1].duration(to: times[2]) >= .milliseconds(400))
+        // Une seule reprise sans délai : la deuxième écriture suit la première de près, la troisième attend `retryBase`
+        // (1 s). La borne haute, à 500 ms, est à 500 ms de l'attendu (une reprise immédiate) et à 500 ms de la valeur
+        // fautive (une reprise qui attendrait `retryBase`).
+        #expect(times[0].duration(to: times[1]) < .milliseconds(500))
+        #expect(times[1].duration(to: times[2]) >= .seconds(1))
         // Départ, reprise immédiate, puis la zone préparée de nouveau au nouvel essai.
         #expect(rig.store.prepareCount == 3)
     }

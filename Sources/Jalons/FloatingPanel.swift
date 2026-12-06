@@ -217,7 +217,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         let capturing = tracker?.model?.options.snapshotDirectory != nil
         let occupied = (tracker?.model?.trackers ?? []).filter { $0 !== tracker }.compactMap(\.knownPanelFrame)
         guard let origin = PanelPlacement.topRight(size: panel.frame.size,
-                                                   mouse: capturing ? nil : NSEvent.mouseLocation, screens: screens,
+                                                   mouse: capturing ? nil : tracker?.model?.mouseLocation(), screens: screens,
                                                    fallback: NSScreen.screens.first?.visibleFrame,
                                                    occupied: occupied) else {
             panel.center()

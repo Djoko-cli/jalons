@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .executable(name: "Jalons", targets: ["Jalons"]),
         .library(name: "JalonsSnapshot", targets: ["JalonsSnapshot"]),
+        .library(name: "JalonsCore", targets: ["JalonsCore"]),
     ],
     targets: [
         // Le lecteur de plans, copié d'Orchestre (voir l'en-tête de ses fichiers).
