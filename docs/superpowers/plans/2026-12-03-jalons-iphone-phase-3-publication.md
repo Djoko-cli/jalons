@@ -984,12 +984,12 @@ verdict.
 
 ### Tâche 11 : report sur `main`, spec, version et clôture
 
-- [ ] **Étape 1 : relire les correctifs.** Les correctifs nés après la Tâche 8 sont relus par un agent neuf (Sonnet)
+- [x] **Étape 1 : relire les correctifs.** Les correctifs nés après la Tâche 8 sont relus par un agent neuf (Sonnet)
   sur le diff depuis la révision relue.
-- [ ] **Étape 2 : report sur `main`**, par `git -C ~/Dev/jalons merge --ff-only publication-icloud`, décidé par ce plan.
+- [x] **Étape 2 : report sur `main`**, par `git -C ~/Dev/jalons merge --ff-only publication-icloud`, décidé par ce plan.
   - Si `main` a bougé, demander à Djoko avant toute autre forme.
   - Les deux suites passent sur `main`, puis on pousse (verdict du garde `pre-push`).
-- [ ] **Étape 3 : spec.**
+- [x] **Étape 3 : spec.**
   - § 1 : la fenêtre mesurée.
   - « Risques » :
     - écriture d'une Jalons notarisée constatée ;
