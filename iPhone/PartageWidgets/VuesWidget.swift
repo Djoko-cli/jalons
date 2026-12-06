@@ -67,11 +67,11 @@ struct VueWidget: View {
     private var rectangle: some View {
         VStack(alignment: .leading, spacing: 1) {
             if let raison = resume.vide {
-                texteVide(raison).font(.subheadline.weight(.semibold))
+                texteVide(raison, triangle: true).font(.subheadline.weight(.semibold))
             } else {
                 ligneAttentes.font(.subheadline.weight(.semibold))
                 if let principale = resume.principale {
-                    Text(TexteWidget.principale(principale)).font(.caption).lineLimit(1)
+                    lignePrincipale(TexteWidget.principale(principale)).font(.caption)
                 }
                 ligneHeure.font(.caption2)
             }
@@ -84,12 +84,12 @@ struct VueWidget: View {
         VStack(alignment: .leading, spacing: 3) {
             anneau(cote: 44, chiffre: 16)
             if let raison = resume.vide {
-                texteVide(raison).font(.subheadline.weight(.semibold))
+                texteVide(raison, triangle: false).font(.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
             } else {
                 if let principale = resume.principale {
                     Text(principale.titre).font(.headline).lineLimit(1)
-                    Text(detail(principale)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    lignePrincipale(detail(principale)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 ligneAttentes.font(.caption.weight(.semibold))
@@ -107,7 +107,7 @@ struct VueWidget: View {
                 anneau(cote: 52, chiffre: 18)
                 if resume.vide == nil, let principale = resume.principale {
                     Text(principale.titre).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(detail(principale)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    lignePrincipale(detail(principale)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 if resume.vide == nil { ligneHeure.font(.caption2) }
@@ -115,7 +115,7 @@ struct VueWidget: View {
             .frame(width: 118, alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
                 if let raison = resume.vide {
-                    texteVide(raison).font(.subheadline.weight(.semibold))
+                    texteVide(raison, triangle: false).font(.subheadline.weight(.semibold))
                 } else {
                     ligneAttentes.font(.caption.weight(.semibold))
                     if resume.attentes.isEmpty {
@@ -154,6 +154,7 @@ struct VueWidget: View {
                 if let signe = signeAttentes { icone(signe).font(.system(size: chiffre * 0.7)) }
                 Text("\(nombre)").font(.system(size: chiffre, weight: .bold).monospacedDigit())
             }
+            .widgetAccentable(monochrome)
         case .avertissement:
             icone(Signes.avertissement).font(.system(size: chiffre))
         case .finie:
@@ -176,6 +177,7 @@ struct VueWidget: View {
             case .nombre:
                 if let signe = signeAttentes { icone(signe).widgetAccentable(monochrome) }
                 Text(TexteWidget.attentes(resume.ligneAttentes)).foregroundStyle(style(.attente)).lineLimit(1)
+                if resume.causes.sessions { icone(Signes.avertissement) }
             case .rien:
                 Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1)
             case .sessionsInconnues:
@@ -185,11 +187,11 @@ struct VueWidget: View {
         }
     }
 
-    /// L'heure des données, le triangle devant quand le résumé avertit ; orange quand la publication a plus d'une heure.
+    /// L'heure des données, le triangle devant quand l'heure ou le lien est en cause ; orange quand la publication a plus d'une heure.
     @ViewBuilder private var ligneHeure: some View {
         if let heure = resume.heure {
             HStack(spacing: 3) {
-                if resume.avertit { icone(Signes.avertissement) }
+                if resume.causes.heure { icone(Signes.avertissement) }
                 Text(heure.avertit ? heure.texte : "Mis à jour " + heure.texte)
                     .foregroundStyle(heure.avertit ? AnyShapeStyle(style(.avertissement)) : AnyShapeStyle(.secondary))
                     .lineLimit(1)
@@ -198,10 +200,19 @@ struct VueWidget: View {
     }
 
     /// Rien à montrer : jamais « Rien ne t'attend » sur une lecture absente.
-    private func texteVide(_ raison: RaisonVide) -> some View {
+    /// Le triangle ne s'y pose que sans anneau : avec un anneau, son centre le porte déjà.
+    private func texteVide(_ raison: RaisonVide, triangle: Bool) -> some View {
         HStack(spacing: 4) {
-            if resume.avertit { icone(Signes.avertissement) }
+            if triangle && resume.avertit { icone(Signes.avertissement) }
             Text(TexteWidget.vide(raison)).lineLimit(2)
+        }
+    }
+
+    /// La ligne de la principale, le triangle derrière quand la principale ou le nombre de Mac est en cause.
+    private func lignePrincipale(_ texte: String) -> some View {
+        HStack(spacing: 3) {
+            Text(texte).lineLimit(1)
+            if resume.causes.principale { icone(Signes.avertissement) }
         }
     }
 

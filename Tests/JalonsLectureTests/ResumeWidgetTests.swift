@@ -172,6 +172,31 @@ import Testing
         #expect(!resume(unique()).avertit)
     }
 
+    /// Chaque triangle a sa cause : la vue le pose sur la ligne de cette cause, et sur elle seule.
+    @Test func eachWarningSitsOnItsCause() {
+        let ancienne = Temoin.date(12, 4, 15, 55)
+        let cas: [(String, ResumeWidget, CausesAvertissement)] = [
+            ("sessions illisibles", resume(unique(instantane: Temoin.instantane(sessions: .incomplete))),
+             CausesAvertissement(heure: false, sessions: true, principale: false)),
+            ("deux Mac", resume(Temoin.etat([Temoin.feuille("F-0", mac: "MAC-1"), Temoin.feuille("F-1", mac: "MAC-2")])),
+             CausesAvertissement(heure: false, sessions: false, principale: true)),
+            ("principale en échec", resume(unique(instantane: Temoin.instantane(failure: "Spec introuvable"))),
+             CausesAvertissement(heure: false, sessions: false, principale: true)),
+            ("publication de plus d'une heure", resume(unique(ancienne)),
+             CausesAvertissement(heure: true, sessions: false, principale: false)),
+            ("lien injoignable", resume(unique(), lien: .injoignable(depuis: ResumeWidgetTests.maintenant)),
+             CausesAvertissement(heure: true, sessions: false, principale: false)),
+            ("compte absent", resume(unique(), lien: .compteAbsent),
+             CausesAvertissement(heure: true, sessions: false, principale: false)),
+            ("aucun défaut", resume(unique()),
+             CausesAvertissement(heure: false, sessions: false, principale: false)),
+        ]
+        for (nom, widget, attendues) in cas {
+            #expect(widget.causes == attendues, "\(nom)")
+            #expect(widget.avertit == (widget.causes.heure || widget.causes.sessions || widget.causes.principale), "\(nom)")
+        }
+    }
+
     @Test func withoutWaitsTheOtherRoadmapsAreListed() {
         let etat = Temoin.etat([
             Temoin.feuille("F-0", instantane: Temoin.instantane(rang: 0, titre: "T0")),

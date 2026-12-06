@@ -36,6 +36,22 @@ public struct HeureWidget: Sendable, Equatable {
     public var avertit: Bool
 }
 
+/// La cause de chaque triangle : la vue le pose sur la ligne de sa cause, jamais ailleurs.
+public struct CausesAvertissement: Sendable, Equatable {
+    /// Publication ancienne, ou lien `.injoignable` ou `.compteAbsent`.
+    public var heure: Bool
+    /// Une feuille publiée dit ses sessions illisibles.
+    public var sessions: Bool
+    /// Deux Mac, ou principale en échec, illisible ou au format plus récent.
+    public var principale: Bool
+
+    public init(heure: Bool, sessions: Bool, principale: Bool) {
+        self.heure = heure
+        self.sessions = sessions
+        self.principale = principale
+    }
+}
+
 public struct ResumeWidget: Sendable, Equatable {
     public var vide: RaisonVide?
     public var principale: PrincipaleWidget?
@@ -45,6 +61,7 @@ public struct ResumeWidget: Sendable, Equatable {
     public var autres: [AutreFeuilleWidget]
     public var heure: HeureWidget?
     public var avertit: Bool
+    public var causes: CausesAvertissement
     /// Instants où le résumé change sans lecture, croissants : une seconde après le seuil d'une heure (le seuil est strict),
     /// puis minuit si l'heure s'affiche sous la forme du jour même.
     public var changements: [Date]
@@ -94,8 +111,10 @@ extension Lecture {
             case .echec, .formatPlusRecent, .illisible: principaleEnDefaut = true
             }
         }
-        let avertit = liste.sessionsIllisibles || liste.deuxMac || heure?.avertit == true || principaleEnDefaut
-            || Lecture.suffixe(lien) != nil
+        let causes = CausesAvertissement(heure: heure?.avertit == true || Lecture.suffixe(lien) != nil,
+                                         sessions: liste.sessionsIllisibles,
+                                         principale: liste.deuxMac || principaleEnDefaut)
+        let avertit = causes.heure || causes.sessions || causes.principale
 
         let centre: CentreAnneau
         if nombre > 0 {
@@ -124,6 +143,7 @@ extension Lecture {
 
         return ResumeWidget(vide: liste.vide, principale: principale, centre: centre, ligneAttentes: ligneAttentes,
                             attentes: Array(attentes), autres: Array(autres.prefix(3)), heure: heure, avertit: avertit,
+                            causes: causes,
                             changements: changements.sorted())
     }
 
