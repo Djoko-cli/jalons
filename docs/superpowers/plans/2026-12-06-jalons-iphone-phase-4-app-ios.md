@@ -293,6 +293,10 @@ Les cinq conditions que les tests d'une tâche isolée verraient le moins, chacu
   - `aTimelineHiddenAtTheLastLaunchKeepsItsPlace` pose la même source, au même point, pour sa place attendue et pour le
     modèle ; il ne lit plus `NSEvent.mouseLocation` (observation 0274 : les écrans et le pointeur sont des entrées du
     test).
+  - *Écart constaté à l'exécution (06/12)* : sur trois écrans de même taille, AppKit relit la place retenue sur un autre
+    écran que celui de l'enregistrement. Le test amène donc le pointeur sur l'écran de la place relue, après `start()`,
+    et un `#require` vérifie que cette place est la première de son écran ; le mutant « `occupied` ignoré » le fait
+    échouer (relecture de la Tâche 1).
 - [x] **Étape 3 : lancer et voir rouge.** `swift test --filter AppModelTests` (forme vérifiée le 06/12 : 15 tests en une
   suite, code 0) : le test neuf échoue, compteur nul. Le commit des tests porte la source vide qui les fait compiler.
 - [x] **Étape 4 : brancher la source du pointeur** dans le placement d'une frise neuve ; hors des tests, elle vaut
@@ -318,11 +322,13 @@ Les cinq conditions que les tests d'une tâche isolée verraient le moins, chacu
     haute ;
   - M3, la reprise sans délai attend `retryBase` → `aZoneMissingAgain…` échoue sur sa première borne ;
   - M4, la reprise sans délai repart en boucle → `aZoneMissingAgain…` échoue sur sa seconde borne.
-- [ ] **Étape 9 : trente passages consécutifs** des trois tests visés (`swift test --skip-build --filter …`), pendant
+- [x] **Étape 9 : trente passages consécutifs** des trois tests visés (`swift test --skip-build --filter …`), pendant
   qu'une compilation tourne à côté et charge la machine comme d'autres agents le feraient :
   `swift build -c release --package-path ~/Dev/jalons --scratch-path <dossier neuf>` (options vérifiées le 06/12 par
   `swift build --help`). Attendu : 30 sur 30. Ils ne prouvent que ceci : aucune borne nouvelle n'est trop serrée. La preuve de stabilité, c'est le calcul des marges
   et les mutants M2 à M4. L'instabilité du test d'écran demandait de bouger le pointeur ; sa preuve est M1.
+  Résultat (06/12, contrôleur) : 30 sur 30, tous pendant une compilation release du dépôt principal, chacune dans un
+  dossier neuf ; journal dans l'espace du plan.
 - [x] **Étape 10 : commit** sur `app-ios`, avec les cases de cette tâche cochées dans le plan de la copie.
 
 Contrôle du relecteur : recalculer chaque borne contre l'attendu et la valeur fautive ; rejouer M1 à M4 ; vérifier que
