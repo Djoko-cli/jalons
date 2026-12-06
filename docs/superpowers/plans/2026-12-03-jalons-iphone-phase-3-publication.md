@@ -1000,7 +1000,7 @@ verdict.
   - Case « Phase 3 » cochée.
   - Contrôle Jalons : `frise.png` non vide et `barre-des-menus.png` lue. Puis le bouton de Djoko,
     `open -g -a Jalons "$HOME/Dev/jalons/docs/superpowers/specs/2026-11-29-jalons-iphone-design.md"`.
-- [ ] **Étape 4 (Djoko) : publication de la version.** Question : publier la 0.6.0 sur GitHub maintenant (étiquette,
+- [x] **Étape 4 (Djoko) : publication de la version.** Question : publier la 0.6.0 sur GitHub maintenant (étiquette,
   page de la version avec les notes en anglais puis en français, archive et `SHA256SUMS`), ou plus tard.
 - [ ] **Étape 5 : clôture.** La liste de plans-djoko (règle 20), recopiée :
   1. Case de la feuille de route cochée, statut du backlog posé, contrôle Jalons.
