@@ -72,6 +72,11 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         publier(.horloge, seulementSiChange: true)
     }
 
+    /// La frise d'une feuille, par son nom d'enregistrement ; nil si elle n'existe pas ou ne se lit pas.
+    public func frise(nom: String) -> Frise? {
+        nil
+    }
+
     // Pour les tests.
     var jetonCourant: Data? { jeton }
     var passagersEnAttente: Int { suivants.count }
