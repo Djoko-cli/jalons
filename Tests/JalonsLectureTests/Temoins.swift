@@ -21,8 +21,8 @@ enum Temoin {
         PlanSnapshot(name: "plan-1", title: "Plan inventé", copyName: nil, checked: 1, total: 2, deferred: 0, tasks: [], waits: waits)
     }
 
-    static func phase(_ etat: PhaseState, plans: [PlanSnapshot] = []) -> PhaseSnapshot {
-        PhaseSnapshot(number: 1, title: "Phase inventée", state: etat, progress: 0.5, subtitle: "", subtitleIsWarning: false,
+    static func phase(_ etat: PhaseState, numero: Int = 1, plans: [PlanSnapshot] = []) -> PhaseSnapshot {
+        PhaseSnapshot(number: numero, title: "Phase inventée", state: etat, progress: 0.5, subtitle: "", subtitleIsWarning: false,
                       plans: plans, unreadablePlans: [])
     }
 

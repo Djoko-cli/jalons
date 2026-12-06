@@ -1,0 +1,193 @@
+import Foundation
+import JalonsSnapshot
+import Testing
+@testable import JalonsLecture
+
+@Suite struct ResumeWidgetTests {
+    static let maintenant = Temoin.date(12, 4, 17, 5)
+
+    func resume(_ etat: EtatZone, lien: Lien = .lu(ResumeWidgetTests.maintenant),
+                maintenant: Date = ResumeWidgetTests.maintenant) -> ResumeWidget {
+        Lecture.resumeWidget(etat, lien: lien, maintenant: maintenant, fuseau: Temoin.fuseau)
+    }
+
+    /// Une feuille publiée à 16:05, une heure avant `maintenant`.
+    func unique(_ publieLe: Date = Temoin.date(12, 4, 16, 5), instantane: RoadmapSnapshot = Temoin.instantane()) -> EtatZone {
+        Temoin.etat([Temoin.feuille("F-0", publieLe: publieLe, instantane: instantane)])
+    }
+
+    @Test func theMainRoadmapIsTheFirstLineOfTheList() throws {
+        let etat = Temoin.etat([
+            Temoin.feuille("F-1", instantane: Temoin.instantane(cle: "cle-1", rang: 1, titre: "Bêta", resume: "R1")),
+            Temoin.feuille("F-0", instantane: Temoin.instantane(cle: "cle-0", rang: 0, titre: "Alpha", progression: 0.5, resume: "R0")),
+        ])
+        let principale = try #require(resume(etat).principale)
+        #expect(principale == PrincipaleWidget(nom: "F-0", titre: "Alpha", etat: .lisible(resume: "R0", avancement: 0.5, finie: false)))
+    }
+
+    @Test func theRingCenterFollowsItsOrder() {
+        let courante = Temoin.phase(.current, numero: 3)
+        let finie = Temoin.phase(.done, numero: 1)
+        let cas: [(String, EtatZone, CentreAnneau)] = [
+            ("attentes avant tout", Temoin.etat([Temoin.feuille("F-0", instantane: Temoin.instantane(phases: [courante], sessions: .incomplete))],
+                                                attentes: [Temoin.attenteLue("A-1", feuille: "F-0")]), .attentes(1)),
+            ("avertissement avant la phase", unique(instantane: Temoin.instantane(phases: [courante], sessions: .incomplete)), .avertissement),
+            ("avertissement avant finie", unique(instantane: Temoin.instantane(phases: [finie], sessions: .incomplete)), .avertissement),
+            ("finie avant aucun", unique(instantane: Temoin.instantane(phases: [finie])), .finie),
+            ("phase courante", unique(instantane: Temoin.instantane(phases: [courante])), .phase(3)),
+            ("aucun", unique(instantane: Temoin.instantane(phases: [Temoin.phase(.upcoming)])), .aucun),
+        ]
+        for (nom, etat, attendu) in cas {
+            #expect(resume(etat).centre == attendu, Comment(rawValue: nom))
+        }
+    }
+
+    @Test func waitsAreCountedAndTheTwoMostRecentListed() throws {
+        let etat = Temoin.etat([Temoin.feuille("F-0")], attentes: [
+            Temoin.attenteLue("A-a", feuille: "F-0", depuis: Temoin.date(12, 4, 10, 0)),
+            Temoin.attenteLue("A-b", feuille: "F-absente", depuis: Temoin.date(12, 4, 12, 0)),
+            Temoin.attenteLue("A-c", feuille: "F-0", depuis: Temoin.date(12, 4, 14, 0)),
+        ])
+        let widget = resume(etat)
+        #expect(widget.ligneAttentes == .nombre(3))
+        #expect(widget.centre == .attentes(3))
+        #expect(widget.attentes.map(\.id) == ["A-c", "A-b"])
+        let premiere = try #require(widget.attentes.first)
+        #expect(premiere.feuille == "F-0")
+        #expect(premiere.titreFeuille == "Feuille inventée")
+        #expect(premiere.question == "Question inventée ?")
+        #expect(premiere.age == "depuis 3 h")
+    }
+
+    @Test func equalAgesFallBackToTheName() {
+        let depuis = Temoin.date(12, 4, 14, 0)
+        let etat = Temoin.etat([Temoin.feuille("F-0")], attentes: ["A-b", "A-c", "A-a"].map {
+            Temoin.attenteLue($0, feuille: "F-0", depuis: depuis)
+        })
+        #expect(resume(etat).attentes.map(\.id) == ["A-a", "A-b"])
+    }
+
+    @Test func aReviewWaitShowsTheGlasses() throws {
+        let revue = Temoin.attente("A-1", kind: .review)
+        let question = Temoin.attente("A-1", kind: .question)
+        let cas: [(String, RoadmapSnapshot, Bool)] = [
+            ("relecture d'un plan", Temoin.instantane(phases: [Temoin.phase(.current, plans: [Temoin.plan(waits: [revue])])]), true),
+            ("relecture de la feuille", Temoin.instantane(attentes: [revue]), true),
+            ("question de la feuille", Temoin.instantane(attentes: [question]), false),
+            ("attente inconnue de l'instantané", Temoin.instantane(attentes: [Temoin.attente("A-autre", kind: .review)]), false),
+        ]
+        for (nom, instantane, attendu) in cas {
+            let etat = Temoin.etat([Temoin.feuille("F-0", instantane: instantane)], attentes: [Temoin.attenteLue("A-1", feuille: "F-0")])
+            let attente = try #require(resume(etat).attentes.first, Comment(rawValue: nom))
+            #expect(attente.relecture == attendu, Comment(rawValue: nom))
+        }
+    }
+
+    @Test func nothingWaitsOnlyWhenEverySessionIsRead() {
+        #expect(resume(unique()).ligneAttentes == .rien)
+        #expect(resume(unique(instantane: Temoin.instantane(sessions: .incomplete))).ligneAttentes == .sessionsInconnues)
+        let avecAttente = Temoin.etat([Temoin.feuille("F-0", instantane: Temoin.instantane(sessions: .incomplete))],
+                                      attentes: [Temoin.attenteLue("A-1", feuille: "F-0")])
+        #expect(resume(avecAttente).ligneAttentes == .nombre(1))
+    }
+
+    @Test func aPublicationOlderThanAnHourWarns() {
+        let publication = Temoin.date(12, 4, 16, 5)
+        let ancienne = resume(unique(publication), maintenant: publication.addingTimeInterval(3_601))
+        #expect(ancienne.heure == HeureWidget(texte: "publié à 16:05", avertit: true))
+        #expect(ancienne.avertit)
+        let limite = resume(unique(publication), maintenant: publication.addingTimeInterval(3_600))
+        #expect(limite.heure == HeureWidget(texte: "à 16:05", avertit: false))
+        #expect(!limite.avertit)
+    }
+
+    @Test func aPublicationInTheFutureIsFresh() {
+        let widget = resume(unique(Temoin.date(12, 4, 17, 35)))
+        #expect(widget.heure == HeureWidget(texte: "à 17:35", avertit: false))
+        #expect(!widget.avertit)
+    }
+
+    @Test func anotherDayShowsTheDate() {
+        let recente = resume(unique(Temoin.date(12, 4, 23, 50)), maintenant: Temoin.date(12, 5, 0, 10))
+        #expect(recente.heure == HeureWidget(texte: "le 4 déc. à 23:50", avertit: false))
+        let ancienne = resume(unique(Temoin.date(12, 4, 16, 5)), maintenant: Temoin.date(12, 5, 10, 0))
+        #expect(ancienne.heure == HeureWidget(texte: "publié le 4 déc. à 16:05", avertit: true))
+    }
+
+    @Test func noPublicationMeansNoHour() {
+        let widget = resume(EtatZone())
+        #expect(widget.heure == nil)
+        #expect(widget.principale == nil)
+        #expect(widget.centre == .aucun)
+        #expect(widget.changements.isEmpty)
+    }
+
+    @Test func aFailedMainRoadmapIsSaidNotZero() throws {
+        let echec = resume(unique(instantane: Temoin.instantane(failure: "Spec introuvable")))
+        let principale = try #require(echec.principale)
+        #expect(principale.etat == .echec("Spec introuvable"))
+        #expect(echec.avertit)
+        #expect(TexteWidget.principale(principale) == "Feuille inventée · en échec")
+
+        let recente = resume(Temoin.etat([Temoin.feuille("F-0", format: 2, json: #"{"title":"Atelier"}"#)]))
+        #expect(recente.principale?.etat == .formatPlusRecent)
+        #expect(recente.avertit)
+        #expect(recente.principale.map(TexteWidget.principale) == "Atelier · format plus récent")
+
+        let illisible = resume(Temoin.etat([Temoin.feuille("F-0", json: #"{"title":"Atelier"}"#)]))
+        #expect(illisible.principale?.etat == .illisible)
+        #expect(illisible.avertit)
+        #expect(illisible.principale.map(TexteWidget.principale) == "Atelier · illisible")
+    }
+
+    @Test func twoMacsWarn() {
+        let etat = Temoin.etat([Temoin.feuille("F-0", mac: "MAC-1"), Temoin.feuille("F-1", mac: "MAC-2")])
+        #expect(resume(etat).avertit)
+        #expect(!resume(Temoin.etat([Temoin.feuille("F-0"), Temoin.feuille("F-1")])).avertit)
+    }
+
+    @Test func theTurningPointsAreTheOldHourAndMidnight() {
+        let publication = Temoin.date(12, 4, 16, 30)
+        let minuit = Temoin.date(12, 5, 0, 0)
+        #expect(resume(unique(publication)).changements == [publication.addingTimeInterval(3_600), minuit])
+        #expect(resume(unique(publication), maintenant: Temoin.date(12, 4, 17, 35)).changements == [minuit])
+        // Une publication de la veille s'affiche avec sa date : plus de minuit à attendre.
+        let veille = Temoin.date(12, 4, 23, 50)
+        #expect(resume(unique(veille), maintenant: Temoin.date(12, 5, 0, 10)).changements == [Temoin.date(12, 5, 0, 50)])
+    }
+
+    @Test func withoutWaitsTheOtherRoadmapsAreListed() {
+        let etat = Temoin.etat([
+            Temoin.feuille("F-0", instantane: Temoin.instantane(rang: 0, titre: "T0")),
+            Temoin.feuille("F-1", instantane: Temoin.instantane(rang: 1, titre: "T1", failure: "Échec")),
+            Temoin.feuille("F-2", instantane: Temoin.instantane(rang: 2, titre: "T2", progression: 0.75, resume: "R2")),
+            Temoin.feuille("F-3", instantane: Temoin.instantane(rang: 3, titre: "T3")),
+            Temoin.feuille("F-4", instantane: Temoin.instantane(rang: 4, titre: "T4")),
+            Temoin.feuille("F-5", instantane: Temoin.instantane(rang: 5, titre: "T5")),
+            Temoin.feuille("F-6", json: "{}"),
+        ])
+        let autres = resume(etat).autres
+        #expect(autres.map(\.titre) == ["T2", "T3", "T4"])
+        #expect(autres.first == AutreFeuilleWidget(id: "F-2", titre: "T2", resume: "R2", avancement: 0.75, finie: false))
+    }
+
+    @Test func theEmptyStatesHaveTheirOwnTexts() {
+        let textes = [RaisonVide.premiereLecture, .compteAbsent, .injoignable, .rienPublie].map(TexteWidget.vide)
+        #expect(textes == ["Ouvre Jalons", "Compte iCloud absent", "iCloud injoignable", "Rien de publié par le Mac"])
+        #expect(Set(textes).count == 4)
+        #expect(resume(EtatZone(), lien: .compteAbsent).vide == .compteAbsent)
+        #expect(resume(unique()).vide == nil)
+    }
+
+    @Test func theWaitLineTexts() {
+        #expect(TexteWidget.attentes(.nombre(1)) == "1 plan t'attend")
+        #expect(TexteWidget.attentes(.nombre(2)) == "2 plans t'attendent")
+        #expect(TexteWidget.attentes(.rien) == "Rien ne t'attend")
+        #expect(TexteWidget.attentes(.sessionsInconnues) == "Sessions : état inconnu")
+    }
+
+    @Test func aReadableMainRoadmapSaysTitleAndMacSummary() throws {
+        let widget = resume(unique(instantane: Temoin.instantane(titre: "Atelier", resume: "Phase 3 · 42 %")))
+        #expect(try TexteWidget.principale(#require(widget.principale)) == "Atelier · Phase 3 · 42 %")
+    }
+}
