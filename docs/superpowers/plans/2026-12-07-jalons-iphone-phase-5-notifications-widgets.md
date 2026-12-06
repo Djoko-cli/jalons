@@ -612,7 +612,7 @@ Règles :
   du processus), avec le nom de fichier en paramètre. L'app garde `jalons.log` ; `-fixture` écrit toujours dans
   `Library/` de l'app.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.** Source factice (`SourceFactice`), fichiers dans un dossier temporaire
+- [x] **Étape 1 : écrire les tests, en rouge.** Source factice (`SourceFactice`), fichiers dans un dossier temporaire
   neuf par test :
   - `aSharedRefreshReadsFromTheCachedToken` : la source reçoit le jeton du fichier ;
   - `aFreshCacheIsNotReadAgain` : fichier modifié il y a 30 s, `ageMinimal` 120 → aucun appel à la source ;
@@ -628,11 +628,11 @@ Règles :
   - `theModelStillReadsThroughTheCommonReader` : un test existant du modèle relancé, inchangé (aucune nouvelle
     assertion : régression) ;
   - `eachProcessWritesItsOwnJournal` et `aJournalPastItsSizeTurnsOver` (`JournalFichierTests`).
-- [ ] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
-- [ ] **Étape 3 : écrire `LectureZone`, `DisqueCache`, `RafraichisseurPartage` et `JournalFichier`** ; brancher
+- [x] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
+- [x] **Étape 3 : écrire `LectureZone`, `DisqueCache`, `RafraichisseurPartage` et `JournalFichier`** ; brancher
   `ModeleZone`, l'app et les deux squelettes.
-- [ ] **Étape 4 : lancer et voir vert** : six bilans (tous les tests du modèle inchangés), Python, `verifier.sh`.
-- [ ] **Étape 5 : mutations** :
+- [x] **Étape 4 : lancer et voir vert** : six bilans (tous les tests du modèle inchangés), Python, `verifier.sh`.
+- [x] **Étape 5 : mutations** :
   - M1, le rafraîchissement lit depuis nil → `aSharedRefreshReadsFromTheCachedToken` ;
   - M2, le test de fraîcheur inversé → `aFreshCacheIsNotReadAgain` ;
   - M3, le jeton écrit à nil → `…WritesTheStateAndItsTokenTogether` ;
@@ -642,7 +642,7 @@ Règles :
   - M7, `jetonPerime` relancé au lieu d'une relecture depuis nil → `anExpiredTokenRereads…` ;
   - M8, l'état rebâti de la seule page lue, sans celui du cache → `anOlderPairWrittenLastIsCaughtUpWithoutLoss` ;
   - M9, la rotation du journal jamais déclenchée (`>` changé en `<`) → `aJournalPastItsSizeTurnsOver`.
-- [ ] **Étape 6 : commit**, cases cochées.
+- [x] **Étape 6 : commit**, cases cochées.
 
 Contrôle du relecteur : toutes les sorties de `RafraichisseurPartage.rafraichir` (verification-djoko, règle 3), et la
 comparaison ligne à ligne de `LectureZone.lire` avec l'ancien `parcourir` (`git show c9c53bc:Sources/JalonsLecture/ModeleZone.swift`).
