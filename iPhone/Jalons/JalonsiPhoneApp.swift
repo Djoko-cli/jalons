@@ -41,11 +41,21 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-        Journal.partage.ecrire("reveil", "cles=\(userInfo.count)")
+        // L'état de l'app au réveil sépare les réveils en arrière-plan des autres (instrument de l'essai témoin de la phase 5).
+        Journal.partage.ecrire("reveil", "cles=\(userInfo.count) etat=\(Self.nomEtat(application.applicationState))")
         switch await lireSousDelai(.notification, secondes: Self.delaiReveil) {
         case .changee: return .newData
         case .inchangee: return .noData
         case .echec: return .failed
+        }
+    }
+
+    static func nomEtat(_ etat: UIApplication.State) -> String {
+        switch etat {
+        case .active: "actif"
+        case .inactive: "inactif"
+        case .background: "arriere-plan"
+        @unknown default: "inconnu"
         }
     }
 
@@ -75,6 +85,7 @@ struct Racine: View {
     var body: some View {
         ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied)
             .onChange(of: phase, initial: true) { _, nouvelle in
+                if nouvelle == .background { Journal.partage.ecrire("arriere-plan", "scene=background") }
                 guard nouvelle == .active else { return }
                 Journal.partage.ecrire("premier-plan", "ouvrir=\(Composition.arguments.ouvrir == nil ? "non" : "oui")")
                 Task { _ = await modele.rafraichir(.premierPlan) }
