@@ -392,7 +392,10 @@ Table relevée dans `TimelineView.swift` à `9b6303b` :
 | `tache(.done)` | `checkmark.circle.fill` | fait | faite |
 | `tache(.inProgress)` | `circle.lefthalf.filled` | enCours | en cours |
 | `tache(.todo)` | `circle` | discret | à faire |
-| `tache(.deferred)` | `arrow.turn.down.right.circle` | discret | reportée |
+| `tache(.deferred)` | `arrow.down.right.circle` | discret | reportée |
+
+*Écart constaté à l'exécution (06/12)* : le symbole d'origine n'existe pas dans les symboles du système ; remplacé par `arrow.down.right.circle`.
+
 | `etape(.done)` | `checkmark` | fait | faite |
 | `etape(.deferred)` | `arrow.turn.down.right` | discret | reportée |
 | `etape(.next)` | `arrowtriangle.right.fill` | enCours | étape suivante |

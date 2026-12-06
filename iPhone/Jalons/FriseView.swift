@@ -5,8 +5,9 @@ import JalonsSnapshot
 import SwiftUI
 
 /// La frise d'une feuille, sur le modèle de celle du Mac : l'en-tête, les phases sur leur rail, les plans, les tâches et
-/// leurs étapes, puis les avis, les avertissements et le pied. La phase en cours, celles qui portent une attente et les
-/// étapes de la prochaine tâche sont dépliées d'office ; le reste se déplie à la main.
+/// leurs étapes ; les avis, les avertissements et le pied restent épinglés en bas, comme celui de la liste. La phase en
+/// cours, celles qui portent une attente et les étapes de la prochaine tâche sont dépliées d'office ; le reste se
+/// déplie à la main.
 struct FriseView: View {
     let modele: ModeleZone
     let nom: String
@@ -37,14 +38,20 @@ struct FriseView: View {
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 12)
+                        .id("fin")
+                    }
+                }
+                .onAppear { if versLePied { lecteur.scrollTo("fin", anchor: .bottom) } }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
                         Divider().opacity(0.5)
                         PiedDeFrise(frise: frise)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .id("pied")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .background(.bar)
                 }
-                .onAppear { if versLePied { lecteur.scrollTo("pied", anchor: .bottom) } }
             }
             .navigationBarTitleDisplayMode(.inline)
         } else {
@@ -282,7 +289,7 @@ private struct TacheView: View {
             IconeDeTache(tache.etat)
             Text(tache.libelle)
                 .font(.callout)
-                .foregroundStyle(tache.etat == .done ? Color.secondary : Color.primary)
+                .foregroundStyle(tache.etat == .done || tache.etat == .deferred ? Color.secondary : Color.primary)
             Spacer(minLength: 6)
             if let compte = tache.compte {
                 Text(compte).font(.caption.monospacedDigit()).foregroundStyle(Color.secondary)

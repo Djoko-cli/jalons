@@ -4,7 +4,7 @@ import JalonsSnapshot
 
 /// La zone iCloud de Jalons, lue par CloudKit (base privée), en lecture seule : seul l'abonnement s'écrit.
 /// Tout texte d'erreur a la forme `clé=valeur` du filtre du journal (`TexteSource`) : un code, jamais un message.
-public final class CloudKitSourceZone: SourceZone, @unchecked Sendable {
+public final class CloudKitSourceZone: SourceZone, Sendable {
     public static let abonnementID = "jalons-zone"
     private static let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zone, ownerName: CKCurrentUserDefaultName)
 
@@ -49,10 +49,22 @@ public final class CloudKitSourceZone: SourceZone, @unchecked Sendable {
     }
 
     public func abonner() async throws -> String {
+        let base = self.base
+        return try await Self.abonner(
+            sauver: { try await base.modifySubscriptions(saving: [Self.abonnement()], deleting: []).saveResults },
+            lister: { try await base.allSubscriptions() })
+    }
+
+    /// L'enregistrement est jugé avant la liste : un refus (conteneur de Production) est dit tel quel, jamais masqué par
+    /// l'échec d'une liste qu'on n'appelle pas.
+    static func abonner(sauver: () async throws -> [CKSubscription.ID: Result<CKSubscription, any Error>],
+                        lister: () async throws -> [CKSubscription]) async throws -> String {
         do {
-            let reponse = try await base.modifySubscriptions(saving: [Self.abonnement()], deleting: [])
-            let abonnements = try await base.allSubscriptions()
-            return try Self.compteRendu(saveResults: reponse.saveResults, abonnements: abonnements)
+            let resultats = try await sauver()
+            guard let resultat = resultats[abonnementID] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
+            if case .failure(let error) = resultat { throw erreur(error) }
+            let abonnements = try await lister()
+            return try compteRendu(saveResults: resultats, abonnements: abonnements)
         } catch let erreur as ErreurLecture {
             throw erreur
         } catch {

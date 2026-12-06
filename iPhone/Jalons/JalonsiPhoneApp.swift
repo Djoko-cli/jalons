@@ -61,8 +61,9 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
 }
 
 /// Ce qui suit le premier plan : une lecture à chaque passage à `.active` (le premier compris, car l'app a pu naître en
-/// arrière-plan), et une minuterie d'une minute qui fait vieillir la liste sans lire. Le garde de lecture unique du
-/// modèle absorbe un doublon avec la lecture du lancement.
+/// arrière-plan), et une minuterie d'une minute qui fait vieillir la liste sans lire. Deux lectures par lancement : celle
+/// du lancement, puis celle du premier passage au premier plan, qui suit la première (le garde de lecture unique du
+/// modèle les met l'une derrière l'autre, il n'en absorbe aucune).
 struct Racine: View {
     let modele: ModeleZone
     @Environment(\.scenePhase) private var phase

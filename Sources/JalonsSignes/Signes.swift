@@ -28,7 +28,7 @@ public enum Signes {
         case .done: Signe(glyphe: "checkmark.circle.fill", teinte: .fait, libelle: "faite")
         case .inProgress: Signe(glyphe: "circle.lefthalf.filled", teinte: .enCours, libelle: "en cours")
         case .todo: Signe(glyphe: "circle", teinte: .discret, libelle: "à faire")
-        case .deferred: Signe(glyphe: "arrow.turn.down.right.circle", teinte: .discret, libelle: "reportée")
+        case .deferred: Signe(glyphe: "arrow.down.right.circle", teinte: .discret, libelle: "reportée")
         }
     }
 
