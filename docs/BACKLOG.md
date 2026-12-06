@@ -32,8 +32,9 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 - **Aujourd'hui** :
   - les projets de Djoko tiennent leur backlog dans un `backlog.md` (casse libre), à la racine ou dans `docs/`, en
     sections `## <sujet>` ouvertes par une ligne `**Statut :** …`, « fait (JJ/MM/AAAA) » pour un sujet terminé ;
-  - Orchestre, une autre app de Djoko, lit déjà ces fichiers (`OrchestreCore/Work/WorkTracker.swift`, analyseur
-    couvert par `BacklogParserTests`) : partir de son format et de ses règles plutôt qu'en écrire de nouvelles.
+  - Orchestre, une autre app de Djoko, quasi abandonnée (07/12/2026), lit déjà ces fichiers
+    (`OrchestreCore/Work/WorkTracker.swift`, analyseur couvert par `BacklogParserTests`) : son code peut servir de
+    référence, sans contrainte de compatibilité. Jalons devient l'endroit où Djoko suit ses backlogs.
 - **À trancher à la conception** :
   1. ce que la frise d'un backlog montre à la place des phases : les sujets dans l'ordre du fichier, ou regroupés par
      statut (fait, en cours, en attente, idée) ;
