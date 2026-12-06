@@ -1,0 +1,57 @@
+import Foundation
+
+/// Une feuille de route publiée par un Mac : l'enregistrement `Feuille` de la zone, sans rien décoder.
+public struct FeuilleLue: Codable, Sendable, Equatable {
+    public var nom: String
+    public var format: Int
+    public var instantane: Data
+    public var mac: String
+    public var publieLe: Date
+    public init(nom: String, format: Int, instantane: Data, mac: String, publieLe: Date) {
+        self.nom = nom
+        self.format = format
+        self.instantane = instantane
+        self.mac = mac
+        self.publieLe = publieLe
+    }
+}
+
+/// Une session qui attend : l'enregistrement `Attente` de la zone.
+public struct AttenteLue: Codable, Sendable, Equatable {
+    public var nom: String
+    public var feuille: String
+    public var titreFeuille: String
+    public var question: String
+    public var depuis: Date
+    public var mac: String
+    public init(nom: String, feuille: String, titreFeuille: String, question: String, depuis: Date, mac: String) {
+        self.nom = nom
+        self.feuille = feuille
+        self.titreFeuille = titreFeuille
+        self.question = question
+        self.depuis = depuis
+        self.mac = mac
+    }
+}
+
+public enum EnregistrementZone: Codable, Sendable, Equatable {
+    case feuille(FeuilleLue)
+    case attente(AttenteLue)
+}
+
+/// Les enregistrements de la zone, par nom d'enregistrement : ce que le cache garde et ce que la liste lit.
+public struct EtatZone: Codable, Sendable, Equatable {
+    public private(set) var feuilles: [String: FeuilleLue]
+    public private(set) var attentes: [String: AttenteLue]
+
+    public init() {
+        feuilles = [:]
+        attentes = [:]
+    }
+
+    /// Les modifications d'abord, puis les suppressions ; un nom inconnu ne change rien.
+    public mutating func appliquer(modifies: [EnregistrementZone], supprimes: [String]) {
+    }
+
+    public mutating func vider() {}
+}
