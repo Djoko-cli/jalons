@@ -122,6 +122,8 @@ relues, cherchées par le fait :
   - au centre de l'anneau, l'ordre est : la main (attentes), le triangle (avertissement), la coche (feuille finie), puis
     le numéro de phase ;
   - une principale en échec montre le triangle et « en échec », jamais un anneau à 0 % ;
+  - une lecture d'iCloud en échec ou un compte absent mettent aussi le triangle ; le widget garde son dernier état
+    et son heure *(arbitrage de la Tâche 2, 07/12 : contrainte globale « iCloud injoignable est un avertissement »)* ;
   - rien à montrer : « Ouvre Jalons » (jamais lu), « Compte iCloud absent », « iCloud injoignable », « Rien de publié
     par le Mac ».
 - **V5, toucher.** Un widget ouvre la frise de la principale. Dans le moyen, chaque attente ouvre la frise de sa feuille.
@@ -478,17 +480,22 @@ Règles :
 - `heure` : la publication la plus récente des feuilles. Le jour même, « à 16:05 », sinon « le 4 déc. à 16:05 » (forme de
   `heure(_:maintenant:fuseau:)`). Au-delà de `Lecture.seuilAncienne` (strictement), le texte devient « publié à 14:05 »
   (ou « publié le 4 déc. à 14:05 ») et `avertit` vaut vrai. Une publication dans le futur n'est jamais ancienne.
-- `avertit` : sessions illisibles, deux Mac, publication ancienne, ou principale en échec, illisible ou au format plus
-  récent.
-- `changements` : `publication + 3 600 s` s'il est dans le futur, et le minuit suivant dans `fuseau` si l'heure est
-  affichée sous la forme du jour même.
+- `avertit` : sessions illisibles, deux Mac, publication ancienne, principale en échec, illisible ou au format plus
+  récent, ou lien `.injoignable` ou `.compteAbsent` (comme `Lecture.suffixe`).
+- `changements` : `publication + 3 601 s`, première seconde où le seuil strict est franchi, s'il est dans le futur, et
+  le minuit suivant dans `fuseau` si l'heure est affichée sous la forme du jour même.
+
+- *Écarts constatés à l'exécution (07/12)* : la relecture a montré que `publication + 3 600 s` tombait sur le seuil
+  strict, ce qui aurait fait manquer la bascule jusqu'à minuit (point de relecture 5) ; et que le lien n'entrait pas
+  dans `avertit`, contre la contrainte globale. Correction 1 : bascule à `+ 3 601 s`, liée à son effet par un test, et
+  `avertit` pour `.injoignable` et `.compteAbsent` (`anUnreachableICloudWarns`).
 - `vide` reprend `Liste.vide`. `TexteWidget.vide` : `.premiereLecture` « Ouvre Jalons », `.compteAbsent` « Compte
   iCloud absent », `.injoignable` « iCloud injoignable », `.rienPublie` « Rien de publié par le Mac ».
 - `TexteWidget.attentes` : « 1 plan t'attend », « 2 plans t'attendent », « Rien ne t'attend », « Sessions : état
   inconnu ». `TexteWidget.principale` : « Atelier · Phase 3 · 42 % » (titre, point médian, résumé du Mac), puis
   « Atelier · en échec », « Atelier · format plus récent », « Atelier · illisible ».
 
-- [ ] **Étape 1 : écrire les tests, en rouge.** Feuilles et attentes inventées (`Temoins.swift`), date fixe, fuseau
+- [x] **Étape 1 : écrire les tests, en rouge.** Feuilles et attentes inventées (`Temoins.swift`), date fixe, fuseau
   `Asia/Tokyo` :
   - `theMainRoadmapIsTheFirstLineOfTheList` : deux feuilles de rangs 0 et 1, la principale est celle de rang 0, avec
     titre, nom et résumé ;
@@ -504,15 +511,16 @@ Règles :
   - `aPublicationInTheFutureIsFresh` ;
   - `anotherDayShowsTheDate` : « le 4 déc. à 16:05 », fuseau `Asia/Tokyo` ;
   - `aFailedMainRoadmapIsSaidNotZero` : `.echec(texte)`, `avertit`, et `TexteWidget.principale` dit « en échec » ;
-  - `theTurningPointsAreTheOldHourAndMidnight` : `changements` égale `[publication + 3 600, minuit suivant]` dans le
-    fuseau reçu, sans le premier une fois passé ;
+  - `theTurningPointsAreTheOldHourAndMidnight` : `changements` égale `[publication + 3 601, minuit suivant]` dans le
+    fuseau reçu, sans le premier une fois passé ; le résumé évalué à la bascule est orange, une seconde avant il ne l'est
+    pas ;
   - `withoutWaitsTheOtherRoadmapsAreListed` : trois autres au plus, hors principale ;
   - `theEmptyStatesHaveTheirOwnTexts` : les quatre `RaisonVide`, quatre textes distincts ;
   - `theWaitLineTexts` : 1, 2, rien, sessions inconnues.
-- [ ] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
-- [ ] **Étape 3 : écrire `ResumeWidget.swift`.**
-- [ ] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python.
-- [ ] **Étape 5 : mutations** :
+- [x] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
+- [x] **Étape 3 : écrire `ResumeWidget.swift`.**
+- [x] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python.
+- [x] **Étape 5 : mutations** :
   - M1, une attente sans feuille lisible non comptée → `waitsAreCounted…` ;
   - M2, `.rien` sans regarder les sessions → `nothingWaitsOnly…` ;
   - M3, `>=` au lieu de `>` sur `seuilAncienne` → `aPublicationOlderThanAnHour…` ;
@@ -527,7 +535,7 @@ Règles :
 
   Les textes de `TexteWidget` sont tenus par leurs tests d'égalité de chaîne (`theEmptyStatesHaveTheirOwnTexts`,
   `theWaitLineTexts`), sans mutant de plus.
-- [ ] **Étape 6 : commit** sur `notifications-widgets`, cases cochées.
+- [x] **Étape 6 : commit** sur `notifications-widgets`, cases cochées.
 
 Contrôle du relecteur : les textes de `TexteWidget` contre V4 et N3, et l'ordre du centre contre N2 et V4.
 

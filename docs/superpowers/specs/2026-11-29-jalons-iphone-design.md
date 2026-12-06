@@ -280,6 +280,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Mêmes règles que l'app :
   - « Rien ne t'attend » seulement quand chaque feuille dit ses sessions lues, sinon « Sessions : état inconnu » ;
   - une publication de plus de 1 h passe en orange, avec le triangle ;
+  - une lecture d'iCloud en échec, ou un compte absent, met aussi le triangle, l'état et son heure gardés *(arbitrage
+    d'exécution du 07/12/2026, d'après la contrainte « iCloud injoignable est un avertissement » ; à valider par
+    Djoko)* ;
   - rien à montrer : quatre textes, chacun sa raison.
 
   Sur l'écran verrouillé, monochrome, l'attente passe par la main et l'avertissement par le triangle.
