@@ -17,4 +17,8 @@ __pycache__/
 # App iPhone : fichiers générés par XcodeGen et équipe de développement locale
 iPhone/Jalons/Info.plist
 iPhone/Jalons/Jalons.entitlements
+iPhone/Widgets/Info.plist
+iPhone/Widgets/JalonsWidgets.entitlements
+iPhone/Notifications/Info.plist
+iPhone/Notifications/JalonsNotifications.entitlements
 iPhone/Config/Local.xcconfig

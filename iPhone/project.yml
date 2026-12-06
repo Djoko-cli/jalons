@@ -1,4 +1,5 @@
-# Jalons sur l'iPhone : app iOS en lecture seule, qui montre l'état publié par la Jalons du Mac.
+# Jalons sur l'iPhone : app iOS en lecture seule, qui montre l'état publié par la Jalons du Mac, avec une extension de
+# notification et une extension de widgets.
 # Générer : JALONS_ENVIRONNEMENT_CLOUDKIT=Production xcodegen ; vérifier : ./verifier.sh ; installer : ./construire.sh
 name: JalonsiPhone
 options:
@@ -28,6 +29,8 @@ targets:
       - Jalons
       - path: ../Ressources/AppIcon.icon
     dependencies:
+      - target: JalonsWidgets
+      - target: JalonsNotifications
       - package: Jalons
         product: JalonsSnapshot
       - package: Jalons
@@ -45,6 +48,10 @@ targets:
         UILaunchScreen: {}
         UIBackgroundModes:
           - remote-notification
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.djoko-cli.jalons.iphone
+            CFBundleURLSchemes:
+              - jalons
     entitlements:
       path: Jalons/Jalons.entitlements
       properties:
@@ -61,3 +68,73 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.djoko-cli.jalons.iphone
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  JalonsWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - PartageTemoin
+    dependencies:
+      - package: Jalons
+        product: JalonsSnapshot
+      - package: Jalons
+        product: JalonsCore
+      - package: Jalons
+        product: JalonsSignes
+      - package: Jalons
+        product: JalonsLecture
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Jalons
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/JalonsWidgets.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.io.github.djoko-cli.jalons
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.icloud-container-environment: ${JALONS_ENVIRONNEMENT_CLOUDKIT}
+        com.apple.security.application-groups:
+          - group.io.github.djoko-cli.jalons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.djoko-cli.jalons.iphone.widgets
+  JalonsNotifications:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Notifications
+      - PartageTemoin
+    dependencies:
+      - package: Jalons
+        product: JalonsSnapshot
+      - package: Jalons
+        product: JalonsLecture
+      - sdk: WidgetKit.framework
+    info:
+      path: Notifications/Info.plist
+      properties:
+        CFBundleDisplayName: Jalons
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ServiceNotification
+    entitlements:
+      path: Notifications/JalonsNotifications.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.io.github.djoko-cli.jalons
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.icloud-container-environment: ${JALONS_ENVIRONNEMENT_CLOUDKIT}
+        com.apple.security.application-groups:
+          - group.io.github.djoko-cli.jalons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.djoko-cli.jalons.iphone.notifications

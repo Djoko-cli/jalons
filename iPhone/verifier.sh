@@ -8,9 +8,11 @@ cd "$(dirname "$0")" || exit 1
 JALONS_ENVIRONNEMENT_CLOUDKIT=Production xcodegen --quiet; c=$?
 [ "$c" -eq 0 ] || { echo "xcodegen : code $c" >&2; exit "$c"; }
 
-environnement=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-container-environment' Jalons/Jalons.entitlements 2>/dev/null)
-[ "$environnement" = "Production" ] \
-  || { echo "droits générés : environnement iCloud « $environnement » au lieu de « Production »" >&2; exit 1; }
+for droits in Jalons/Jalons.entitlements Widgets/JalonsWidgets.entitlements Notifications/JalonsNotifications.entitlements; do
+  environnement=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-container-environment' "$droits" 2>/dev/null)
+  [ "$environnement" = "Production" ] \
+    || { echo "droits générés ($droits) : environnement iCloud « $environnement » au lieu de « Production »" >&2; exit 1; }
+done
 
 mkdir -p build
 xcodebuild -project JalonsiPhone.xcodeproj -scheme JalonsiPhone -configuration Debug \

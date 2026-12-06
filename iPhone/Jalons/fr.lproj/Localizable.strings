@@ -1,0 +1,2 @@
+/* Texte de la notification d'attente (spec, § 4), rempli par les champs titreFeuille et question de l'enregistrement Attente. */
+"ATTENTE_ALERTE" = "Un plan t'attend — %1$@ : %2$@";

@@ -21,7 +21,11 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Journal.partage.ecrire("lancement", "mode=\(Composition.arguments.fixture == nil ? "normal" : "fixture")")
         application.registerForRemoteNotifications()
-        Task { await Composition.modele.demarrer() }
+        Task {
+            await Composition.modele.demarrer()
+            // Témoin de la Tâche 1 du plan de la phase 5, retiré à la Tâche 5 (jamais en mode -fixture : pas de CKContainer).
+            if Composition.arguments.fixture == nil { await Temoin.demarrer() }
+        }
         return true
     }
 

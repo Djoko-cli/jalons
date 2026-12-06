@@ -42,9 +42,11 @@ fi
 
 echo "== xcodegen (iCloud : $environnement)"
 JALONS_ENVIRONNEMENT_CLOUDKIT="$environnement" xcodegen --quiet
-lu=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-container-environment' Jalons/Jalons.entitlements 2>/dev/null || true)
-[ "$lu" = "$environnement" ] \
-  || { echo "droits générés : environnement iCloud « $lu » au lieu de « $environnement »" >&2; exit 1; }
+for droits in Jalons/Jalons.entitlements Widgets/JalonsWidgets.entitlements Notifications/JalonsNotifications.entitlements; do
+  lu=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-container-environment' "$droits" 2>/dev/null || true)
+  [ "$lu" = "$environnement" ] \
+    || { echo "droits générés ($droits) : environnement iCloud « $lu » au lieu de « $environnement »" >&2; exit 1; }
+done
 
 version=$(date +%Y%m%d%H%M%S)
 echo "== compilation $version (journal complet : iPhone/build/xcodebuild.log)"
