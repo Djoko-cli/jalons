@@ -22,6 +22,26 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
      étape se fera avec toi » ;
   4. l'iPhone : l'instantané publié dans iCloud (phase 3) devra porter le marqueur pour que l'app iOS le montre aussi.
 
+## Une frise par backlog, à côté des feuilles de route (idée de Djoko, 07/12/2026)
+
+**Statut :** à concevoir, après la spec « Jalons sur l'iPhone ».
+
+- **Le besoin** : les frises montrent où en sont les conceptions (specs, plans, phases). Djoko veut aussi une frise
+  dédiée au backlog de chaque projet, pour voir d'un coup d'œil tout ce qui reste à accomplir et les idées encore à
+  examiner ou à faire.
+- **Aujourd'hui** :
+  - les projets de Djoko tiennent leur backlog dans un `backlog.md` (casse libre), à la racine ou dans `docs/`, en
+    sections `## <sujet>` ouvertes par une ligne `**Statut :** …`, « fait (JJ/MM/AAAA) » pour un sujet terminé ;
+  - Orchestre, une autre app de Djoko, lit déjà ces fichiers (`OrchestreCore/Work/WorkTracker.swift`, analyseur
+    couvert par `BacklogParserTests`) : partir de son format et de ses règles plutôt qu'en écrire de nouvelles.
+- **À trancher à la conception** :
+  1. ce que la frise d'un backlog montre à la place des phases : les sujets dans l'ordre du fichier, ou regroupés par
+     statut (fait, en cours, en attente, idée) ;
+  2. comment Jalons trouve les backlogs : ajoutés à la main comme une spec, ou repérés dans les dépôts déjà suivis ;
+  3. les statuts écrits librement (« à concevoir », « à reprendre avec la prochaine version du Mac ») : les états
+     reconnus, et le sort des autres ;
+  4. l'iPhone : les frises de backlog passent-elles aussi dans l'instantané publié dans iCloud ?
+
 ## Phase 3 de l'iPhone : dette reportée au-delà de la 0.6.0 (relectures et banc, 06/12/2026)
 
 **Statut :** les deux tests instables (le test d'écran qui lit le vrai pointeur, et les bornes hautes en temps réel des
