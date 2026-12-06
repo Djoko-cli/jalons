@@ -51,7 +51,20 @@ public struct EtatZone: Codable, Sendable, Equatable {
 
     /// Les modifications d'abord, puis les suppressions ; un nom inconnu ne change rien.
     public mutating func appliquer(modifies: [EnregistrementZone], supprimes: [String]) {
+        for enregistrement in modifies {
+            switch enregistrement {
+            case .feuille(let feuille): feuilles[feuille.nom] = feuille
+            case .attente(let attente): attentes[attente.nom] = attente
+            }
+        }
+        for nom in supprimes {
+            feuilles[nom] = nil
+            attentes[nom] = nil
+        }
     }
 
-    public mutating func vider() {}
+    public mutating func vider() {
+        feuilles = [:]
+        attentes = [:]
+    }
 }
