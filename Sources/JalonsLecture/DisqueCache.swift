@@ -4,7 +4,7 @@ import Foundation
 public actor DisqueCache {
     public init() {}
 
-    public func lire(_ url: URL) -> Result<CacheZone, ErreurCache> { .failure(.absent) }
+    public func lire(_ url: URL) -> Result<CacheZone, ErreurCache> { FichierCache.lire(url) }
 
-    public func ecrire(_ cache: CacheZone, vers url: URL) throws {}
+    public func ecrire(_ cache: CacheZone, vers url: URL) throws { try FichierCache.ecrire(cache, vers: url) }
 }

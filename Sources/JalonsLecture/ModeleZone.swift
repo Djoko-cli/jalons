@@ -27,6 +27,8 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
 
     @ObservationIgnored private let source: any SourceZone
     @ObservationIgnored private let fichierCache: URL?
+    /// Le fichier se lit et s'écrit hors de l'acteur principal, par un acteur qui garde l'ordre des écritures.
+    @ObservationIgnored private let disque = DisqueCache()
     @ObservationIgnored private let journal: @Sendable (String, String) -> Void
     @ObservationIgnored private let horloge: @Sendable () -> Date
     @ObservationIgnored private let fuseau: TimeZone
@@ -111,49 +113,22 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         }
     }
 
-    /// Ce que lit une lecture avant de remplacer l'état : une copie, le jeton où elle en est et ses comptes.
-    private struct Brouillon {
-        var etat: EtatZone
-        var jeton: Data?
-        var pages = 0, modifies = 0, supprimes = 0, ignores = 0
-    }
-
     private func lireUneFois(_ raison: RaisonLecture) async -> ResultatLecture {
-        chargerCacheSiBesoin()
+        await chargerCacheSiBesoin()
         let debut = ContinuousClock.now
-        // Partie de nil, une lecture ne garde rien de l'état en mémoire : un enregistrement qu'elle ne rend pas disparaît.
-        var brouillon = Brouillon(etat: jeton == nil ? EtatZone() : etatCourant, jeton: jeton)
+        let journal = self.journal
         do {
-            do {
-                try await parcourir(&brouillon)
-            } catch ErreurLecture.jetonPerime {
+            // La lecture commune : partie de nil, elle ne garde rien de l'état en mémoire ; un jeton périmé relit tout depuis nil.
+            let lu = try await LectureZone.lire(source: source, etat: etatCourant, jeton: jeton, surReprise: {
                 journal("lecture", "raison=\(raison.rawValue) jeton=perime relecture=depuis-zero")
-                brouillon = Brouillon(etat: EtatZone(), jeton: nil, pages: brouillon.pages, modifies: brouillon.modifies,
-                                      supprimes: brouillon.supprimes, ignores: brouillon.ignores)
-                try await parcourir(&brouillon)
-            }
+            })
+            return await conclureSucces(lu, raison: raison, debut: debut)
         } catch {
-            return conclureEchec(error, raison: raison)
-        }
-        return conclureSucces(brouillon, raison: raison, debut: debut)
-    }
-
-    /// Appelle la source tant que `encore` est vrai, sur le brouillon seulement.
-    private func parcourir(_ brouillon: inout Brouillon) async throws {
-        var encore = true
-        while encore {
-            let page = try await source.changements(depuis: brouillon.jeton)
-            brouillon.etat.appliquer(modifies: page.modifies, supprimes: page.supprimes)
-            brouillon.jeton = page.jeton
-            brouillon.pages += 1
-            brouillon.modifies += page.modifies.count
-            brouillon.supprimes += page.supprimes.count
-            brouillon.ignores += page.ignores
-            encore = page.encore
+            return await conclureEchec(error, raison: raison)
         }
     }
 
-    private func conclureSucces(_ brouillon: Brouillon, raison: RaisonLecture, debut: ContinuousClock.Instant) -> ResultatLecture {
+    private func conclureSucces(_ brouillon: LectureZone.Resultat, raison: RaisonLecture, debut: ContinuousClock.Instant) async -> ResultatLecture {
         let maintenant = horloge()
         let etatChange = brouillon.etat != etatCourant
         let modifie = etatChange || brouillon.jeton != jeton
@@ -162,9 +137,8 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         lien = .lu(maintenant)
         luLe = maintenant
         premierEchec = nil
-        if modifie { ecrireCache() }
-        let duree = debut.duration(to: .now).components
-        let ms = duree.seconds * 1000 + duree.attoseconds / 1_000_000_000_000_000
+        if modifie { await ecrireCache() }
+        let ms = LectureZone.millisecondes(depuis: debut)
         journal("lecture", "raison=\(raison.rawValue) pages=\(brouillon.pages) modifies=\(brouillon.modifies) supprimes=\(brouillon.supprimes) "
                 + "ignores=\(brouillon.ignores) feuilles=\(etatCourant.feuilles.count) attentes=\(etatCourant.attentes.count) ms=\(ms)")
         publier(.icloud)
@@ -172,9 +146,9 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         return etatChange ? .changee : .inchangee
     }
 
-    private func conclureEchec(_ erreurBrute: Error, raison: RaisonLecture) -> ResultatLecture {
-        let erreur = (erreurBrute as? ErreurLecture) ?? .passagere("erreur=inattendue")
-        journal("echec", "raison=\(raison.rawValue) erreur=\(nom(erreur))")
+    private func conclureEchec(_ erreurBrute: Error, raison: RaisonLecture) async -> ResultatLecture {
+        let erreur = LectureZone.erreurLecture(erreurBrute)
+        journal("echec", "raison=\(raison.rawValue) erreur=\(LectureZone.nom(erreur))")
         let maintenant = horloge()
         switch erreur {
         case .zoneAbsente:
@@ -183,7 +157,7 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
             luLe = maintenant
             lien = .zoneAbsente
             premierEchec = nil
-            ecrireCache()
+            await ecrireCache()
         case .compteAbsent:
             // état et jeton gardés
             lien = .compteAbsent
@@ -199,20 +173,10 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         return .echec
     }
 
-    private func nom(_ erreur: ErreurLecture) -> String {
-        switch erreur {
-        case .jetonPerime: "jetonPerime"
-        case .zoneAbsente: "zoneAbsente"
-        case .compteAbsent: "compteAbsent"
-        case .passagere(let code): "passagere(\(TexteSource.filtrer(code)))"
-        case .definitive(let code): "definitive(\(TexteSource.filtrer(code)))"
-        }
-    }
-
     // MARK: - Le cache
 
     /// Dans la section gardée : appelé au début de chaque lecture, donc avant toute lecture, quelle que soit la demande.
-    private func chargerCacheSiBesoin() {
+    private func chargerCacheSiBesoin() async {
         guard !cacheCharge else { return }
         cacheCharge = true
         guard let fichierCache else {
@@ -220,7 +184,8 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
             publier(.depart)
             return
         }
-        switch FichierCache.lire(fichierCache) {
+        let lu = await disque.lire(fichierCache)
+        switch lu {
         case .success(let cache):
             etatCourant = cache.etat
             jeton = cache.jeton
@@ -240,10 +205,12 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         }
     }
 
-    private func ecrireCache() {
+    /// Le couple (état, jeton) à écrire est pris avant l'attente : l'acteur du disque garde l'ordre des écritures.
+    private func ecrireCache() async {
         guard let fichierCache else { return }
+        let cache = CacheZone(etat: etatCourant, jeton: jeton, luLe: luLe)
         do {
-            try FichierCache.ecrire(CacheZone(etat: etatCourant, jeton: jeton, luLe: luLe), vers: fichierCache)
+            try await disque.ecrire(cache, vers: fichierCache)
         } catch {
             journal("cache", "ecriture=echec")
         }
@@ -257,7 +224,7 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
             journal("abonnement", TexteSource.filtrer(try await source.abonner()))
             return true
         } catch {
-            journal("abonnement", "echec erreur=\(nom((error as? ErreurLecture) ?? .passagere("erreur=inattendue")))")
+            journal("abonnement", "echec erreur=\(LectureZone.nom(LectureZone.erreurLecture(error)))")
             return false
         }
     }
