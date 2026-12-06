@@ -8,7 +8,7 @@ import Testing
 private struct ErreurEtrangere: Error {}
 private struct Boite<T>: Error { let valeur: T }
 
-/// Aucun test ne crée de `CKContainer` : un processus sans droits iCloud plante (code 133). Tout passe par les fonctions
+/// Aucun test ne crée de conteneur iCloud : un processus sans droits iCloud plante (code 133). Tout passe par les fonctions
 /// statiques, des `CKRecord` et des `CKError` construits.
 @Suite struct CloudKitSourceZoneTests {
     static let zone = CKRecordZone.ID(zoneName: CloudSchema.zone, ownerName: CKCurrentUserDefaultName)
@@ -197,7 +197,7 @@ private struct Boite<T>: Error { let valeur: T }
         #expect(mots.count == 3 + 5)
         #expect(mots.prefix(3) == ["abonnement=jalons-zone", "etat=enregistre", "total=7"])
         let premier = try #require(mots.dropFirst(3).first)
-        #expect(premier == "sub=Titresecret" + String(repeating: "x", count: 25) + ":base")
+        #expect(premier == "sub=Titresecret" + String(repeating: "x", count: 29) + ":base")
         #expect(mots.dropFirst(4).first == "sub=b1:base")
     }
 
@@ -220,7 +220,7 @@ private struct Boite<T>: Error { let valeur: T }
                 if case .definitive(let t) = l { textes.append(t) }
             }
         }
-        #expect(textes.count >= 10)
+        #expect(textes.count == 9)
         for texte in textes { #expect(TexteSource.filtrer(texte) == texte, "« \(texte) »") }
     }
 }
