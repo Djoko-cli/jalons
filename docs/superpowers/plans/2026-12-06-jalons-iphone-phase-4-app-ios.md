@@ -1192,7 +1192,7 @@ tuiles en mode sombre, titres sur plusieurs lignes alignés comme sur le Mac.
 
 ### Tâche 10 : report sur `main`, spec, backlog et clôture
 
-- [ ] **Étape 1 : spec et backlog, dans la copie.**
+- [x] **Étape 1 : spec et backlog, dans la copie.**
   - Spec : case « Phase 4 » cochée. Dans « Risques », le fait de l'abonnement de zone en Production, constaté au banc,
     et les mesures (fraîcheur, délai, arrière-plan). Au § 3, ce que P1 à P6 ont donné au banc. Les écarts reportés au
     commit du plan (forme « 16:05 », compte absent, ancien Mac, cache d'un autre compte) se relisent contre le banc.
