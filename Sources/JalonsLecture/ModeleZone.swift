@@ -139,7 +139,8 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
 
     private func conclureSucces(_ brouillon: Brouillon, raison: RaisonLecture, debut: ContinuousClock.Instant) -> ResultatLecture {
         let maintenant = horloge()
-        let modifie = brouillon.etat != etatCourant || brouillon.jeton != jeton
+        let etatChange = brouillon.etat != etatCourant
+        let modifie = etatChange || brouillon.jeton != jeton
         etatCourant = brouillon.etat
         jeton = brouillon.jeton
         lien = .lu(maintenant)
@@ -150,11 +151,13 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         let ms = duree.seconds * 1000 + duree.attoseconds / 1_000_000_000_000_000
         journal("lecture", "raison=\(raison.rawValue) pages=\(brouillon.pages) modifies=\(brouillon.modifies) supprimes=\(brouillon.supprimes) "
                 + "ignores=\(brouillon.ignores) feuilles=\(etatCourant.feuilles.count) attentes=\(etatCourant.attentes.count) ms=\(ms)")
-        return publier(.icloud) ? .changee : .inchangee
+        publier(.icloud)
+        // `.changee` dit que l'état de la zone a changé, pas que la liste a vieilli avec l'horloge.
+        return etatChange ? .changee : .inchangee
     }
 
     private func conclureEchec(_ erreurBrute: Error, raison: RaisonLecture) -> ResultatLecture {
-        let erreur = (erreurBrute as? ErreurLecture) ?? .passagere("erreur-inattendue")
+        let erreur = (erreurBrute as? ErreurLecture) ?? .passagere("erreur=inattendue")
         journal("echec", "raison=\(raison.rawValue) erreur=\(nom(erreur))")
         let maintenant = horloge()
         switch erreur {
@@ -185,8 +188,8 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         case .jetonPerime: "jetonPerime"
         case .zoneAbsente: "zoneAbsente"
         case .compteAbsent: "compteAbsent"
-        case .passagere(let code): "passagere(\(code))"
-        case .definitive(let code): "definitive(\(code))"
+        case .passagere(let code): "passagere(\(TexteSource.filtrer(code)))"
+        case .definitive(let code): "definitive(\(TexteSource.filtrer(code)))"
         }
     }
 
@@ -235,10 +238,10 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     @discardableResult
     private func abonner() async -> Bool {
         do {
-            journal("abonnement", try await source.abonner())
+            journal("abonnement", TexteSource.filtrer(try await source.abonner()))
             return true
         } catch {
-            journal("abonnement", "echec erreur=\(nom((error as? ErreurLecture) ?? .passagere("erreur-inattendue")))")
+            journal("abonnement", "echec erreur=\(nom((error as? ErreurLecture) ?? .passagere("erreur=inattendue")))")
             return false
         }
     }
@@ -260,5 +263,25 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         journal("rendu", "source=\(origine.rawValue) lignes=\(lignes) vide=\(vide) change=\(change ? "oui" : "non")")
         surPublication?(nouvelle)
         return change
+    }
+}
+
+/// Tout texte venu de la source passe ici avant le journal : seule la forme `clé=valeur` (mots séparés par une espace)
+/// reste, tout autre texte devient `texte=masque`.
+enum TexteSource {
+    static func filtrer(_ texte: String) -> String {
+        let mots = texte.split(separator: " ", omittingEmptySubsequences: false)
+        guard !mots.isEmpty, mots.count <= 8, mots.allSatisfy(motValide) else { return "texte=masque" }
+        return texte
+    }
+
+    private static func motValide(_ mot: Substring) -> Bool {
+        let morceaux = mot.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+        guard morceaux.count == 2 else { return false }
+        let cle = morceaux[0], valeur = morceaux[1]
+        guard (1...24).contains(cle.utf8.count), (1...48).contains(valeur.utf8.count) else { return false }
+        return cle.utf8.allSatisfy { ($0 >= 97 && $0 <= 122) || $0 == 95 }
+            && valeur.utf8.allSatisfy { ($0 >= 97 && $0 <= 122) || ($0 >= 65 && $0 <= 90) || ($0 >= 48 && $0 <= 57)
+                || $0 == 95 || $0 == 46 || $0 == 58 || $0 == 45 }
     }
 }
