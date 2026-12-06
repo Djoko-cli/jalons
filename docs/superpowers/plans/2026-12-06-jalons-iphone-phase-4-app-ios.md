@@ -418,7 +418,7 @@ Table relevée dans `TimelineView.swift` à `9b6303b` :
 - Une tâche dont toutes les cases sont reportées a le statut `.done` (`Progress.swift:15-17`) : `TaskIcon` et
   `SnapshotBuilder` la disent déjà « reportée » tous les deux, et le passage par `taskState` ne change aucun signe.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - `everyTaskStateHasTheMacSign` et `everyStepStateHasTheMacSign` : chaque ligne du tableau, glyphe, teinte et
     libellé.
   - `aQuestionWinsOverAReview` : `[.review, .question]` donne la main ; `[.review]` les lunettes ; `[]` nil.
@@ -430,22 +430,22 @@ Table relevée dans `TimelineView.swift` à `9b6303b` :
   - `theSnapshotStatesArePublicAndUnchanged` (`SnapshotBuilderTests`) : `taskState(total: 0, deferred: 2,
     status: .done)` rend `.deferred` ; les trois autres cas de `TaskStatus` ; les quatre cas de `stepState` ; les trois
     de `phaseState`.
-- [ ] **Étape 2 : lancer et voir rouge.** `swift test --filter "SignesTests|WaitPresentationTests|SnapshotBuilderTests"`
+- [x] **Étape 2 : lancer et voir rouge.** `swift test --filter "SignesTests|WaitPresentationTests|SnapshotBuilderTests"`
   (forme vérifiée le 03/12 avec deux suites). Le commit des tests porte les signatures vides qui les font compiler.
-- [ ] **Étape 3 : écrire `JalonsSignes`, les variantes et les conversions publiques.** Dans `Package.swift` :
+- [x] **Étape 3 : écrire `JalonsSignes`, les variantes et les conversions publiques.** Dans `Package.swift` :
   - la cible `JalonsSignes`, qui dépend de `JalonsCore` et de `JalonsSnapshot`, et le produit
     `.library(name: "JalonsSignes", targets: ["JalonsSignes"])` ;
   - la cible de test `JalonsSignesTests` ;
   - la cible `Jalons` dépend aussi de `JalonsSignes`.
-- [ ] **Étape 4 : la frise du Mac s'en sert.** `Node`, `StepIcon` et `TaskIcon` disparaissent de `TimelineView.swift`
+- [x] **Étape 4 : la frise du Mac s'en sert.** `Node`, `StepIcon` et `TaskIcon` disparaissent de `TimelineView.swift`
   au profit des vues de `JalonsSignes`, appelées avec les conversions publiques. Les glyphes d'attente, de copie,
   d'échec et d'avertissement passent par `Signes`. Contrôle, relevé avant et après, résultat noté au registre (avant,
   le 06/12 : 12 lignes dans `TimelineView.swift` et 1 dans `MenuBarIcon.swift`) :
   `git grep -n -E '"(checkmark\.circle\.fill|circle\.lefthalf\.filled|arrow\.turn\.down\.right(\.circle)?|arrowtriangle\.right\.fill|arrow\.triangle\.branch|exclamationmark\.triangle\.fill|hand\.raised\.fill|eyeglasses)"' -- Sources/Jalons`
   ne rend plus rien (observation 0321 : pas de `\d` ni de `\s` dans un motif de `git grep`).
-- [ ] **Étape 5 : lancer et voir vert** : cinq bilans et les tests Python. Puis compilation de `JalonsSignes` pour iOS,
+- [x] **Étape 5 : lancer et voir vert** : cinq bilans et les tests Python. Puis compilation de `JalonsSignes` pour iOS,
   masquée, code capturé : `xcodebuild -scheme JalonsSignes -destination 'generic/platform=iOS' -derivedDataPath build/dd-ios build`.
-- [ ] **Étape 6 : captures de la frise du Mac, avant et après.**
+- [x] **Étape 6 : captures de la frise du Mac, avant et après.**
   - Recopier dans l'espace du plan `monter-demo.sh`
     (`.superpowers/sdd/2026-12-02-jalons-iphone-phase-2-attentes/demo/`). C'est la démo inventée de la phase 2 : un
     dépôt à quatre phases, une copie de travail et trois fiches (question sur la feuille entière, question sur un plan,
@@ -464,13 +464,13 @@ Table relevée dans `TimelineView.swift` à `9b6303b` :
     (`ecart-e-f.txt` ; deux passages d'un même binaire ne donnent pas le même fichier). Seuil : trois fois le bruit
     remesuré sur la démo, et au moins 20 pixels. Au-delà, la région se regarde et s'explique. Le relecteur lit les
     images côte à côte.
-- [ ] **Étape 7 : mutations** :
+- [x] **Étape 7 : mutations** :
   - M1, `tache(.inProgress)` prend `circle` → `everyTaskStateHasTheMacSign` échoue ;
   - M2, `attente` rend les lunettes quand une question est mêlée → `aQuestionWinsOverAReview` échoue ;
   - M3, `Teinte.attente` devient `.blue` → `theTintsAreTheChannelsOfTheSpec` échoue ;
   - M4, `waitHeadline(kind:)` dit « À relire » pour une question → `theSimpleWaitTextsMatchTheWaitOnes` échoue ;
   - M5, `taskState` perd le cas « toutes reportées » → `theSnapshotStatesArePublicAndUnchanged` échoue.
-- [ ] **Étape 8 : commit** sur `app-ios`, cases cochées.
+- [x] **Étape 8 : commit** sur `app-ios`, cases cochées.
 
 Contrôle du relecteur : relire le tableau contre `TimelineView.swift` de `main`, ligne à ligne ; lire les captures côte
 à côte ; vérifier que la cible `Jalons` n'a plus de glyphe codé en dur pour un état que l'iPhone montre aussi.
