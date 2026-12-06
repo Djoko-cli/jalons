@@ -36,6 +36,9 @@ import Testing
             ("finie avant aucun", unique(instantane: Temoin.instantane(phases: [finie])), .finie),
             ("phase courante", unique(instantane: Temoin.instantane(phases: [courante])), .phase(3)),
             ("aucun", unique(instantane: Temoin.instantane(phases: [Temoin.phase(.upcoming)])), .aucun),
+            ("principale en échec", unique(instantane: Temoin.instantane(failure: "Échec", phases: [courante])), .avertissement),
+            ("deux Mac", Temoin.etat([Temoin.feuille("F-0", mac: "MAC-1", instantane: Temoin.instantane(phases: [courante])),
+                                      Temoin.feuille("F-1", mac: "MAC-2", instantane: Temoin.instantane(phases: [courante]))]), .avertissement),
         ]
         for (nom, etat, attendu) in cas {
             #expect(resume(etat).centre == attendu, Comment(rawValue: nom))
@@ -147,14 +150,26 @@ import Testing
         #expect(!resume(Temoin.etat([Temoin.feuille("F-0"), Temoin.feuille("F-1")])).avertit)
     }
 
-    @Test func theTurningPointsAreTheOldHourAndMidnight() {
+    @Test func theTurningPointsAreTheOldHourAndMidnight() throws {
         let publication = Temoin.date(12, 4, 16, 30)
         let minuit = Temoin.date(12, 5, 0, 0)
-        #expect(resume(unique(publication)).changements == [publication.addingTimeInterval(3_600), minuit])
+        #expect(resume(unique(publication)).changements == [publication.addingTimeInterval(3_601), minuit])
+        // Le seuil est strict : le point de bascule est la première seconde où l'heure devient ancienne.
+        let bascule = try #require(resume(unique(publication)).changements.first)
+        #expect(resume(unique(publication), maintenant: bascule).heure?.avertit == true)
+        #expect(resume(unique(publication), maintenant: bascule.addingTimeInterval(-1)).heure?.avertit == false)
         #expect(resume(unique(publication), maintenant: Temoin.date(12, 4, 17, 35)).changements == [minuit])
         // Une publication de la veille s'affiche avec sa date : plus de minuit à attendre.
         let veille = Temoin.date(12, 4, 23, 50)
-        #expect(resume(unique(veille), maintenant: Temoin.date(12, 5, 0, 10)).changements == [Temoin.date(12, 5, 0, 50)])
+        #expect(resume(unique(veille), maintenant: Temoin.date(12, 5, 0, 10)).changements == [Temoin.date(12, 5, 0, 50).addingTimeInterval(1)])
+    }
+
+    @Test func anUnreachableICloudWarns() {
+        let injoignable = resume(unique(), lien: .injoignable(depuis: ResumeWidgetTests.maintenant))
+        #expect(injoignable.avertit)
+        #expect(injoignable.centre == .avertissement)
+        #expect(resume(unique(), lien: .compteAbsent).avertit)
+        #expect(!resume(unique()).avertit)
     }
 
     @Test func withoutWaitsTheOtherRoadmapsAreListed() {

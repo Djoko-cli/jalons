@@ -45,11 +45,14 @@ public struct ResumeWidget: Sendable, Equatable {
     public var autres: [AutreFeuilleWidget]
     public var heure: HeureWidget?
     public var avertit: Bool
+    /// Instants où le résumé change sans lecture, croissants : une seconde après le seuil d'une heure (le seuil est strict),
+    /// puis minuit si l'heure s'affiche sous la forme du jour même.
     public var changements: [Date]
 }
 
 extension Lecture {
-    /// Ce qu'un widget montre : la principale, le centre de l'anneau, les attentes, l'heure de la publication.
+    /// Ce qu'un widget montre : la principale, le centre de l'anneau, les attentes, l'heure de la publication
+    /// (la plus récente de toutes les feuilles, illisibles comprises).
     /// Une logique pure : le fournisseur de widgets ne fait que la lire.
     public static func resumeWidget(_ etat: EtatZone, lien: Lien, maintenant: Date, fuseau: TimeZone = .current) -> ResumeWidget {
         let liste = Lecture.liste(etat, lien: lien, maintenant: maintenant, fuseau: fuseau)
@@ -57,6 +60,7 @@ extension Lecture {
         let principale = premiere.map { PrincipaleWidget(nom: $0.id, titre: $0.titre, etat: etatPrincipale($0.contenu)) }
         let instantanePrincipale = premiere.flatMap { instantane(etat.feuilles[$0.id]) }
 
+        // Toutes les attentes de l'état, feuille absente comprise.
         let nombre = etat.attentes.count
         let ligneAttentes: LigneAttentes = nombre > 0 ? .nombre(nombre) : (liste.sessionsIllisibles ? .sessionsInconnues : .rien)
 
@@ -91,6 +95,7 @@ extension Lecture {
             }
         }
         let avertit = liste.sessionsIllisibles || liste.deuxMac || heure?.avertit == true || principaleEnDefaut
+            || Lecture.suffixe(lien) != nil
 
         let centre: CentreAnneau
         if nombre > 0 {
@@ -109,7 +114,7 @@ extension Lecture {
         calendrier.timeZone = fuseau
         var changements: [Date] = []
         if let publication {
-            let heureAncienne = publication.addingTimeInterval(seuilAncienne)
+            let heureAncienne = publication.addingTimeInterval(seuilAncienne + 1)
             if heureAncienne > maintenant { changements.append(heureAncienne) }
             if calendrier.isDate(publication, inSameDayAs: maintenant),
                let minuit = calendrier.date(byAdding: .day, value: 1, to: calendrier.startOfDay(for: maintenant)) {
