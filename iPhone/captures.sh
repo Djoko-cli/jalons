@@ -32,13 +32,13 @@ attendus() {
   case "$1" in
     complet) echo "Atelier|Verger|phare|Serre|Cuisine|Format plus récent|Instantané illisible|Attentes sans frise|sessions illisible|Mis à jour" ;;
     deux-mac) echo "Deux Mac publient|Studio-T1|Portable-T2|Atelier|Verger|Mis à jour" ;;
-    ancienne) echo "Atelier|n'a rien publié|dernière publication" ;;
+    ancienne) echo "Atelier|publié depuis 2 h|dernière publication" ;;
     injoignable) echo "Atelier|Verger|phare|Mis à jour|iCloud injoignable" ;;
     vide-premiere-lecture) echo "Lecture d'iCloud" ;;
     vide-compte) echo "Connecte-toi|Réglages" ;;
     vide-injoignable) echo "iCloud injoignable|rien à montrer" ;;
     vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
-    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|Monter les fermes|Couper les pièces" ;;
+    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Monter les fermes|Couper les pièces" ;;
     complet/atelier/pied) echo "PHASE 3|Couverture|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
     complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
     complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;

@@ -79,7 +79,7 @@ enum Fixtures {
             mac: macPrincipal, cle: "atelier", rang: 1, titre: "Atelier fictif", avancement: 0.5, publieLe: publie,
             maintenant: maintenant, sessions: .incomplete, avertissements: ["Plan sans case à cocher : plan-vide.md"],
             phases: [phase(1, "Fondations", .done, 1, sousTitre: "4 tâches sur 4", plans: [plan("plan-1", "Premier plan", 4, 4)]),
-                     phase(2, "Charpente", .current, 0.5, sousTitre: "2 tâches sur 4", illisibles: ["plan-casse.md"],
+                     phase(2, "Charpente, fermes et contreventement de l'atelier d'essai", .current, 0.5, sousTitre: "2 tâches sur 4", illisibles: ["plan-casse.md"],
                            plans: [planDetaille(attentes: [attente("attente-plan", .review, "Relire la charpente", "Session B",
                                                                    depuis: maintenant.addingTimeInterval(-3_000))]),
                                    plan("plan-annexe", "Plan annexe", 0, 2)]),
@@ -143,7 +143,7 @@ enum Fixtures {
         }
         return PlanSnapshot(
             name: "plan-2", title: "Second plan", copyName: "copie-essai", checked: 2, total: 5, deferred: 1,
-            tasks: [tache("Poser les poutres", .done, compte: "2/2"),
+            tasks: [tache("Poser les poutres maîtresses et les chevrons de l'atelier d'essai", .done, compte: "2/2"),
                     tache("Monter les fermes", .inProgress, suivante: true, compte: "1/3", etapes: [
                         StepSnapshot(label: "Tracer les gabarits", state: .done),
                         StepSnapshot(label: "Couper les pièces", state: .next),
