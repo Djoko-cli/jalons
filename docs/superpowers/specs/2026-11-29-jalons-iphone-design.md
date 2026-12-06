@@ -188,6 +188,39 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   06/12/2026)* Un ancien Mac qui ne publie plus garde ce bandeau tant que ses enregistrements restent dans la zone ;
   leur nettoyage viendra si le cas se présente. Après un changement de compte iCloud sur l'iPhone, le cache de l'ancien
   compte se montre jusqu'à la première lecture.
+- **Ce que le banc a donné** (phase 4, 06-07/12/2026, vrai iPhone et vrai Mac, app construite en Production) :
+  - P1, la liste : première lecture de 5 pages, 5 feuilles et 7 attentes en 3,8 s, comptes égaux à ceux du relevé
+    `-releveICloud` du Mac.
+  - P2, la frise : celle de l'iPhone et celle du Mac sont identiques à l'œil, côte à côte (glyphes, teintes, nœuds,
+    dépliage). Deux écarts, relevés par Djoko et corrigés avant le report, validés ensuite sur l'iPhone : le contraste
+    des tuiles des phases en mode sombre, et les titres de plusieurs lignes, alignés à gauche comme sur le Mac.
+  - P3, le pied : la forme « Mis à jour par le Mac à HH:MM » (celle de `Wording.updated`) est vue au banc. Hors ligne
+    (mode Avion), l'écran garde son contenu et le pied ajoute « · iCloud injoignable » en orange ; le retour du réseau
+    rétablit le pied normal.
+  - P4 et P5, les états du vide et les cas rares : pas de mesure propre au banc ; ils restent couverts par les tests et
+    les captures aux valeurs inventées (voir les écarts ci-dessous).
+  - P6, la mise à jour : à l'ouverture (5 lancements à froid), la liste du cache s'affiche en 0,06 s et celle lue dans
+    iCloud en 0,51 s environ, 5 fois sur 5 sous les 3 s ; chaque lecture compte 1 page et 0 modifié, donc le jeton de
+    changements survit au cache. Case cochée sur le Mac, app au premier plan : de l'écriture à l'écran 1,4 / 12,0 /
+    13,1 / 13,2 / 4,3 s, 5 sur 5 sous les 30 s ; la notification silencieuse arrive 0,1 à 0,2 s après la publication du
+    Mac, et la variance vient de la cadence de publication du Mac. L'option « relecture toutes les 15 s » n'a pas servi.
+    App suspendue en arrière-plan : aucune notification délivrée en 40 s ; elle arrive à la réouverture, et l'écran est à
+    jour 0,6 s après.
+- **Les quatre écarts reportés au commit du plan, relus contre le banc** :
+  - la forme de l'heure, « Mis à jour par le Mac à HH:MM » : **vue** au banc ;
+  - « compte iCloud absent » pour un iCloud déconnecté : **non provoqué** (couvert par les tests et les scénarios
+    inventés) ;
+  - l'ancien Mac qui garde le bandeau « Deux Mac publient » : **non provoqué** (même couverture) ;
+  - le cache d'un autre compte montré jusqu'à la première lecture : **non provoqué** (même couverture).
+- **Arbitrages d'exécution qui changent ce que cette section décrit** (phase 4) :
+  - les textes d'erreur et le compte rendu du journal de l'app s'écrivent en `clé=valeur`, tirés de la source de l'erreur
+    et non d'un message traduit ; le refus de Production se lit par le mot fixe `refus=production`, jamais par le
+    message anglais du serveur ;
+  - le pied de la frise est épinglé en bas de l'écran : il ne défile plus avec la frise ;
+  - le symbole d'une tâche reportée est `arrow.down.right.circle` : le symbole d'origine (`arrow.turn.down.right.circle`)
+    n'existe pas, et la tâche s'affichait sans icône. Le changement est dans le module partagé : la frise du Mac le
+    prend à sa prochaine version ;
+  - les tuiles des phases prennent les fonds groupés d'iOS (choix de Djoko, au banc).
 
 ### 4. Les notifications
 
@@ -201,11 +234,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Un réglage de l'app coupe ou rétablit l'abonnement.
 - L'effacement d'une notification d'attente résolue (propriétés perçues) suppose que l'app voie les notifications
   livrées par CloudKit parmi les siennes : constaté (phase 1, 02/12/2026), l'app les liste et les retire.
-- L'abonnement naît en Development avant toute publication : CloudKit refuse de le créer directement en Production
-  (« attempting to create a subscription in a production container » ; page `CKSubscription` d'Apple). Constaté en
+- **Pour un abonnement de requête**, l'abonnement naît en Development avant toute publication : CloudKit refuse de le
+  créer directement en Production (« attempting to create a subscription in a production container » ; page `CKSubscription` d'Apple). Constaté en
   phase 1 (02/12/2026) : accepté en Production après sa création en Development, sans que le déploiement suivant ait
   porté de changement (cause non départagée : création préalable, ou délai après le premier déploiement). La phase 5
-  crée l'abonnement en Development, puis vérifie sa création en Production.
+  crée l'abonnement en Development, puis vérifie sa création en Production. **Pour l'abonnement de zone de l'app iOS**
+  (phase 4), le banc l'a créé en Production du premier coup (voir « Risques »).
 
 ### 5. Les widgets
 
@@ -298,9 +332,17 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   à CloudKit.
 - **Supposé** : un lien profond ouvrirait une session de l'app Claude ; le schéma `claude://` existe, le chemin d'une
   session est inconnu. Hors du cœur : à explorer après la phase 5.
-- **Supposé** : un abonnement de zone silencieux se crée directement en Production. La phase 1 a vu CloudKit refuser un
-  abonnement de requête créé directement en Production. Mesure : banc de la phase 4, recette prête (créer d'abord en
-  Development).
+- **Constaté** (banc de la phase 4, 06/12/2026) : un abonnement de zone (`CKRecordZoneSubscription`, `jalons-zone`) se
+  crée **directement en Production, du premier coup** (journal : `abonnement=jalons-zone etat=enregistre total=1`).
+  La recette « créer d'abord en Development » (`construire.sh --development`) n'a pas servi. Le refus de la phase 1
+  visait un abonnement de requête sur `Attente`, pas un abonnement de zone.
+- **Constaté** (banc de la phase 4, 06-07/12/2026) : fraîcheur à l'ouverture, 5 lancements à froid sur 5 sous les 3 s
+  (cache à 0,06 s, iCloud à 0,51 s environ) ; case cochée sur le Mac, app au premier plan, 5 sur 5 sous les 30 s
+  (1,4 à 13,2 s, la variance vient de la cadence de publication du Mac) ; notification silencieuse reçue au premier
+  plan 0,1 à 0,2 s après la publication.
+- **Constaté** (banc de la phase 4) : **pas de réveil en arrière-plan** : aucune notification n'est délivrée à l'app
+  suspendue en 40 s ; elle arrive à la réouverture, et l'écran est à jour 0,6 s après. Mesure d'entrée de la phase 5
+  (widgets, notification d'attente résolue).
 - **Constaté** (06/12/2026, témoins du plan de la phase 4) : `JalonsCore` et `JalonsSnapshot` compilent pour iOS,
   dans un projet XcodeGen qui référence le paquet par chemin local ; une app iOS non signée s'installe, se lance et se
   capture dans le simulateur iOS 27.0.
@@ -317,7 +359,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - [x] Phase 1 : essai témoin iCloud
 - [x] Phase 2 : attentes des sessions sur le Mac
 - [x] Phase 3 : publication de l'état dans iCloud
-- [ ] Phase 4 : app iOS, liste et frises
+- [x] Phase 4 : app iOS, liste et frises
 - [ ] Phase 5 : notifications et widgets
 - [ ] Phase 6 : Activité en direct, en option
 

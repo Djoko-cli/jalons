@@ -25,8 +25,8 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 ## Phase 3 de l'iPhone : dette reportée au-delà de la 0.6.0 (relectures et banc, 06/12/2026)
 
 **Statut :** les deux tests instables (le test d'écran qui lit le vrai pointeur, et les bornes hautes en temps réel des
-tests de reprise de l'éditeur) entrent dans la Tâche 1 du plan de la phase 4. Le reste est reporté à la prochaine
-version du Mac : relu dans le code, aucun de ces mineurs ne change ce que l'iPhone lit. *(décision de Djoko,
+tests de reprise de l'éditeur) ont été stabilisés le 06/12/2026, dans la Tâche 1 du plan de la phase 4. Le reste attend
+la prochaine version du Mac (décision D1 : aucune version du Mac dans la phase 4) : relu dans le code, aucun de ces mineurs ne change ce que l'iPhone lit. *(décision de Djoko,
 06/12/2026)*
 
 - **Libellé du journal de publication.** Une publication portée par un changement peut sortir avec `raison=battement`.
@@ -52,3 +52,39 @@ version du Mac : relu dans le code, aucun de ces mineurs ne change ce que l'iPho
     `PROFIL_APPROVISIONNEMENT` non exportée ignorée sans message ;
   - tests : une quinzaine de retouches (témoins, noms, délais réels, deux mutants survivants, un test d'écran instable).
   - La liste complète, avec fichiers et lignes, est dans l'espace du plan de la phase 3, gardé hors du dépôt.
+
+## Phase 4 de l'iPhone : mineurs de la relecture finale classés « backlog » (06/12/2026)
+
+**Statut :** à reprendre avec la prochaine version du Mac, ou la phase 5 pour L1 et m11b. Aucun ne change ce que
+l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, gardé hors du dépôt.
+
+- **L1 (phase 5).** L'abonnement de zone n'est pas retenté si la zone manque au lancement. Au banc la zone existait.
+  Piste : réessayer après une lecture qui trouve la zone, avec les notifications.
+- **Pas de réveil en arrière-plan (phase 5).** Mesure du banc : aucune notification délivrée à l'app suspendue en 40 s,
+  elle arrive à la réouverture. À prendre en compte pour les widgets et l'effacement d'une notification résolue.
+- **m2 (app du Mac).** AppKit relit la place retenue d'une frise sur un autre écran de même taille : défaut possible de
+  l'app du Mac, hors du code de la phase 4.
+- **m1.** `FloatingPanel` : un tracker nil donnerait un pointeur nil (repli sur l'écran principal), sans effet hors tests.
+- **m3.** `TimelineView`, attente : teinte et libellé écrits à la main, hors `Signes` (même rendu) ; à ranger dans
+  `Signes` à la prochaine reprise de la ligne.
+- **m4.** `TimelineView`, signe d'attente : `!` et repli mort ; le `!` ferait planter le Mac si `Signes.attente`
+  changeait. À reprendre avec la prochaine version du Mac.
+- **m5.** `.secondary` hiérarchique devenu `Color.secondary`, imposé par `Teinte.couleur: Color`.
+- **m6.** Les captures de démonstration du Mac ne montrent ni tâche reportée, ni triangle, ni échec, ni feuille finie.
+- **m7.** `clearingEmptiesTheZone` sans précondition sur l'état avant `vider()`.
+- **m8.** Suffixe iCloud du pied « Aucune feuille publiée par le Mac » non testé (le suffixe l'est sur les autres pieds).
+- **m9.** Seuil de 3 600 s non testé à la limite : un mutant `>=` survit (une seconde d'écart).
+- **m10.** Départage des groupes par nom du Mac, à publication égale, non testé (deux Mac : cas rare).
+- **m11a.** `aWakeDuring…` synchronisé par une boucle de `Task.yield` bornée (30 passages verts sous charge).
+- **m11b (phase 5).** Chargement et écriture du cache synchrones sur l'acteur principal ; coût couvert par la mesure de
+  fraîcheur (0,06 s), à revoir avec les widgets.
+- **m12.** Limites de longueur du filtre du journal (24, 48, 8 mots) sans test ni mutant.
+- **m15.** Ordre de `modifies` non déterministe (dictionnaire), sans effet sur l'état.
+- **m16.** Aucun test d'un nom de type de plus de 48 caractères ; le plafond est tenu par `reduire`.
+- **m19.** `construire.sh` : fichier temporaire hors `trap`, il ne reste que si le Python échoue.
+- **m20.** Titre de plan orphelin dans une phase à plusieurs plans, absent du Mac (écart de mise en page).
+- **m21.** Renvoi affiché même quand sa cible n'est pas ouvrable ; l'écran poussé dit à tort « n'est plus publiée ».
+- **m22.** La ligne de liste ne lit pas le libellé d'avertissement de `Signes` (le résumé lu porte déjà le texte d'échec).
+- **m23.** Titre et avancement de phase non testés ; clé de dépliage des tâches positionnelle.
+- **m24.** Noms d'enregistrement en dur dans `captures.sh` ; une dérive de `RecordNaming` le ferait échouer bruyamment.
+- **m25.** Captures deux-mac et injoignable sans le cas « finie » (fixture seule).
