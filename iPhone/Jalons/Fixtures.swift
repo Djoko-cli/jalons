@@ -77,15 +77,20 @@ enum Fixtures {
         let publie = maintenant.addingTimeInterval(-300)
         let enCours = feuille(
             mac: macPrincipal, cle: "atelier", rang: 1, titre: "Atelier fictif", avancement: 0.5, publieLe: publie,
-            maintenant: maintenant, sessions: .incomplete,
-            phases: [phase(1, "Fondations", .done, 1, plans: [plan("plan-1", "Premier plan", 4, 4)]),
-                     phase(2, "Charpente", .current, 0.5,
-                           plans: [plan("plan-2", "Second plan", 2, 4,
-                                        attentes: [attente("attente-plan", .review, "Relire la charpente", "Session B",
-                                                           depuis: maintenant.addingTimeInterval(-3_000))])])],
+            maintenant: maintenant, sessions: .incomplete, avertissements: ["Plan sans case à cocher : plan-vide.md"],
+            phases: [phase(1, "Fondations", .done, 1, sousTitre: "4 tâches sur 4", plans: [plan("plan-1", "Premier plan", 4, 4)]),
+                     phase(2, "Charpente", .current, 0.5, sousTitre: "2 tâches sur 4", illisibles: ["plan-casse.md"],
+                           plans: [planDetaille(attentes: [attente("attente-plan", .review, "Relire la charpente", "Session B",
+                                                                   depuis: maintenant.addingTimeInterval(-3_000))]),
+                                   plan("plan-annexe", "Plan annexe", 0, 2)]),
+                     phase(3, "Couverture", .upcoming, 0, sousTitre: "0 tâche sur 1",
+                           plans: [plan("plan-3", "Plan de couverture", 0, 1,
+                                        attentes: [attente("attente-couverture", .question, "Quelle couleur pour les tuiles ?",
+                                                           "Session C", depuis: maintenant.addingTimeInterval(-90_000))])])],
             attentes: [attente("attente-feuille", .question, "Quelle teinte pour la porte ?", "Session A",
                                depuis: maintenant.addingTimeInterval(-900))],
-            renvoi: WaitPointerSnapshot(homeKey: "atelier", text: "Quelle teinte pour la porte ?", kind: .question, count: 2))
+            renvoi: WaitPointerSnapshot(homeKey: "verger", text: "2 attentes du dépôt sur la frise « Verger d'essai »",
+                                        kind: .question, count: 2))
         let finie = feuille(
             mac: macPrincipal, cle: "verger", rang: 2, titre: "Verger d'essai", avancement: 1, publieLe: publie,
             maintenant: maintenant, phases: [phase(1, "Plantation", .done, 1, plans: [plan("plan-v", "Plan du verger", 3, 3)])])
@@ -109,20 +114,44 @@ enum Fixtures {
 
     private static func feuille(mac: String, cle: String, rang: Int, titre: String, avancement: Double, publieLe: Date,
                                 maintenant: Date, sessions: SessionsState = .read, echec: String? = nil,
-                                phases: [PhaseSnapshot] = [], attentes: [WaitSnapshot] = [],
+                                avertissements: [String] = [], phases: [PhaseSnapshot] = [], attentes: [WaitSnapshot] = [],
                                 renvoi: WaitPointerSnapshot? = nil) -> FeuilleLue {
         let instantane = RoadmapSnapshot(
             format: RoadmapSnapshot.currentFormat, key: cle, rank: rang, title: titre, specName: "spec-\(cle).md",
             computedAt: publieLe, failure: echec, progress: avancement, summary: "Avancement de la feuille d'essai",
-            headline: nil, phases: phases, warnings: [], sessions: sessions, notices: [], waits: attentes, pointer: renvoi)
+            headline: phases.isEmpty ? nil : headline(phases), phases: phases, warnings: avertissements, sessions: sessions, notices: [], waits: attentes, pointer: renvoi)
         return FeuilleLue(nom: RecordNaming.feuille(mac: mac, key: cle), format: RoadmapSnapshot.currentFormat,
                           instantane: (try? instantane.encoded()) ?? Data(), mac: mac, publieLe: publieLe)
     }
 
-    private static func phase(_ numero: Int, _ titre: String, _ etat: PhaseState, _ avancement: Double,
-                              plans: [PlanSnapshot]) -> PhaseSnapshot {
-        PhaseSnapshot(number: numero, title: titre, state: etat, progress: avancement, subtitle: "", subtitleIsWarning: false,
-                      plans: plans, unreadablePlans: [])
+    private static func headline(_ phases: [PhaseSnapshot]) -> String {
+        let faites = phases.filter { $0.state == .done }.count
+        return faites == phases.count ? "Toutes les phases sont terminées" : Wording.phasesDone(faites, of: phases.count)
+    }
+
+    private static func phase(_ numero: Int, _ titre: String, _ etat: PhaseState, _ avancement: Double, sousTitre: String = "",
+                              illisibles: [String] = [], plans: [PlanSnapshot]) -> PhaseSnapshot {
+        PhaseSnapshot(number: numero, title: titre, state: etat, progress: avancement, subtitle: sousTitre,
+                      subtitleIsWarning: false, plans: plans, unreadablePlans: illisibles)
+    }
+
+    /// Un plan lu dans une copie de travail, aux tâches de tous les états et aux étapes de tous les états.
+    private static func planDetaille(attentes: [WaitSnapshot]) -> PlanSnapshot {
+        func tache(_ libelle: String, _ etat: TaskState, suivante: Bool = false, compte: String? = nil,
+                   etapes: [StepSnapshot] = []) -> TaskSnapshot {
+            TaskSnapshot(label: libelle, state: etat, count: compte, isNext: suivante, steps: etapes)
+        }
+        return PlanSnapshot(
+            name: "plan-2", title: "Second plan", copyName: "copie-essai", checked: 2, total: 5, deferred: 1,
+            tasks: [tache("Poser les poutres", .done, compte: "2/2"),
+                    tache("Monter les fermes", .inProgress, suivante: true, compte: "1/3", etapes: [
+                        StepSnapshot(label: "Tracer les gabarits", state: .done),
+                        StepSnapshot(label: "Couper les pièces", state: .next),
+                        StepSnapshot(label: "Assembler une ferme", state: .todo),
+                        StepSnapshot(label: "Vernir plus tard", state: .deferred)]),
+                    tache("Poser le faîtage", .todo, compte: "0/1", etapes: [StepSnapshot(label: "Fixer la poutre faîtière", state: .todo)]),
+                    tache("Traiter le bois", .deferred)],
+            waits: attentes)
     }
 
     private static func plan(_ nom: String, _ titre: String, _ faites: Int, _ total: Int,

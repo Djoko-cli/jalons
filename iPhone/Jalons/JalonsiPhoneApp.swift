@@ -68,7 +68,7 @@ struct Racine: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        EcranProvisoire(modele: modele)
+        ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied)
             .onChange(of: phase, initial: true) { _, nouvelle in
                 guard nouvelle == .active else { return }
                 Journal.partage.ecrire("premier-plan", "ouvrir=\(Composition.arguments.ouvrir == nil ? "non" : "oui")")
@@ -82,54 +82,5 @@ struct Racine: View {
                     modele.recalculer()
                 }
             }
-    }
-}
-
-/// L'écran provisoire de la Tâche 6, remplacé à la Tâche 7 : les titres de la liste, la raison du vide et le pied.
-struct EcranProvisoire: View {
-    let modele: ModeleZone
-
-    var body: some View {
-        let liste = modele.liste
-        List {
-            if liste.deuxMac { Text("Deux Mac publient").font(.headline) }
-            ForEach(liste.groupes, id: \.mac) { groupe in
-                Section {
-                    ForEach(groupe.lignes) { ligne in Text(ligne.titre) }
-                } header: {
-                    if liste.deuxMac { Text(groupe.mac) }
-                }
-            }
-            if !liste.attentesSansFrise.isEmpty {
-                Section {
-                    ForEach(liste.attentesSansFrise) { attente in
-                        VStack(alignment: .leading) {
-                            Text(attente.titreFeuille)
-                            Text(attente.enTete).font(.caption).foregroundStyle(.purple)
-                        }
-                    }
-                }
-            }
-            if liste.sessionsIllisibles { Text("État des sessions illisible").foregroundStyle(.orange) }
-            if let vide = liste.vide { Text(Self.texte(du: vide)).foregroundStyle(.secondary) }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if !liste.pied.texte.isEmpty {
-                Text(liste.pied.texte)
-                    .font(.footnote)
-                    .foregroundStyle(liste.pied.avertit ? Color.orange : Color.secondary)
-                    .padding()
-            }
-        }
-    }
-
-    /// Quatre raisons de n'avoir rien à montrer, chacune son texte.
-    static func texte(du raison: RaisonVide) -> String {
-        switch raison {
-        case .premiereLecture: "Première lecture d'iCloud en cours"
-        case .compteAbsent: "Aucun compte iCloud n'est connecté"
-        case .injoignable: "Impossible de joindre iCloud, rien en cache"
-        case .rienPublie: "Le Mac n'a encore rien publié"
-        }
     }
 }

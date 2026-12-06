@@ -2,10 +2,12 @@ import Foundation
 import JalonsLecture
 
 /// Les arguments de lancement : `-fixture <nom>` (source inventée, aucun iCloud) et `-ouvrir <nom d'enregistrement>`
-/// (la feuille que l'écran ouvre au lancement, pour les captures de la frise).
+/// (la feuille que l'écran ouvre au lancement, pour les captures de la frise) ; `-pied` fait défiler la frise
+/// ouverte jusqu'à son pied.
 struct ArgumentsLancement: Equatable {
     var fixture: String?
     var ouvrir: String?
+    var versLePied: Bool
 
     init(_ arguments: [String]) {
         func valeur(apres drapeau: String) -> String? {
@@ -14,6 +16,7 @@ struct ArgumentsLancement: Equatable {
         }
         fixture = valeur(apres: "-fixture")
         ouvrir = valeur(apres: "-ouvrir")
+        versLePied = arguments.contains("-pied")
     }
 }
 

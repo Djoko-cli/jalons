@@ -2,17 +2,24 @@
 # Lance l'app dans le simulateur iPhone 17 (iOS 27.0) avec des scénarios inventés (`-fixture <nom>`), capture l'écran
 # de chacun, puis contrôle trois choses : l'app tourne encore, son journal porte un `rendu` (avec la bonne raison du
 # vide) et aucun texte venu de la source, la capture porte ses textes attendus (lus par Vision) et pas ceux d'un autre état.
-# Usage : iPhone/captures.sh <dossier neuf> [scénario[@enregistrement]…]   (@ : argument -ouvrir pour une frise)
-# Sans scénario : tous. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
+# Usage : iPhone/captures.sh <dossier neuf> [scénario[@enregistrement[@étiquette[@pied]]]…]
+#   @enregistrement : argument -ouvrir (la frise de cette feuille) ; @étiquette : le nom de la capture ; @pied : -pied
+#   (la frise défile jusqu'à son pied).
+# Sans scénario : tous les scénarios, puis la frise de chaque feuille ouvrable de `complet`. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
 set -u
 
 tous="complet deux-mac ancienne injoignable vide-premiere-lecture vide-compte vide-injoignable vide-rien"
 identifiant=io.github.djoko-cli.jalons.iphone
+# Les noms d'enregistrement des feuilles inventées de `complet` (RecordNaming.feuille(mac: "Studio-T1", key: …)).
+atelier=feuille-da6244ca7c59d863
+verger=feuille-c9b8317482cf7f70
+phare=feuille-d355fc341ea40239
+frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@verger complet@$phare@phare"
 
 [ $# -ge 1 ] || { echo "usage : captures.sh <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
 case "$1" in /*) dossier=$1 ;; *) dossier=$PWD/$1 ;; esac
 shift
-if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous); fi
+if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises); fi
 cd "$(dirname "$0")" || exit 1
 
 [ ! -e "$dossier" ] || { echo "le dossier existe déjà : il doit être neuf" >&2; exit 2; }
@@ -20,21 +27,33 @@ cd "$(dirname "$0")" || exit 1
 # Les textes attendus (mots distinctifs, séparés par |) et refusés dans la capture, par scénario.
 attendus() {
   case "$1" in
-    complet) echo "Verger|Atelier|phare|Serre|Cuisine|sessions illisible|Mis à jour" ;;
-    deux-mac) echo "Deux Mac publient|Studio-T1|Portable-T2|Atelier|Verger" ;;
-    ancienne) echo "Atelier|rien publié|dernière publication" ;;
-    injoignable) echo "Atelier|Verger|phare|iCloud injoignable" ;;
-    vide-premiere-lecture) echo "Première lecture" ;;
-    vide-compte) echo "Aucun compte iCloud" ;;
-    vide-injoignable) echo "joindre iCloud" ;;
-    vide-rien) echo "encore rien publié" ;;
+    complet) echo "Atelier|Verger|phare|Serre|Cuisine|Format plus récent|Instantané illisible|Attentes sans frise|sessions illisible|Mis à jour" ;;
+    deux-mac) echo "Deux Mac publient|Studio-T1|Portable-T2|Atelier|Verger|Mis à jour" ;;
+    ancienne) echo "Atelier|n'a rien publié|dernière publication" ;;
+    injoignable) echo "Atelier|Verger|phare|Mis à jour|iCloud injoignable" ;;
+    vide-premiere-lecture) echo "Lecture d'iCloud" ;;
+    vide-compte) echo "Connecte-toi|Réglages" ;;
+    vide-injoignable) echo "iCloud injoignable|rien à montrer" ;;
+    vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
+    complet/atelier) echo "Atelier fictif|Avancement|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|PHASE 3|Couverture|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|Monter les fermes|Couper les pièces|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles" ;;
+    complet/atelier/pied) echo "Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
+    complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
+    complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;
     *) echo "" ;;
   esac
 }
 refuses() {
   case "$1" in
-    complet) echo "iCloud injoignable|Deux Mac publient" ;;
-    vide-rien) echo "iCloud injoignable|joindre iCloud|Aucun compte|Première lecture" ;;
+    complet) echo "iCloud injoignable|Deux Mac publient|Connecte-toi|Lecture d'iCloud" ;;
+    deux-mac) echo "iCloud injoignable|Connecte-toi" ;;
+    ancienne) echo "iCloud injoignable|Deux Mac publient" ;;
+    injoignable) echo "n'a rien publié|Deux Mac publient|Connecte-toi" ;;
+    vide-premiere-lecture) echo "Connecte-toi|iCloud injoignable|encore rien publié" ;;
+    vide-compte) echo "Lecture d'iCloud|iCloud injoignable|encore rien publié" ;;
+    vide-injoignable) echo "Connecte-toi|Lecture d'iCloud|encore rien publié" ;;
+    vide-rien) echo "iCloud injoignable|Connecte-toi|Lecture d'iCloud" ;;
+    complet/verger) echo "T'attend|À relire|Lecture incomplète|Spec introuvable" ;;
+    complet/phare) echo "PHASE|Avancement global" ;;
     *) echo "" ;;
   esac
 }
@@ -99,7 +118,7 @@ chercher() {
   /usr/bin/python3 -I - "$1" "$2" "$3" <<'PY'
 import sys, unicodedata
 def norm(s):
-    s = unicodedata.normalize("NFD", s.replace("’", "'").replace("•", "·"))
+    s = unicodedata.normalize("NFD", s.replace("’", "'").replace("•", "·").replace("¡", "i"))
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
 texte = norm(open(sys.argv[1], encoding="utf-8").read())
 attendu_present = sys.argv[3] == "present"
@@ -110,54 +129,56 @@ PY
 }
 
 for spec in "${scenarios[@]}"; do
-  nom=${spec%%@*}
-  ouvrir=""; [ "$nom" != "$spec" ] && ouvrir=${spec#*@}
-  sortie="$dossier/$nom"
-  echo "== $nom"
-  data=$(xcrun simctl get_app_container "$udid" "$identifiant" data 2>/dev/null) || { ko "$nom" "conteneur de l'app introuvable"; continue; }
+  IFS=@ read -r nom ouvrir etiquette pied <<< "$spec"
+  # La clé des textes attendus : « scénario », ou « scénario/étiquette[/pied] » pour une frise.
+  cle=$nom${etiquette:+/$etiquette}${pied:+/$pied}
+  sortie="$dossier/$nom${etiquette:+-$etiquette}${pied:+-$pied}"
+  echo "== $cle"
+  data=$(xcrun simctl get_app_container "$udid" "$identifiant" data 2>/dev/null) || { ko "$cle" "conteneur de l'app introuvable"; continue; }
   journal="$data/Library/jalons.log"
   # Le journal se garde d'un scénario à l'autre : on ne lit que ce que ce lancement a écrit.
   avant=$(stat -f %z "$journal" 2>/dev/null || echo 0)
   args=(-fixture "$nom")
   [ -z "$ouvrir" ] || args+=(-ouvrir "$ouvrir")
+  [ -z "$pied" ] || args+=(-pied)
   xcrun simctl launch "$udid" "$identifiant" "${args[@]}" > /dev/null 2>&1; c=$?
-  [ "$c" -eq 0 ] || { ko "$nom" "lancement : code $c"; continue; }
+  [ "$c" -eq 0 ] || { ko "$cle" "lancement : code $c"; continue; }
   sleep 4
   xcrun simctl io "$udid" screenshot "$sortie.png" > /dev/null 2>&1; c=$?
   xcrun simctl terminate "$udid" "$identifiant" > /dev/null 2>&1; t=$?
-  [ "$c" -eq 0 ] && [ -s "$sortie.png" ] && ok "$nom" "capture $(wc -c < "$sortie.png" | tr -d ' ') octets" || ko "$nom" "capture : code $c"
-  [ "$t" -eq 0 ] && ok "$nom" "l'app tournait encore (terminate : code 0)" || ko "$nom" "l'app ne tournait plus (terminate : code $t)"
+  [ "$c" -eq 0 ] && [ -s "$sortie.png" ] && ok "$cle" "capture $(wc -c < "$sortie.png" | tr -d ' ') octets" || ko "$cle" "capture : code $c"
+  [ "$t" -eq 0 ] && ok "$cle" "l'app tournait encore (terminate : code 0)" || ko "$cle" "l'app ne tournait plus (terminate : code $t)"
 
   tail -c +$((avant + 1)) "$journal" > "$sortie.journal" 2>/dev/null
   rendus=$(/usr/bin/grep -c ' | rendu | ' "$sortie.journal")
   if [ "$rendus" -ge 1 ]; then
-    ok "$nom" "journal : $rendus rendu"
+    ok "$cle" "journal : $rendus rendu"
     dernier=$(/usr/bin/grep ' | rendu | ' "$sortie.journal" | tail -n 1)
     vide=$(vide_attendu "$nom")
     case "$dernier" in
-      *"vide=$vide change="*) ok "$nom" "dernier rendu : vide=$vide" ;;
-      *) ko "$nom" "dernier rendu sans vide=$vide : $dernier" ;;
+      *"vide=$vide change="*) ok "$cle" "dernier rendu : vide=$vide" ;;
+      *) ko "$cle" "dernier rendu sans vide=$vide : $dernier" ;;
     esac
   else
-    ko "$nom" "journal sans rendu"
+    ko "$cle" "journal sans rendu"
   fi
   IFS='|' read -r -a mots <<< "$interdits"
   for mot in "${mots[@]}"; do
     trouves=$(/usr/bin/grep -c -i -F -- "$mot" "$sortie.journal")
-    [ "$trouves" -eq 0 ] || ko "$nom" "le journal porte « $mot » ($trouves ligne)"
+    [ "$trouves" -eq 0 ] || ko "$cle" "le journal porte « $mot » ($trouves ligne)"
   done
 
   "$PWD/build/lire-capture" "$sortie.png" > "$sortie.txt" 2>/dev/null; c=$?
   if [ "$c" -ne 0 ] || [ ! -s "$sortie.txt" ]; then
-    ko "$nom" "lecture de la capture : code $c, $(wc -l < "$sortie.txt" | tr -d ' ') lignes"
+    ko "$cle" "lecture de la capture : code $c, $(wc -l < "$sortie.txt" | tr -d ' ') lignes"
     continue
   fi
   while IFS= read -r ligne; do
-    case "$ligne" in "ok "*) ok "$nom" "texte lu : ${ligne#ok }" ;; "ko "*) ko "$nom" "texte absent : ${ligne#ko }" ;; esac
-  done < <(chercher "$sortie.txt" "$(attendus "$nom")" present)
+    case "$ligne" in "ok "*) ok "$cle" "texte lu : ${ligne#ok }" ;; "ko "*) ko "$cle" "texte absent : ${ligne#ko }" ;; esac
+  done < <(chercher "$sortie.txt" "$(attendus "$cle")" present)
   while IFS= read -r ligne; do
-    case "$ligne" in "ok "*) ok "$nom" "témoin négatif, absent : ${ligne#ok }" ;; "ko "*) ko "$nom" "texte d'un autre état présent : ${ligne#ko }" ;; esac
-  done < <(chercher "$sortie.txt" "$(refuses "$nom")" absent)
+    case "$ligne" in "ok "*) ok "$cle" "témoin négatif, absent : ${ligne#ok }" ;; "ko "*) ko "$cle" "texte d'un autre état présent : ${ligne#ko }" ;; esac
+  done < <(chercher "$sortie.txt" "$(refuses "$cle")" absent)
 done
 
 echo "== bilan : $echecs échec(s) ; captures dans $dossier"
