@@ -2,9 +2,10 @@
 # Lance l'app dans le simulateur iPhone 17 (iOS 27.0) avec des scénarios inventés (`-fixture <nom>`), capture l'écran
 # de chacun, puis contrôle trois choses : l'app tourne encore, son journal porte un `rendu` (avec la bonne raison du
 # vide) et aucun texte venu de la source, la capture porte ses textes attendus (lus par Vision) et pas ceux d'un autre état.
-# Usage : iPhone/captures.sh <dossier neuf> [scénario[@enregistrement[@étiquette[@pied]]]…]
+# Usage : iPhone/captures.sh [--sombre] <dossier neuf> [scénario[@enregistrement[@étiquette[@pied]]]…]
 #   @enregistrement : argument -ouvrir (la frise de cette feuille) ; @étiquette : le nom de la capture ; @pied : -pied
-#   (la frise défile jusqu'à son pied).
+#   (la frise défile jusqu'à son pied). --sombre : le simulateur passe en apparence sombre pour les captures, et revient
+#   en clair en sortant, même en erreur.
 # Sans scénario : tous les scénarios, puis la frise de chaque feuille ouvrable de `complet`. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
 set -u
 
@@ -16,7 +17,9 @@ verger=feuille-c9b8317482cf7f70
 phare=feuille-d355fc341ea40239
 frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@verger complet@$phare@phare"
 
-[ $# -ge 1 ] || { echo "usage : captures.sh <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
+sombre=0
+if [ "${1:-}" = "--sombre" ]; then sombre=1; shift; fi
+[ $# -ge 1 ] || { echo "usage : captures.sh [--sombre] <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
 case "$1" in /*) dossier=$1 ;; *) dossier=$PWD/$1 ;; esac
 shift
 if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises); fi
@@ -98,7 +101,9 @@ for runtime, devices in json.load(sys.stdin)["devices"].items():
 ')
 [ -n "$udid" ] || { echo "simulateur iPhone 17 (iOS 27.0) introuvable" >&2; exit 1; }
 
-arreter() { xcrun simctl shutdown "$udid" > /dev/null 2>&1; echo "== simulateur arrêté (code $?)"; }
+arreter() {
+  if [ "$sombre" -eq 1 ]; then xcrun simctl ui "$udid" appearance light > /dev/null 2>&1; echo "== apparence remise en clair (code $?)"; fi
+  xcrun simctl shutdown "$udid" > /dev/null 2>&1; echo "== simulateur arrêté (code $?)"; }
 trap arreter EXIT
 trap 'exit 130' INT TERM
 
@@ -106,6 +111,10 @@ echo "== démarrage du simulateur"
 xcrun simctl boot "$udid" > /dev/null 2>&1
 xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1; c=$?
 [ "$c" -eq 0 ] || { echo "démarrage : code $c" >&2; exit 1; }
+if [ "$sombre" -eq 1 ]; then
+  xcrun simctl ui "$udid" appearance dark; c=$?
+  [ "$c" -eq 0 ] || { echo "apparence sombre : code $c" >&2; exit "$c"; }
+fi
 xcrun simctl install "$udid" "$app"; c=$?
 [ "$c" -eq 0 ] || { echo "installation : code $c" >&2; exit "$c"; }
 

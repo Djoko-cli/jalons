@@ -41,6 +41,7 @@ struct FriseView: View {
                         .id("fin")
                     }
                 }
+                .background(Color(.systemGroupedBackground))
                 .task {
                     // Le défilement attend que la frise soit mise en page.
                     guard versLePied else { return }
@@ -152,9 +153,15 @@ private struct PhaseView: View {
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 10)
-            .background(
-                phase.etat == .current ? Teinte.enCours.couleur.opacity(0.10) : Color.secondary.opacity(0.07),
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background {
+                // Le fond groupé d'iOS, comme la liste ; la marque d'accent de la phase en cours se pose par-dessus.
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.secondarySystemGroupedBackground))
+                    if phase.etat == .current {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Teinte.enCours.couleur.opacity(0.14))
+                    }
+                }
+            }
             .padding(.bottom, estDerniere ? 0 : 6)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -173,6 +180,7 @@ private struct PhaseView: View {
                 Text(phase.titre)
                     .font(phase.etat == .current ? .body.weight(.semibold) : .body)
                     .foregroundStyle(phase.etat == .upcoming ? Color.secondary : Color.primary)
+                    .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 8)
             if let signe = Signes.attente(phase.typesAttente) {
@@ -247,7 +255,7 @@ private struct EnTetePlan: View {
             if plan.copie != nil {
                 Image(systemName: Signes.copie.glyphe)
             }
-            Text(plan.titre).lineLimit(1)
+            Text(plan.titre).lineLimit(1).multilineTextAlignment(.leading)
             if let copie = plan.copie {
                 Text("· \(copie)").lineLimit(1).truncationMode(.middle)
             }
@@ -278,6 +286,7 @@ private struct TacheView: View {
                             Text(etape.libelle)
                                 .font(suivante ? .caption.weight(.semibold) : .caption)
                                 .foregroundStyle(suivante ? Color.primary : Color.secondary)
+                                .multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                         }
                     }
@@ -295,6 +304,7 @@ private struct TacheView: View {
             Text(tache.libelle)
                 .font(.callout)
                 .foregroundStyle(tache.etat == .done || tache.etat == .deferred ? Color.secondary : Color.primary)
+                .multilineTextAlignment(.leading)
             Spacer(minLength: 6)
             if let compte = tache.compte {
                 Text(compte).font(.caption.monospacedDigit()).foregroundStyle(Color.secondary)
