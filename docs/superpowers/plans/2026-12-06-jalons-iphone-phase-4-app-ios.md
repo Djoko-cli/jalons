@@ -826,7 +826,9 @@ Règles :
   écrit par `NSKeyedArchiver.archivedData(withRootObject:requiringSecureCoding: true)` ; `CKServerChangeToken` est
   `NSSecureCoding` (`CKServerChangeToken.h:48`).
 
-- [ ] **Étape 1 : écrire les tests, en rouge.**
+- *Écart constaté à l'exécution (06/12)* : les textes d'erreur et le compte rendu suivent la forme `clé=valeur` du filtre du journal (correction 1 de la Tâche 4) ; le refus de Production se lit au journal par le mot `refus=production`, jamais par le message du serveur.
+
+- [x] **Étape 1 : écrire les tests, en rouge.**
   - `aFeuilleRecordBecomesAFeuille`, `anAttenteRecordBecomesAnAttente`.
   - `aRecordMissingAFieldIsIgnored` : pour chacun des neuf champs, l'enregistrement privé de ce seul champ rend nil.
   - `aFieldOfAnotherTypeIsIgnored` : un `publieLe` en texte rend nil. `anUnknownTypeIsIgnored`.
@@ -841,12 +843,12 @@ Règles :
     plantage.
   - `aRefusedSubscriptionIsAnError` : `compteRendu` sur `[jalons-zone: .failure(CKError(.permissionFailure))]` lève
     cette erreur. `anAcceptedSubscriptionIsReported` : sur une réussite, il rend « jalons-zone enregistré ; … ».
-- [ ] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
-- [ ] **Étape 3 : écrire `CloudKitSourceZone`.**
-- [ ] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python. Puis
+- [x] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
+- [x] **Étape 3 : écrire `CloudKitSourceZone`.**
+- [x] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python. Puis
   `git grep -n 'CKContainer' -- Tests/JalonsLectureTests` ne rend rien. Hors de ce dossier, deux lignes de
   `Tests/JalonsAppTests` citent `CKContainer` dans un commentaire qui rappelle la règle (relevé le 06/12).
-- [ ] **Étape 5 : mutations** :
+- [x] **Étape 5 : mutations** :
   - M1, `publieLe` lu sous une autre clé → `aFeuilleRecord…` ;
   - M2, un champ absent remplacé par une valeur par défaut → `aRecordMissingAField…` ;
   - M3, `changeTokenExpired` classé passager → `theErrorsAreClassified` ;
@@ -854,7 +856,7 @@ Règles :
   - M5, un abonnement visible (`alertBody` posé) → `theSubscriptionIsSilent…` ;
   - M6, un refus par élément rendu comme une réussite → `aRefusedSubscriptionIsAnError` ;
   - M7, des données de jeton illisibles rendues nil → `garbageTokenDataIsAnExpiredToken`.
-- [ ] **Étape 6 : commit** sur `app-ios`, cases cochées.
+- [x] **Étape 6 : commit** sur `app-ios`, cases cochées.
 
 Contrôle du relecteur : comparer chaque nom et chaque type de champ à `CloudSchema` et à `CloudKitStore.record(for:)` du
 Mac.
