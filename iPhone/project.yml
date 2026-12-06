@@ -28,6 +28,7 @@ targets:
     sources:
       - Jalons
       - PartageNotifications
+      - PartageWidgets
       - path: ../Ressources/AppIcon.icon
     dependencies:
       - target: JalonsWidgets
@@ -74,7 +75,7 @@ targets:
     platform: iOS
     sources:
       - Widgets
-      - PartageTemoin
+      - PartageWidgets
     dependencies:
       - package: Jalons
         product: JalonsSnapshot

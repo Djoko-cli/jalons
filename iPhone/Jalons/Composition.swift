@@ -4,13 +4,15 @@ import WidgetKit
 
 /// Les arguments de lancement : `-fixture <nom>` (source inventée, aucun iCloud) et `-ouvrir <nom d'enregistrement>`
 /// (la feuille que l'écran ouvre au lancement, pour les captures de la frise) ; `-pied` fait défiler la frise
-/// ouverte jusqu'à son pied. Seulement avec `-fixture`, pour les captures : `-reglages` ouvre la feuille des Réglages, et
-/// `-lien <url>` passe par la même fonction qu'un lien `jalons://feuille/<nom>` touché.
+/// ouverte jusqu'à son pied. Seulement avec `-fixture`, pour les captures : `-reglages` ouvre la feuille des Réglages,
+/// `-lien <url>` passe par la même fonction qu'un lien `jalons://feuille/<nom>` touché, et `-galerie` montre les quatre
+/// familles de widgets sur l'état du scénario, à la place de la liste.
 struct ArgumentsLancement: Equatable {
     var fixture: String?
     var ouvrir: String?
     var versLePied: Bool
     var reglages: Bool
+    var galerie: Bool
     var lien: URL?
 
     init(_ arguments: [String]) {
@@ -22,6 +24,7 @@ struct ArgumentsLancement: Equatable {
         ouvrir = valeur(apres: "-ouvrir")
         versLePied = arguments.contains("-pied")
         reglages = fixture != nil && arguments.contains("-reglages")
+        galerie = fixture != nil && arguments.contains("-galerie")
         lien = fixture == nil ? nil : valeur(apres: "-lien").flatMap { URL(string: $0) }
     }
 }

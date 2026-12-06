@@ -893,14 +893,14 @@ Règles :
   - les quatre `galerie:vide-*` : leurs quatre textes ;
   - `galerie:deux-mac` : le triangle (texte d'accessibilité) et la principale du Mac le plus récent.
 
-- [ ] **Étape 1 : dispense de l'étape rouge, nommée.** Ce que montrent les widgets est tenu par les tests de la Tâche 2,
+- [x] **Étape 1 : dispense de l'étape rouge, nommée.** Ce que montrent les widgets est tenu par les tests de la Tâche 2,
   que la mauvaise entrée ferait échouer : `theRingCenterFollowsItsOrder`, `nothingWaitsOnlyWhenEverySessionIsRead`,
   `aPublicationOlderThanAnHourWarns` et `theTurningPointsAreTheOldHourAndMidnight`. Le branchement se vérifie par la
   galerie (étape 3) et le banc.
-- [ ] **Étape 2 : écrire le code.** `verifier.sh` : `** BUILD SUCCEEDED **`, code 0.
-- [ ] **Étape 3 : captures de la galerie**, en clair et en sombre, lues par Vision. Chaque capture porte ses textes et
+- [x] **Étape 2 : écrire le code.** `verifier.sh` : `** BUILD SUCCEEDED **`, code 0.
+- [x] **Étape 3 : captures de la galerie**, en clair et en sombre, lues par Vision. Chaque capture porte ses textes et
   aucun de ceux d'un autre état.
-- [ ] **Étape 4 : suites** : six bilans, Python. Commit, cases cochées.
+- [x] **Étape 4 : suites** : six bilans, Python. Commit, cases cochées.
 
 Contrôle du relecteur : la galerie contre la maquette validée le 07/12 (la principale, les attentes, les états
 particuliers), et le fournisseur qui rend une frise sur chacune des sorties de `rafraichir`.

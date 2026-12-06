@@ -7,7 +7,8 @@
 #   (la frise défile jusqu'à son pied) ; @option : `reglages` (-reglages : la feuille des Réglages) ou `lien=<url>`
 #   (-lien : la frise ouverte par un lien jalons://feuille/<nom>, comme une notification touchée). --sombre : le simulateur passe en apparence sombre pour les captures, et revient
 #   en clair en sortant, même en erreur.
-# Sans scénario : tous les scénarios, puis la frise de chaque feuille ouvrable de `complet`. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
+#   galerie:<scénario> : l'app en mode `-galerie`, qui montre les quatre familles de widgets sur l'état du scénario.
+# Sans scénario : tous les scénarios, la frise de chaque feuille ouvrable de `complet`, puis la galerie de chaque scénario. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
 set -u
 
 tous="complet deux-mac ancienne injoignable vide-premiere-lecture vide-compte vide-injoignable vide-rien"
@@ -18,13 +19,15 @@ verger=feuille-c9b8317482cf7f70
 phare=feuille-d355fc341ea40239
 frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@verger complet@$phare@phare"
 liens="complet@@lien-atelier@@lien=jalons://feuille/$atelier complet@@reglages@@reglages"
+galeries=""
+for scenario in $tous; do galeries="$galeries galerie:$scenario"; done
 
 sombre=0
 if [ "${1:-}" = "--sombre" ]; then sombre=1; shift; fi
 [ $# -ge 1 ] || { echo "usage : captures.sh [--sombre] <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
 case "$1" in /*) dossier=$1 ;; *) dossier=$PWD/$1 ;; esac
 shift
-if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises $liens); fi
+if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises $liens $galeries); fi
 cd "$(dirname "$0")" || exit 1
 
 [ ! -e "$dossier" ] || { echo "le dossier existe déjà : il doit être neuf" >&2; exit 2; }
@@ -40,7 +43,15 @@ attendus() {
     vide-compte) echo "Connecte-toi|Réglages" ;;
     vide-injoignable) echo "iCloud injoignable|rien à montrer" ;;
     vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
-    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Monter les fermes|Couper les pièces" ;;
+    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
+    galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Cuisine d'essai|Mis à jour à" ;;
+    galerie:deux-mac) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne t'attend|Mis à jour à" ;;
+    galerie:ancienne) echo "Galerie des widgets|Avertissement : oui|publié à|Atelier fictif|Phase 2|Rien ne t'attend" ;;
+    galerie:injoignable) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne t'attend|Mis à jour à" ;;
+    galerie:vide-premiere-lecture) echo "Galerie des widgets|Ouvre Jalons" ;;
+    galerie:vide-compte) echo "Galerie des widgets|Compte iCloud absent" ;;
+    galerie:vide-injoignable) echo "Galerie des widgets|iCloud injoignable" ;;
+    galerie:vide-rien) echo "Galerie des widgets|Rien de publié par le Mac" ;;
     complet/atelier/pied) echo "PHASE 3|Couverture|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
     complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte" ;;
     complet/reglages) echo "Réglages|Me prévenir quand un|plan m'attend" ;;
@@ -59,6 +70,14 @@ refuses() {
     vide-compte) echo "Lecture d'iCloud|iCloud injoignable|encore rien publié" ;;
     vide-injoignable) echo "Connecte-toi|Lecture d'iCloud|encore rien publié" ;;
     vide-rien) echo "iCloud injoignable|Connecte-toi|Lecture d'iCloud" ;;
+    galerie:complet) echo "Rien ne t'attend|Sessions : état inconnu|publié à|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié" ;;
+    galerie:deux-mac) echo "Sessions : état inconnu|plans t'attendent|publié à|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié|Phase 3" ;;
+    galerie:ancienne) echo "Sessions : état inconnu|plans t'attendent|Mis à jour à|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié" ;;
+    galerie:injoignable) echo "Sessions : état inconnu|plans t'attendent|publié à|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié" ;;
+    galerie:vide-premiere-lecture) echo "Rien ne t'attend|Atelier fictif|Compte iCloud absent|iCloud injoignable|Rien de publié|plans t'attendent|Mis à jour|Avertissement : oui" ;;
+    galerie:vide-compte) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|iCloud injoignable|Rien de publié|plans t'attendent|Mis à jour|Avertissement : non" ;;
+    galerie:vide-injoignable) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|Compte iCloud absent|Rien de publié|plans t'attendent|Mis à jour|Avertissement : non" ;;
+    galerie:vide-rien) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|plans t'attendent|Mis à jour|Avertissement : oui" ;;
     complet/verger) echo "T'attend|À relire|Lecture incomplète|Spec introuvable" ;;
     complet/phare) echo "PHASE|Avancement global" ;;
     complet/lien-atelier) echo "Deux Mac publient|Connecte-toi|Lecture d'iCloud" ;;
@@ -145,15 +164,17 @@ PY
 
 for spec in "${scenarios[@]}"; do
   IFS=@ read -r nom ouvrir etiquette pied option <<< "$spec"
-  # La clé des textes attendus : « scénario », ou « scénario/étiquette[/pied] » pour une frise.
+  # La clé des textes attendus : « scénario », « scénario/étiquette[/pied] » pour une frise, « galerie:scénario » pour la galerie.
   cle=$nom${etiquette:+/$etiquette}${pied:+/$pied}
-  sortie="$dossier/$nom${etiquette:+-$etiquette}${pied:+-$pied}"
+  sortie="$dossier/${nom//:/-}${etiquette:+-$etiquette}${pied:+-$pied}"
   echo "== $cle"
   data=$(xcrun simctl get_app_container "$udid" "$identifiant" data 2>/dev/null) || { ko "$cle" "conteneur de l'app introuvable"; continue; }
   journal="$data/Library/jalons.log"
   # Le journal se garde d'un scénario à l'autre : on ne lit que ce que ce lancement a écrit.
   avant=$(stat -f %z "$journal" 2>/dev/null || echo 0)
-  args=(-fixture "$nom")
+  base=${nom#galerie:}
+  args=(-fixture "$base")
+  [ "$base" = "$nom" ] || args+=(-galerie)
   [ -z "$ouvrir" ] || args+=(-ouvrir "$ouvrir")
   [ -z "$pied" ] || args+=(-pied)
   case "$option" in
@@ -173,7 +194,7 @@ for spec in "${scenarios[@]}"; do
   if [ "$rendus" -ge 1 ]; then
     ok "$cle" "journal : $rendus rendu"
     dernier=$(/usr/bin/grep ' | rendu | ' "$sortie.journal" | tail -n 1)
-    vide=$(vide_attendu "$nom")
+    vide=$(vide_attendu "$base")
     case "$dernier" in
       *"vide=$vide change="*) ok "$cle" "dernier rendu : vide=$vide" ;;
       *) ko "$cle" "dernier rendu sans vide=$vide : $dernier" ;;

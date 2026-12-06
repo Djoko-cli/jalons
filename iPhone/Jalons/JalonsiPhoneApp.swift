@@ -115,8 +115,14 @@ struct Racine: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied,
-                  ouvrirReglages: Composition.arguments.reglages)
+        Group {
+            if Composition.arguments.galerie {
+                GalerieView(modele: modele)
+            } else {
+                ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied,
+                          ouvrirReglages: Composition.arguments.reglages)
+            }
+        }
             .onChange(of: phase, initial: true) { _, nouvelle in
                 if nouvelle == .background { Journal.partage.ecrire("arriere-plan", "scene=background") }
                 guard nouvelle == .active else { return }

@@ -106,8 +106,18 @@ enum Fixtures {
         let sansFeuille = AttenteLue(
             nom: "attente-sans-feuille", feuille: "feuille-absente", titreFeuille: "Cuisine d'essai",
             question: "Faut-il garder l'ancien plan ?", depuis: maintenant.addingTimeInterval(-1_200), mac: macPrincipal)
+        // Le Mac écrit un enregistrement `Attente` par attente de l'instantané (feuille, plans, `Presentation.waitDetail`) :
+        // les widgets comptent ces enregistrements, pas les attentes des instantanés.
+        let nomEnCours = RecordNaming.feuille(mac: macPrincipal, key: "atelier")
+        let publiees = [attente("attente-feuille", .question, "Quelle teinte pour la porte ?", "Session A", depuis: maintenant.addingTimeInterval(-900)),
+                        attente("attente-plan", .review, "Relire la charpente", "Session B", depuis: maintenant.addingTimeInterval(-3_000)),
+                        attente("attente-couverture", .question, "Quelle couleur pour les tuiles ?", "Session C", depuis: maintenant.addingTimeInterval(-90_000))]
+            .map { enregistrement -> EnregistrementZone in
+                .attente(AttenteLue(nom: enregistrement.id, feuille: nomEnCours, titreFeuille: "Atelier fictif",
+                                    question: enregistrement.detail, depuis: enregistrement.since, mac: macPrincipal))
+            }
         return [.feuille(enCours), .feuille(finie), .feuille(enEchec), .feuille(plusRecente), .feuille(illisible),
-                .attente(sansFeuille)]
+                .attente(sansFeuille)] + publiees
     }
 
     // MARK: - Les pièces
@@ -116,12 +126,35 @@ enum Fixtures {
                                 maintenant: Date, sessions: SessionsState = .read, echec: String? = nil,
                                 avertissements: [String] = [], phases: [PhaseSnapshot] = [], attentes: [WaitSnapshot] = [],
                                 renvoi: WaitPointerSnapshot? = nil) -> FeuilleLue {
+        // Les règles du producteur (`SnapshotBuilder`) : une feuille en échec n'a ni phase ni avancement ; une feuille lue a des
+        // phases, dont une « en cours » tant qu'elle n'est pas finie, et un résumé « Phase N · P % » ou « terminée ».
+        let phases = echec == nil && phases.isEmpty ? phasesPour(avancement: avancement) : phases
         let instantane = RoadmapSnapshot(
             format: RoadmapSnapshot.currentFormat, key: cle, rank: rang, title: titre, specName: "spec-\(cle).md",
-            computedAt: publieLe, failure: echec, progress: avancement, summary: "Avancement de la feuille d'essai",
+            computedAt: publieLe, failure: echec, progress: echec == nil ? avancement : 0, summary: resume(phases: phases, echec: echec),
             headline: phases.isEmpty ? nil : headline(phases), phases: phases, warnings: avertissements, sessions: sessions, notices: [], waits: attentes, pointer: renvoi)
         return FeuilleLue(nom: RecordNaming.feuille(mac: mac, key: cle), format: RoadmapSnapshot.currentFormat,
                           instantane: (try? instantane.encoded()) ?? Data(), mac: mac, publieLe: publieLe)
+    }
+
+    /// Le résumé du Mac (`Presentation.roadmapSummary`) : « Phase 2 · 50 % » pour la première phase non finie, « terminée »
+    /// quand toutes le sont, « illisible » pour une feuille en échec.
+    private static func resume(phases: [PhaseSnapshot], echec: String?) -> String {
+        if echec != nil { return "illisible" }
+        guard let courante = phases.first(where: { $0.state != .done }) else { return "terminée" }
+        return "Phase \(courante.number) · \(Wording.percent(courante.progress))"
+    }
+
+    /// Trois phases de quatre étapes dont la part faite vaut `avancement` : les phases finies d'abord, une « en cours »
+    /// tant que l'avancement n'est pas total, les autres « à venir ».
+    private static func phasesPour(avancement: Double) -> [PhaseSnapshot] {
+        let faites = Int((avancement * 12).rounded())
+        return (1...3).map { numero in
+            let dansLaPhase = min(max(faites - (numero - 1) * 4, 0), 4)
+            let etat: PhaseState = dansLaPhase == 4 ? .done : (faites >= (numero - 1) * 4 && faites < numero * 4 ? .current : .upcoming)
+            return phase(numero, "Phase d'essai \(numero)", etat, Double(dansLaPhase) / 4,
+                         plans: [plan("plan-g\(numero)", "Plan d'essai \(numero)", dansLaPhase, 4)])
+        }
     }
 
     private static func headline(_ phases: [PhaseSnapshot]) -> String {
