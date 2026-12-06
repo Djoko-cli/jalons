@@ -49,14 +49,126 @@ public struct ResumeWidget: Sendable, Equatable {
 }
 
 extension Lecture {
+    /// Ce qu'un widget montre : la principale, le centre de l'anneau, les attentes, l'heure de la publication.
+    /// Une logique pure : le fournisseur de widgets ne fait que la lire.
     public static func resumeWidget(_ etat: EtatZone, lien: Lien, maintenant: Date, fuseau: TimeZone = .current) -> ResumeWidget {
-        ResumeWidget(vide: nil, principale: nil, centre: .aucun, ligneAttentes: .rien, attentes: [], autres: [],
-                     heure: nil, avertit: false, changements: [])
+        let liste = Lecture.liste(etat, lien: lien, maintenant: maintenant, fuseau: fuseau)
+        let premiere = liste.groupes.first?.lignes.first
+        let principale = premiere.map { PrincipaleWidget(nom: $0.id, titre: $0.titre, etat: etatPrincipale($0.contenu)) }
+        let instantanePrincipale = premiere.flatMap { instantane(etat.feuilles[$0.id]) }
+
+        let nombre = etat.attentes.count
+        let ligneAttentes: LigneAttentes = nombre > 0 ? .nombre(nombre) : (liste.sessionsIllisibles ? .sessionsInconnues : .rien)
+
+        let attentes = etat.attentes.values
+            .sorted { ($1.depuis, $0.nom) < ($0.depuis, $1.nom) }
+            .prefix(2)
+            .map { attente in
+                AttenteWidget(id: attente.nom, feuille: attente.feuille, titreFeuille: attente.titreFeuille,
+                              age: Wording.waitAge(since: attente.depuis, now: maintenant), question: attente.question,
+                              relecture: porteUneRelecture(instantane(etat.feuilles[attente.feuille]), attente: attente.nom))
+            }
+
+        let autres: [AutreFeuilleWidget] = liste.groupes.flatMap(\.lignes)
+            .filter { $0.id != premiere?.id }
+            .compactMap { ligne in
+                guard case .lisible(let resume, let avancement, let finie, _) = ligne.contenu else { return nil }
+                return AutreFeuilleWidget(id: ligne.id, titre: ligne.titre, resume: resume, avancement: avancement, finie: finie)
+            }
+        let publication = etat.feuilles.values.map(\.publieLe).max()
+        let heure = publication.map { publication -> HeureWidget in
+            let ancienne = maintenant.timeIntervalSince(publication) > seuilAncienne
+            let quand = Self.heure(publication, maintenant: maintenant, fuseau: fuseau)
+            return HeureWidget(texte: ancienne ? "publié " + quand : quand, avertit: ancienne)
+        }
+
+        var principaleEnDefaut = false
+        var finie = false
+        if let principale {
+            switch principale.etat {
+            case .lisible(_, _, let f): finie = f
+            case .echec, .formatPlusRecent, .illisible: principaleEnDefaut = true
+            }
+        }
+        let avertit = liste.sessionsIllisibles || liste.deuxMac || heure?.avertit == true || principaleEnDefaut
+
+        let centre: CentreAnneau
+        if nombre > 0 {
+            centre = .attentes(nombre)
+        } else if avertit {
+            centre = .avertissement
+        } else if finie {
+            centre = .finie
+        } else if let phase = instantanePrincipale?.phases.first(where: { $0.state == .current }) {
+            centre = .phase(phase.number)
+        } else {
+            centre = .aucun
+        }
+
+        var calendrier = Calendar(identifier: .gregorian)
+        calendrier.timeZone = fuseau
+        var changements: [Date] = []
+        if let publication {
+            let heureAncienne = publication.addingTimeInterval(seuilAncienne)
+            if heureAncienne > maintenant { changements.append(heureAncienne) }
+            if calendrier.isDate(publication, inSameDayAs: maintenant),
+               let minuit = calendrier.date(byAdding: .day, value: 1, to: calendrier.startOfDay(for: maintenant)) {
+                changements.append(minuit)
+            }
+        }
+
+        return ResumeWidget(vide: liste.vide, principale: principale, centre: centre, ligneAttentes: ligneAttentes,
+                            attentes: Array(attentes), autres: Array(autres.prefix(3)), heure: heure, avertit: avertit,
+                            changements: changements.sorted())
+    }
+
+    private static func etatPrincipale(_ contenu: ContenuLigne) -> EtatPrincipale {
+        switch contenu {
+        case .lisible(let resume, let avancement, let finie, _): .lisible(resume: resume, avancement: avancement, finie: finie)
+        case .echec(let texte, _): .echec(texte)
+        case .formatPlusRecent: .formatPlusRecent
+        case .illisible: .illisible
+        }
+    }
+
+    private static func instantane(_ feuille: FeuilleLue?) -> RoadmapSnapshot? {
+        guard let feuille, case .success(let instantane) = RoadmapSnapshot.decode(feuille.instantane, recordFormat: feuille.format) else { return nil }
+        return instantane
+    }
+
+    /// Vrai si l'instantané porte, sur la feuille ou sur un de ses plans, une attente de ce nom de genre relecture.
+    private static func porteUneRelecture(_ instantane: RoadmapSnapshot?, attente nom: String) -> Bool {
+        guard let instantane else { return false }
+        let attentes = instantane.waits + instantane.phases.flatMap(\.plans).flatMap(\.waits)
+        return attentes.contains { $0.id == nom && $0.kind == .review }
     }
 }
 
 public enum TexteWidget {
-    public static func attentes(_ ligne: LigneAttentes) -> String { "" }
-    public static func principale(_ principale: PrincipaleWidget) -> String { "" }
-    public static func vide(_ raison: RaisonVide) -> String { "" }
+    public static func attentes(_ ligne: LigneAttentes) -> String {
+        switch ligne {
+        case .nombre(1): "1 plan t'attend"
+        case .nombre(let n): "\(n) plans t'attendent"
+        case .rien: "Rien ne t'attend"
+        case .sessionsInconnues: "Sessions : état inconnu"
+        }
+    }
+
+    public static func principale(_ principale: PrincipaleWidget) -> String {
+        switch principale.etat {
+        case .lisible(let resume, _, _): "\(principale.titre) · \(resume)"
+        case .echec: "\(principale.titre) · en échec"
+        case .formatPlusRecent: "\(principale.titre) · format plus récent"
+        case .illisible: "\(principale.titre) · illisible"
+        }
+    }
+
+    public static func vide(_ raison: RaisonVide) -> String {
+        switch raison {
+        case .premiereLecture: "Ouvre Jalons"
+        case .compteAbsent: "Compte iCloud absent"
+        case .injoignable: "iCloud injoignable"
+        case .rienPublie: "Rien de publié par le Mac"
+        }
+    }
 }

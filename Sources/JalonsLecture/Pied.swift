@@ -42,7 +42,7 @@ extension Lecture {
     }
 
     /// « à 16:05 » le jour même, « le 4 déc. à 16:05 » un autre jour, dans le fuseau reçu, en fr_FR.
-    private static func heure(_ date: Date, maintenant: Date, fuseau: TimeZone) -> String {
+    static func heure(_ date: Date, maintenant: Date, fuseau: TimeZone) -> String {
         var calendrier = Calendar(identifier: .gregorian)
         calendrier.timeZone = fuseau
         let locale = Locale(identifier: "fr_FR")
