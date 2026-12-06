@@ -1199,7 +1199,7 @@ tuiles en mode sombre, titres sur plusieurs lignes alignés comme sur le Mac.
   - Backlog : statut de la dette de la phase 3 (deux tests stabilisés, avec la date ; le reste attend la prochaine
     version du Mac).
   - Commit sur `app-ios`.
-- [ ] **Étape 2 : clôture**, liste fixe recopiée (plans-djoko, règle 20) :
+- [x] **Étape 2 : clôture**, liste fixe recopiée (plans-djoko, règle 20) :
   1. case de la feuille de route cochée, statut du backlog posé, contrôle Jalons (`frise.png` non vide,
      `barre-des-menus.png` lue) ;
   2. inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`), jamais une liste de dossiers
@@ -1209,9 +1209,9 @@ tuiles en mode sombre, titres sur plusieurs lignes alignés comme sur le Mac.
   4. suppression de l'espace SDD, dans un appel à part : chemin exact
      `.superpowers/sdd/2026-12-06-jalons-iphone-phase-4-app-ios/`, jamais la copie elle-même, que l'app gère ;
      corbeille par défaut ; accord posé au point 3.
-- [ ] **Étape 3 : report sur `main`**, sur l'accord de Djoko : `git -C ~/Dev/jalons merge --ff-only app-ios`. Puis les
+- [x] **Étape 3 : report sur `main`**, sur l'accord de Djoko : `git -C ~/Dev/jalons merge --ff-only app-ios`. Puis les
   suites sur `main` (six bilans, Python, `iPhone/verifier.sh`), le balayage d'anonymat de chaque commit à pousser, le
   garde `pre-push`, et `git push`.
-- [ ] **Étape 4 : passation de la phase 5**, dans le dossier de notes de la session qui pilote : l'abonnement (nature,
+- [x] **Étape 4 : passation de la phase 5**, dans le dossier de notes de la session qui pilote : l'abonnement (nature,
   environnement, recette employée ou non), le cache du groupe d'apps que les widgets liront, les mesures de
   l'arrière-plan, et ce qui reste.
