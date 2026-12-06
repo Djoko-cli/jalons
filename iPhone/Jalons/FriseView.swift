@@ -41,7 +41,12 @@ struct FriseView: View {
                         .id("fin")
                     }
                 }
-                .onAppear { if versLePied { lecteur.scrollTo("fin", anchor: .bottom) } }
+                .task {
+                    // Le défilement attend que la frise soit mise en page.
+                    guard versLePied else { return }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    lecteur.scrollTo("fin", anchor: .bottom)
+                }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     VStack(spacing: 0) {
                         Divider().opacity(0.5)
