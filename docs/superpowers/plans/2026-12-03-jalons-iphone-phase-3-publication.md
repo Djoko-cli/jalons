@@ -391,7 +391,8 @@ Règles :
     - `rankFollowsTheMenuOrder`, aussi pour `FollowedRoadmaps.menuOrder`, avec une principale qui n'est pas la
       première ajoutée ;
     - `keysAreRelativeToHomeAndNothingCarriesTheHomePath` : sources sous un faux dossier personnel inventé. Aucun
-      instantané encodé ne contient ce dossier, contrôlé par `#expect(!texte.contains(maison))`, sans le recopier. La
+      instantané encodé ne contient ce dossier, contrôlé par `#expect(!texte.contains(maison + "/"))`, sans le recopier
+       (le dossier voisin `<maison>X/…`, qui garde son chemin, contient `<maison>` mais pas `<maison>/`). La
       clé commence par `~/`. Une spec hors du dossier personnel garde son chemin, et un dossier voisin qui partage le
       préfixe (`<maison>X/…`) aussi ;
     - `datesAreFlooredToTheSecond` : `since` à 1 700 000 000,9 s et `readAt` à ,4 s donnent des dates à la seconde
@@ -560,6 +561,8 @@ Comportement :
     `effacees`, `octets`, `duree_ms`, `lots`, `gardees` ;
   - `echec` : `code` (le cas de `StoreFailure`), `detail` (le code `CKError`), `nouvel_essai_s` ;
   - `refus` : `raison`, écrit par la Tâche 6 ;
+  - `taille` : `feuille` (nom d'enregistrement), `octets` ; écrit une fois quand une feuille devient trop grande, même
+    plan vide, et `gardees` ne compte alors que les attentes gardées (arbitrage d'exécution du 04/12) ;
   - `arret`.
 
 - [x] **Étape 1 : écrire le faux magasin.**
