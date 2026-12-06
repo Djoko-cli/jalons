@@ -224,6 +224,46 @@ final class HorlogeTemoin: @unchecked Sendable {
         }
     }
 
+    /// Une lecture partielle puis une panne, partie d'un jeton non périmé : rien de la page 1 n'entre dans l'état ni le jeton.
+    @Test func aPartialReadFromATokenThenAFailureKeepsStateAndToken() async throws {
+        try await avecDossier { dossier in
+            let etatCache = Temoin.etat([Self.a])
+            let fichier = try semer(dossier, etatCache, jeton: "T1")
+            let avant = try Data(contentsOf: fichier)
+            let source = SourceFactice([Self.page([Self.b], jeton: "T2", encore: true), .erreur(.passagere("ck=4"))])
+            let banc = Banc(source, fichier: fichier)
+            let resultat = await banc.modele.rafraichir(.premierPlan)
+            #expect(resultat == .echec)
+            #expect(banc.modele.etat == etatCache)
+            #expect(banc.titres == ["Feuille A"])
+            #expect(banc.modele.jetonCourant == Self.jeton("T1"))
+            if case .injoignable = banc.modele.lien {} else { Issue.record("le lien devait être injoignable") }
+            let depuis = await source.depuisRecus
+            #expect(depuis == [Self.jeton("T1"), Self.jeton("T2")])
+            #expect(try Data(contentsOf: fichier) == avant)
+        }
+    }
+
+    /// `.changee` dit que l'état de la zone a changé, pas que la liste a vieilli : une lecture sans donnée neuve,
+    /// une heure plus tard, rend `.inchangee` bien que le pied de la liste publiée ait changé.
+    @Test func aReadWithoutNewDataAnHourLaterIsUnchanged() async throws {
+        try await avecDossier { dossier in
+            let fichier = dossier.appendingPathComponent("cache.json")
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2")])
+            let banc = Banc(source, fichier: fichier)
+            let premier = await banc.modele.rafraichir(.lancement)
+            #expect(premier == .changee)
+            #expect(!banc.modele.liste.pied.avertit)
+            banc.horloge.avancer(minutes: 61)
+            let second = await banc.modele.rafraichir(.notification)
+            #expect(second == .inchangee)
+            #expect(banc.modele.liste.pied.avertit)
+            let cache = try #require(try? FichierCache.lire(fichier).get())
+            #expect(cache.jeton == Self.jeton("J2"))
+            #expect(banc.modele.jetonCourant == Self.jeton("J2"))
+        }
+    }
+
     // MARK: - Concurrence
 
     /// Comment la course se voit : la porte de la source retient la première lecture ; `attendreAppels(1)` se réveille
@@ -402,6 +442,47 @@ final class HorlogeTemoin: @unchecked Sendable {
             // Un compte, jamais la valeur : le message d'échec ne recopie rien.
             let fuites = lignes.filter { $0.0.contains(marqueur) || $0.1.contains(marqueur) }.count
             #expect(fuites == 0, "des lignes du journal portent un titre ou une question")
+        }
+    }
+
+    /// Rien de la source n'entre au journal sans passer par le filtre : un texte libre devient `texte=masque`, la forme
+    /// `clé=valeur` passe. Le marqueur n'est jamais recopié dans un message d'assertion.
+    @Test(arguments: [ErreurLecture.passagere("coupure ZQX"), ErreurLecture.definitive("refus ZQX")])
+    func aSourceErrorTextNeverReachesTheJournalUnfiltered(erreur: ErreurLecture) async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([.erreur(erreur)], abonnement: .success("compte rendu ZQX"))
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer()
+            let echecs = banc.journal.messages("echec")
+            #expect(echecs.count == 1)
+            #expect(echecs.first?.contains("texte=masque") == true)
+            let abonnements = banc.journal.messages("abonnement")
+            #expect(abonnements == ["texte=masque"])
+            let fuites = banc.journal.lignes.filter { $0.0.contains("ZQX") || $0.1.contains("ZQX") }.count
+            #expect(fuites == 0, "des lignes du journal portent un texte venu de la source")
+        }
+    }
+
+    @Test func aSubscriptionFailureTextNeverReachesTheJournalUnfiltered() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1")], abonnement: .failure(.passagere("abonnement coupé ZQX")))
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer()
+            let abonnements = banc.journal.messages("abonnement")
+            #expect(abonnements.count == 1)
+            #expect(abonnements.first?.contains("texte=masque") == true)
+            let fuites = banc.journal.lignes.filter { $0.0.contains("ZQX") || $0.1.contains("ZQX") }.count
+            #expect(fuites == 0, "des lignes du journal portent un texte venu de la source")
+        }
+    }
+
+    @Test func textsInTheKeyValueFormArriveIntact() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([.erreur(.definitive("ck=3 nom=networkFailure"))], abonnement: .success("abonnement=jalons-zone etat=ok"))
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer()
+            #expect(banc.journal.messages("echec").first?.contains("erreur=definitive(ck=3 nom=networkFailure)") == true)
+            #expect(banc.journal.messages("abonnement") == ["abonnement=jalons-zone etat=ok"])
         }
     }
 
