@@ -584,11 +584,15 @@ final class HorlogeTemoin: @unchecked Sendable {
     @Test func aSubscriptionThatSucceededIsNotRepeatedAtEachRead() async throws {
         try await avecDossier { dossier in
             let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2"), Self.page([], jeton: "J3"),
-                                        Self.page([], jeton: "J4")])
+                                        Self.page([], jeton: "J4")],
+                                       abonnementsZone: [Self.echecPassager], abonnerAttentes: [Self.echecPassager])
             let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
             await banc.modele.demarrer(notifications: true)
-            for _ in 1...3 { _ = await banc.modele.rafraichir(.premierPlan) }
             #expect(await source.appelsAbonnement == ["zone", "+"])
+            // La première lecture réussie rattrape les deux échecs ; les suivantes ne refont rien.
+            for _ in 1...3 { _ = await banc.modele.rafraichir(.premierPlan) }
+            #expect(await source.appelsAbonnement == ["zone", "+", "zone", "+"])
+            #expect(!banc.modele.abonnementAttentesEnAttente)
         }
     }
 
