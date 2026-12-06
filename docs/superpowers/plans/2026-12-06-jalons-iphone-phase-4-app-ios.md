@@ -1102,21 +1102,21 @@ les mêmes états (glyphes, teintes, dépliage) ; vérifier les libellés d'acce
 
 ### Tâche 8 : relecture finale de la branche (Opus)
 
-- [ ] **Étape 1 : préparer.** Le contrôleur pointe chaque mineur des relectures de tâche contre la tête et ne transmet
+- [x] **Étape 1 : préparer.** Le contrôleur pointe chaque mineur des relectures de tâche contre la tête et ne transmet
   que ceux qui restent (plans-djoko, règle 7). La fiche nomme en tête la révision figée (`git rev-parse app-ios`). Le
   relecteur lit une copie détachée à ce commit (`git worktree add --detach .superpowers/wt-relecture-finale <rév>`), et
   la fiche nomme les gestes interdits : checkout, switch, stash, reset, clean. Le coût du relecteur s'annonce à Djoko
   au lancement.
-- [ ] **Étape 2 : la fiche demande** :
+- [x] **Étape 2 : la fiche demande** :
   - les cinq points de relecture, et les anti-buts de la spec un à un ;
   - la table des signes contre `TimelineView.swift` de `main`, et les noms de champs contre `CloudSchema` et
     `CloudKitStore` ;
   - toutes les sorties de `ModeleZone.rafraichir` et de `CloudKitSourceZone.erreur` (verification-djoko, règle 3) ;
   - le balayage d'anonymat de chaque commit (`git log -p main..app-ios`, par les formes du garde) ;
   - la lecture des captures de la Tâche 7.
-- [ ] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan. Les corrections partent à un agent neuf, du
+- [x] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan. Les corrections partent à un agent neuf, du
   plus petit modèle qui convient (plans-djoko, règle 5), et se relisent.
-- [ ] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
+- [x] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
 
 ### Tâche 9 : banc avec Djoko, sur l'iPhone
 
