@@ -70,6 +70,29 @@ import Testing
 
     private func floored(_ date: Date) -> Date { Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)) }
 
+    /// Le camembert de l'iPhone suit la règle du Mac : la part tirée des étapes de l'instantané égale `ParsedTask.progress`
+    /// (cochées sur à faire, reportées mises à part), à chaque remplissage (demande de Djoko, 06/12/2026). « Une sur
+    /// dix » vient en tête : c'est la tâche suivante, et son étape suivante (`.next`) doit compter parmi les étapes à
+    /// faire ; sur une tâche sans étape faite, 0/9 et 0/10 se confondraient.
+    @Test func theSnapshotShareOfATaskIsTheMacShare() throws {
+        let remplissages: [(titre: String, faites: Int, aFaire: Int, reportees: Int)] = [
+            ("Une sur dix", 1, 10, 0), ("Aucune", 0, 10, 0), ("Neuf sur dix", 9, 10, 0), ("Toutes", 10, 10, 0),
+            ("Une reportée", 5, 9, 1), ("Toute reportée", 0, 0, 2),
+        ]
+        let texte = remplissages.enumerated().map { rang, r in
+            let cases = (0..<r.aFaire).map { $0 < r.faites ? "- [x] Étape \($0 + 1)" : "- [ ] Étape \($0 + 1)" }
+                + (0..<r.reportees).map { "- [-] Reportée \($0 + 1)" }
+            return (["### Tâche \(rang + 1): \(r.titre)"] + cases).joined(separator: "\n")
+        }.joined(separator: "\n\n")
+        let source = try loaded(plans: ["phase-2-inventaire.md": texte])
+        let roadmap = try #require(source.state.roadmap)
+        let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
+        let partsDeLInstantane = try #require(try at(snapshot.phases, 1).plans.first).tasks.map(\.progress)
+        let partsDuMac = try at(roadmap.phases, 1).tasks.map(\.task.progress)
+        #expect(partsDuMac == [0.1, 0, 0.9, 1, 5.0 / 9.0, 0], "\(partsDuMac)")
+        #expect(partsDeLInstantane == partsDuMac, "\(partsDeLInstantane) contre \(partsDuMac)")
+    }
+
     @Test func aLoadedRoadmapCarriesWhatTheTimelineShows() throws {
         let source = try loaded(plans: ["phase-2-inventaire.md": planWithLooseBoxes])
         let roadmap = try #require(source.state.roadmap)

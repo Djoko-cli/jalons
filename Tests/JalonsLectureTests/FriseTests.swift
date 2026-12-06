@@ -122,6 +122,20 @@ import Testing
         #expect(taches.map { $0.etapes.count } == [2, 1, 0])
     }
 
+    /// La part d'une tâche, celle de son camembert : étapes faites sur étapes qui ne sont pas reportées, tirée des étapes
+    /// de l'instantané, comme sur le Mac (demande de Djoko, 06/12/2026).
+    @Test func theShareOfATaskComesFromItsSteps() throws {
+        let f = frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
+            tache("Une sur trois", .inProgress, suivante: true, compte: "1/3 · 1 reportée",
+                  etapes: [etape("a", .done), etape("b", .next), etape("c", .todo), etape("d", .deferred)]),
+            tache("Faite", .done, compte: "2/2", etapes: [etape("e", .done), etape("f", .done)]),
+            tache("Toute reportée", .deferred, compte: "1 reportée", etapes: [etape("g", .deferred)]),
+            tache("Sans étape", .todo),
+        ])])]))
+        let taches = try #require(try premierePhase(f).plans.first).taches
+        #expect(taches.map(\.part) == [1.0 / 3.0, 1, 0, 0], "\(taches.map(\.part))")
+    }
+
     @Test func theWaitingSessionsLabelIsTheMacOne() throws {
         let deux = frise(instantane(phases: [phase(1, .current, plans: [
             plan("p1", attentes: [Temoin.attente("a", kind: .question)]),

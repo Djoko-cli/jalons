@@ -11,7 +11,7 @@ import Testing
     @Test func everyTaskStateHasTheMacSign() {
         let table: [(TaskState, String, Teinte, String)] = [
             (.done, "checkmark.circle.fill", .fait, "faite"),
-            (.inProgress, "circle.lefthalf.filled", .enCours, "en cours"),
+            (.inProgress, "circle", .enCours, "en cours"),
             (.todo, "circle", .discret, "à faire"),
             (.deferred, "arrow.down.right.circle", .discret, "reportée"),
         ]

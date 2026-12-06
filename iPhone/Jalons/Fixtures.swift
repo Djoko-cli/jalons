@@ -157,8 +157,13 @@ enum Fixtures {
     private static func plan(_ nom: String, _ titre: String, _ faites: Int, _ total: Int,
                              attentes: [WaitSnapshot] = []) -> PlanSnapshot {
         PlanSnapshot(name: nom, title: titre, copyName: nil, checked: faites, total: total, deferred: 0,
-                     tasks: [TaskSnapshot(label: "Tâche d'essai", state: faites == total ? .done : .inProgress, count: nil,
-                                          isNext: false, steps: [])],
+                     // Les étapes accordées au compte, comme dans un vrai instantané (toutes les étapes y sont) : la part
+                     // du camembert en vient. Sans étape faite, la tâche est « à faire », comme le dit la règle du Mac.
+                     tasks: [TaskSnapshot(label: "Tâche d'essai",
+                                          state: faites == total ? .done : faites == 0 ? .todo : .inProgress, count: nil,
+                                          isNext: false,
+                                          steps: (0..<total).map { StepSnapshot(label: "Étape d'essai \($0 + 1)",
+                                                                                state: $0 < faites ? .done : .todo) })],
                      waits: attentes)
     }
 

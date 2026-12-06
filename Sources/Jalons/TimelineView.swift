@@ -302,7 +302,8 @@ private struct TaskList: View {
                     } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             IconeDeTache(SnapshotBuilder.taskState(total: item.task.total, deferred: item.task.deferred,
-                                                                   status: item.task.status))
+                                                                   status: item.task.status),
+                                         part: item.task.progress)
                             Text(Wording.taskLabel(item.task))
                                 .font(.callout)
                                 .lineLimit(2)

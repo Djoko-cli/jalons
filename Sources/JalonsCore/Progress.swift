@@ -1,4 +1,5 @@
 import Foundation
+import JalonsSnapshot
 import PlanParsing
 
 public enum TaskStatus: Sendable, Equatable {
@@ -17,8 +18,24 @@ extension ParsedTask {
         return checked > 0 ? .inProgress : .todo
     }
 
+    /// La part des cases à faire déjà cochées, de 0 à 1 : 0,9 pour « 9/10 ». Les cases reportées n'y entrent pas, comme
+    /// dans le compteur de la tâche (`Wording.taskCount`) et l'avancement des phases ; 0 sans case à faire, y compris pour
+    /// une tâche toute reportée (faite, elle a son propre glyphe ; une phase toute reportée vaut 1, elle). C'est le
+    /// remplissage du camembert d'une tâche en cours, dans la frise.
+    public var progress: Double { total > 0 ? Double(checked) / Double(total) : 0 }
+
     /// La première case ni cochée ni reportée de la tâche.
     public var nextStep: ParsedStep? { steps.first { !$0.isChecked && !$0.isDeferred } }
+}
+
+extension TaskSnapshot {
+    /// La part du camembert d'une tâche lue dans un instantané (l'iPhone) : ses étapes faites, sur ses étapes qui ne sont
+    /// pas reportées. L'instantané porte toutes les étapes, si bien qu'elle égale `ParsedTask.progress` du Mac ; 0 sans
+    /// étape à faire.
+    public var progress: Double {
+        let aFaire = steps.filter { $0.state != .deferred }.count
+        return aFaire > 0 ? Double(steps.filter { $0.state == .done }.count) / Double(aFaire) : 0
+    }
 }
 
 /// Une tâche d'une phase, avec le plan qui la contient (pour l'ouvrir) et son titre (quand la phase a plusieurs plans).

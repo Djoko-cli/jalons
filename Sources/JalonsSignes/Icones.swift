@@ -2,16 +2,34 @@ import JalonsCore
 import JalonsSnapshot
 import SwiftUI
 
-/// L'icône d'une tâche : le glyphe et la teinte de `Signes.tache`, le libellé en accessibilité.
+/// L'icône d'une tâche : le glyphe et la teinte de `Signes.tache`, le libellé en accessibilité ; une tâche en cours montre
+/// le camembert de sa part (de 0 à 1 : `ParsedTask.progress` sur le Mac, `TaskSnapshot.progress` sur l'iPhone). La part
+/// est demandée à chaque appel : un appel qui l'oublierait montrerait un camembert vide, sans que rien le signale.
 public struct IconeDeTache: View {
-    private let signe: Signe
+    /// Ce que l'icône dessine : un symbole de la table, ou le camembert d'une tâche en cours.
+    enum Forme: Equatable { case symbole(String), camembert(Double) }
 
-    public init(_ etat: TaskState) { signe = Signes.tache(etat) }
+    private let signe: Signe
+    private let etat: TaskState
+    private let part: Double
+
+    public init(_ etat: TaskState, part: Double) {
+        signe = Signes.tache(etat)
+        self.etat = etat
+        self.part = part
+    }
+
+    var forme: Forme { etat == .inProgress ? .camembert(part) : .symbole(signe.glyphe) }
 
     public var body: some View {
-        Image(systemName: signe.glyphe)
-            .foregroundStyle(signe.teinte.couleur)
-            .accessibilityLabel(signe.libelle)
+        switch forme {
+        case .camembert(let part):
+            CamembertDeTache(part: part)
+        case .symbole(let glyphe):
+            Image(systemName: glyphe)
+                .foregroundStyle(signe.teinte.couleur)
+                .accessibilityLabel(signe.libelle)
+        }
     }
 }
 

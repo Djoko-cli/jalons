@@ -23,10 +23,13 @@ public struct Signe: Sendable, Equatable {
 /// libellé des deux côtés. Les libellés des attentes, de l'avertissement et de la copie sont neufs : le Mac n'en posait
 /// pas sur ces glyphes.
 public enum Signes {
+    /// Une tâche se dessine par `IconeDeTache`, qui remplit l'anneau d'une tâche en cours de sa part : « en cours » et
+    /// « à faire » partagent le glyphe `circle`, pas la teinte.
     public static func tache(_ etat: TaskState) -> Signe {
         switch etat {
         case .done: Signe(glyphe: "checkmark.circle.fill", teinte: .fait, libelle: "faite")
-        case .inProgress: Signe(glyphe: "circle.lefthalf.filled", teinte: .enCours, libelle: "en cours")
+        // L'anneau du camembert : `IconeDeTache` le remplit de la part de la tâche (`CamembertDeTache`).
+        case .inProgress: Signe(glyphe: "circle", teinte: .enCours, libelle: "en cours")
         case .todo: Signe(glyphe: "circle", teinte: .discret, libelle: "à faire")
         case .deferred: Signe(glyphe: "arrow.down.right.circle", teinte: .discret, libelle: "reportée")
         }

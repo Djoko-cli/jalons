@@ -45,6 +45,49 @@ import Testing
         #expect(phase.nextTask?.task.nextStep?.text == "c")
     }
 
+    /// Le camembert d'une tâche se remplit de la part de ses cases à faire déjà cochées : la même que son compteur, 9/10
+    /// donnant 0,9 (demande de Djoko, 06/12/2026).
+    @Test func taskProgressIsTheShareOfItsBoxesToDoThatAreChecked() throws {
+        for (checked, expected) in [(0, 0.0), (1, 0.1), (9, 0.9), (10, 1.0)] {
+            let boxes = (1...10).map { $0 <= checked ? "- [x] Étape \($0)" : "- [ ] Étape \($0)" }
+            let plan = "### Tâche 1: Dix étapes\n" + boxes.joined(separator: "\n") + "\n"
+            let roadmap = try loaded(spec: Samples.spec, plans: ["phase-2-inventaire.md": plan])
+            let task = try #require(roadmap.phases[1].tasks.first?.task)
+            #expect(Wording.taskCount(task) == "\(checked)/10")
+            #expect(task.progress == expected, "\(checked)/10 donne \(task.progress)")
+        }
+    }
+
+    /// Les cases reportées restent hors du camembert, comme hors du compteur « 5/9 · 1 reportée » et de l'avancement des
+    /// phases (choix de Djoko, 06/12/2026).
+    @Test func deferredBoxesStayOutOfTheTaskProgress() throws {
+        let plan = """
+        ### Tâche 1: Cinq faites, une reportée, quatre à faire
+        - [x] a
+        - [x] b
+        - [x] c
+        - [x] d
+        - [x] e
+        - [-] f
+        - [ ] g
+        - [ ] h
+        - [ ] i
+        - [ ] j
+        """
+        let roadmap = try loaded(spec: Samples.spec, plans: ["phase-2-inventaire.md": plan])
+        let task = try #require(roadmap.phases[1].tasks.first?.task)
+        #expect(Wording.taskCount(task) == "5/9 · 1 reportée")
+        #expect(task.progress == 5.0 / 9.0, "5/9 donne \(task.progress)")
+    }
+
+    /// Sans case à faire (aucune case, ou seulement des cases reportées), la part vaut 0 : jamais une division par zéro.
+    @Test func aTaskWithoutABoxToDoHasNoProgress() throws {
+        let plan = "### Tâche 1: Toute reportée\n- [-] a\n- [-] b\n### Tâche 2: Sans case\nTexte.\n"
+        let roadmap = try loaded(spec: Samples.spec, plans: ["phase-2-inventaire.md": plan])
+        let progresses = roadmap.phases[1].tasks.map(\.task.progress)
+        #expect(progresses == [0, 0], "\(progresses)")
+    }
+
     @Test func onlyDeferredBoxesLeftMeansThePhaseAwaitsSignOff() throws {
         let plan = "### Task 1: A\n- [x] a\n- [-] b\n### Task 2: Toute reportée\n- [-] a\n- [-] b\n"
         let roadmap = try loaded(spec: Samples.spec, plans: ["phase-2-inventaire.md": plan])

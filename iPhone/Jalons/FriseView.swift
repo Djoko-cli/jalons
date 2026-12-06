@@ -300,7 +300,7 @@ private struct TacheView: View {
 
     private var ligne: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            IconeDeTache(tache.etat)
+            IconeDeTache(tache.etat, part: tache.part)
             Text(tache.libelle)
                 .font(.callout)
                 .foregroundStyle(tache.etat == .done || tache.etat == .deferred ? Color.secondary : Color.primary)

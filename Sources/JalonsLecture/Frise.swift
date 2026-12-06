@@ -29,6 +29,8 @@ public struct TacheAffichee: Sendable, Equatable {
     public var estSuivante: Bool
     public var etapes: [EtapeAffichee]
     public var depliee: Bool
+    /// La part de son camembert quand elle est en cours : `TaskSnapshot.progress`, la règle du Mac.
+    public var part: Double
 }
 
 public struct PlanAffiche: Sendable, Equatable {
@@ -112,7 +114,7 @@ extension Lecture {
                 taches: plan.tasks.map { tache in
                     TacheAffichee(libelle: tache.label, etat: tache.state, compte: tache.count, estSuivante: tache.isNext,
                                   etapes: tache.steps.map { EtapeAffichee(libelle: $0.label, etat: $0.state) },
-                                  depliee: !tache.steps.isEmpty && tache.isNext)
+                                  depliee: !tache.steps.isEmpty && tache.isNext, part: tache.progress)
                 })
         }
         return PhaseAffichee(
