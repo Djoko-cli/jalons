@@ -278,7 +278,7 @@ Les cinq conditions que les tests d'une tâche isolée verraient le moins, chacu
   - une seule source du pointeur pour le placement d'une frise neuve, que les tests remplacent. Sa forme est laissée à
     l'implémenteur, par exemple une propriété `mouseLocation: () -> CGPoint` partagée avec `FloatingPanel.swift:9`.
 
-- [ ] **Étape 1 : copie de travail.**
+- [x] **Étape 1 : copie de travail.**
   - `git -C ~/Dev/jalons check-ignore .superpowers/`, puis
     `git -C ~/Dev/jalons worktree add .superpowers/wt-app-ios -b app-ios main`.
   - Le garde est actif dans la copie : `cmp -s` du `pre-commit` du dossier git commun
@@ -286,18 +286,18 @@ Les cinq conditions que les tests d'une tâche isolée verraient le moins, chacu
   - Suite de départ dans la copie : `swift test` (334 tests, quatre bilans de 10, 7, 217 et 100) et les 102 tests
     Python.
   - Dire à Djoko qu'un plan coché dans la copie fait avancer la phase 4 dans Jalons, qui lit la version la plus avancée.
-- [ ] **Étape 2 : écrire les tests, en rouge.**
+- [x] **Étape 2 : écrire les tests, en rouge.**
   - `aNewTimelinePlacementReadsTheInjectedPointer` (JalonsAppTests) : une source du pointeur compte ses appels et rend
     un point entier du premier écran. Après `receive` d'une feuille neuve, le compteur est non nul, et le cadre ouvert
     égale `PanelPlacement.topRight` calculé avec ce point.
   - `aTimelineHiddenAtTheLastLaunchKeepsItsPlace` pose la même source, au même point, pour sa place attendue et pour le
     modèle ; il ne lit plus `NSEvent.mouseLocation` (observation 0274 : les écrans et le pointeur sont des entrées du
     test).
-- [ ] **Étape 3 : lancer et voir rouge.** `swift test --filter AppModelTests` (forme vérifiée le 06/12 : 15 tests en une
+- [x] **Étape 3 : lancer et voir rouge.** `swift test --filter AppModelTests` (forme vérifiée le 06/12 : 15 tests en une
   suite, code 0) : le test neuf échoue, compteur nul. Le commit des tests porte la source vide qui les fait compiler.
-- [ ] **Étape 4 : brancher la source du pointeur** dans le placement d'une frise neuve ; hors des tests, elle vaut
+- [x] **Étape 4 : brancher la source du pointeur** dans le placement d'une frise neuve ; hors des tests, elle vaut
   `NSEvent.mouseLocation`.
-- [ ] **Étape 5 : écarter les bornes hautes en temps réel** de `ICloudPublisherTests`. Règle, pour une borne haute qui
+- [x] **Étape 5 : écarter les bornes hautes en temps réel** de `ICloudPublisherTests`. Règle, pour une borne haute qui
   tue une valeur fautive : au moins 400 ms entre la durée attendue et elle, et autant entre elle et la valeur fautive.
   - `aZoneMissingAgainIsNotRetriedInALoop` : `retryBase` passe de 400 ms à 1 s. La deuxième écriture suit la première
     de moins de 500 ms (l'attendu est une reprise immédiate) ; la troisième attend au moins 1 s.
@@ -307,12 +307,12 @@ Les cinq conditions que les tests d'une tâche isolée verraient le moins, chacu
   - Les autres bornes hautes du fichier sont relues contre la même règle ; le registre note le résultat. La borne de la
     ligne 341 (moins de 1,5 s) ne tue pas de valeur fautive : le délai sans plafond est tué par l'assertion du journal
     (lignes 337-338). Elle reste telle quelle.
-- [ ] **Étape 6 : produit `JalonsCore`** dans `Package.swift`. Compilation pour iOS, sortie masquée et code capturé
+- [x] **Étape 6 : produit `JalonsCore`** dans `Package.swift`. Compilation pour iOS, sortie masquée et code capturé
   avant le filtre : `xcodebuild -scheme JalonsCore -destination 'generic/platform=iOS' -derivedDataPath build/dd-ios build`.
   Attendu : `** BUILD SUCCEEDED **`. Forme vérifiée le 03/12 pour `JalonsSnapshot` ; `JalonsCore` compilé pour iOS le
   06/12 par le témoin XcodeGen.
-- [ ] **Étape 7 : lancer et voir vert** : toute la suite (quatre bilans, 335 tests) et les tests Python.
-- [ ] **Étape 8 : mutations**, une à la fois :
+- [x] **Étape 7 : lancer et voir vert** : toute la suite (quatre bilans, 335 tests) et les tests Python.
+- [x] **Étape 8 : mutations**, une à la fois :
   - M1, le placement relit `NSEvent.mouseLocation` → `aNewTimelinePlacementReadsTheInjectedPointer` échoue ;
   - M2, le décompte des reprises ne repart pas de zéro après une réussite → `aTransientFailure…` échoue sur sa borne
     haute ;
@@ -323,7 +323,7 @@ Les cinq conditions que les tests d'une tâche isolée verraient le moins, chacu
   `swift build -c release --package-path ~/Dev/jalons --scratch-path <dossier neuf>` (options vérifiées le 06/12 par
   `swift build --help`). Attendu : 30 sur 30. Ils ne prouvent que ceci : aucune borne nouvelle n'est trop serrée. La preuve de stabilité, c'est le calcul des marges
   et les mutants M2 à M4. L'instabilité du test d'écran demandait de bouger le pointeur ; sa preuve est M1.
-- [ ] **Étape 10 : commit** sur `app-ios`, avec les cases de cette tâche cochées dans le plan de la copie.
+- [x] **Étape 10 : commit** sur `app-ios`, avec les cases de cette tâche cochées dans le plan de la copie.
 
 Contrôle du relecteur : recalculer chaque borne contre l'attendu et la valeur fautive ; rejouer M1 à M4 ; vérifier que
 `git grep -n 'NSEvent.mouseLocation' -- Sources` ne rend plus que la valeur par défaut de la source.
