@@ -72,11 +72,7 @@ extension Presentation {
 
     /// « T'attend depuis 3 j », « À relire depuis 20 min ».
     public static func waitHeadline(_ wait: Wait, now: Date) -> String {
-        let age = Wording.waitAge(since: wait.since, now: now)
-        switch wait.kind {
-        case .question: return "T'attend \(age)"
-        case .review: return "À relire \(age)"
-        }
+        waitHeadline(kind: SnapshotBuilder.kind(of: wait), since: wait.since, now: now)
     }
 
     /// Le même texte sur des valeurs simples, pour l'iPhone qui n'a pas de `Wait`.
