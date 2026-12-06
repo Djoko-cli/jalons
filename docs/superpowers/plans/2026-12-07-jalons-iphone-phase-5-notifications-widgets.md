@@ -335,11 +335,11 @@ instrumenté, remplacé aux Tâches 5 et 6.
   remplacé à la Tâche 5 ou 6 » en tête).
 - Modèle : `verifications/temoin-extensions/project.yml` de l'espace du plan.
 
-- [ ] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-notifications-widgets -b
+- [x] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-notifications-widgets -b
   notifications-widgets main`, `main` à `c9c53bc` ou après (le camembert y est déjà). Copier
   `iPhone/Config/Local.xcconfig` de la copie principale par `cp -n`, sans afficher son contenu ; `git check-ignore`
   le confirme. Suite de départ dans la copie : six bilans (433 tests), 102 tests Python, `verifier.sh` au code 0.
-- [ ] **Étape 2 : le projet à trois cibles.**
+- [x] **Étape 2 : le projet à trois cibles.**
   - `JalonsWidgets` : `type: app-extension`, sources `Widgets`, produits `JalonsLecture` et `JalonsSignes`, cadres
     `WidgetKit` et `SwiftUI`, `NSExtensionPointIdentifier` `com.apple.widgetkit-extension`, identifiant
     `io.github.djoko-cli.jalons.iphone.widgets`.
@@ -354,7 +354,7 @@ instrumenté, remplacé aux Tâches 5 et 6.
     phase 1.
   - `construire.sh` et `verifier.sh` relisent l'environnement iCloud des trois fichiers de droits générés et refusent
     au moindre écart.
-- [ ] **Étape 3 : les squelettes.**
+- [x] **Étape 3 : les squelettes.**
   - `Temoin.swift` (app) : après `demarrer()`, demande l'autorisation des notifications et pose un délégué qui montre
     les notifications au premier plan (`[.banner, .list, .sound]`). Il enregistre l'abonnement de I1 par
     `modifySubscriptions`, puis écrit au journal :
@@ -373,9 +373,9 @@ instrumenté, remplacé aux Tâches 5 et 6.
     nombre d'attentes et l'heure de lecture ; la politique est `.after(maintenant + 15 min)`.
   - Les deux journaux d'extension emploient une copie temporaire de `Journal` (nom de fichier en paramètre), remplacée
     par `JournalFichier` à la Tâche 3.
-- [ ] **Étape 4 : compilation.** `verifier.sh` : `** BUILD SUCCEEDED **`, code 0, trois cibles. Commit des squelettes
+- [x] **Étape 4 : compilation.** `verifier.sh` : `** BUILD SUCCEEDED **`, code 0, trois cibles. Commit des squelettes
   sur `notifications-widgets`.
-- [ ] **Étape 5 : instruments essayés à blanc (observation 0323).**
+- [x] **Étape 5 : instruments essayés à blanc (observation 0323).**
   - Copie des trois journaux de l'iPhone par `devicectl device copy from --domain-type appGroupDataContainer
     --domain-identifier group.io.github.djoko-cli.jalons --source Library/<journal>` : celui de l'app rend ses dernières
     lignes de la phase 4.
