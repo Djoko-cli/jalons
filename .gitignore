@@ -13,3 +13,8 @@ DerivedData/
 .superpowers/
 .DS_Store
 __pycache__/
+
+# App iPhone : fichiers générés par XcodeGen et équipe de développement locale
+iPhone/Jalons/Info.plist
+iPhone/Jalons/Jalons.entitlements
+iPhone/Config/Local.xcconfig

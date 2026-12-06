@@ -61,6 +61,16 @@ Jalons publishes the state it computes into a private iCloud database (CloudKit,
 - The journal, `~/Library/Logs/Jalons/publication.log`, has one line per event: `<local time, ISO 8601, ms> | <event> | <details>`. It holds counts, durations, record names and error codes, never a title, a question or a path. Past 1 000 000 bytes it moves to `publication.log.1`.
 - `-releveICloud <folder>` writes `instantanes.txt` (what this Mac would publish now) and `icloud.txt` (what the zone holds), in counts and times and without titles, compares them and quits. It publishes nothing and opens no window.
 
+### Jalons on the iPhone
+
+A read-only iPhone app (`iPhone/`, target `JalonsiPhone`, shown as « Jalons ») reads what the Mac published into your private iCloud zone. It never writes in the zone: only its subscription, its cache and its journal.
+
+- Install from Xcode's toolchain: put `DEVELOPMENT_TEAM = <your team id>` in `iPhone/Config/Local.xcconfig` (not versioned, see `iPhone/Config/Signing.xcconfig`), plug the iPhone in, then run `iPhone/construire.sh` (`--development` for the CloudKit Development environment, `--sans-installer` to compile only). It prints the build number it installed.
+- `iPhone/verifier.sh` generates the project and compiles it for the simulator without signing; `iPhone/captures.sh <new folder> [scenario...]` launches invented scenarios (`-fixture <name>`) in the simulator, captures them and checks the screen and the journal.
+- The app subscribes to the zone, so a change on the Mac wakes it with a silent notification and it reads again. It also reads each time it comes to the foreground, and ages its list every minute without reading.
+- What each state shows: the list of roadmaps with the Mac's publication time at the bottom; an orange line when the publication is over an hour old or iCloud is unreachable (the last known state stays on screen); « État des sessions illisible » when the Mac could not read every session file; and four different texts when there is nothing to show (first read under way, no iCloud account, iCloud unreachable with nothing cached, « Le Mac n'a encore rien publié »).
+- Its journal, `Library/jalons.log` of the app group, has one line per event: `<local time, ISO 8601, ms> | <event> | <details>`, with counts and error codes only, never a title or a question. Past 1 000 000 bytes it moves to `jalons.log.1`.
+
 ### Install
 
 Download `Jalons-X.Y.Z.zip` from the [Releases](https://github.com/Djoko-cli/jalons/releases) page, unzip it and move `Jalons.app` to the Applications folder. It is signed with an Apple Developer ID and notarized, so it opens without a Gatekeeper warning.
@@ -210,6 +220,16 @@ Jalons publie l'état qu'elle calcule dans une base iCloud privée (CloudKit, un
 - La publication est coupée dans tout lancement qui porte une option de mise au point (voir plus bas) : une copie de mise au point ne change jamais ce que la vraie a publié.
 - Le journal, `~/Library/Logs/Jalons/publication.log`, a une ligne par événement : `<heure locale ISO 8601, ms> | <événement> | <détails>`. Il porte des comptes, des durées, des noms d'enregistrements et des codes d'erreur, jamais un titre, une question ou un chemin. Au-delà de 1 000 000 octets, il passe à `publication.log.1`.
 - `-releveICloud <dossier>` écrit `instantanes.txt` (ce que ce Mac publierait maintenant) et `icloud.txt` (ce que la zone contient), en comptes et en heures et sans titre, les compare, puis quitte. Il ne publie rien et n'ouvre aucune fenêtre.
+
+### Jalons sur l'iPhone
+
+Une app iPhone en lecture seule (`iPhone/`, cible `JalonsiPhone`, nommée « Jalons ») lit ce que le Mac a publié dans ta zone iCloud privée. Elle n'écrit jamais dans la zone : seulement son abonnement, son cache et son journal.
+
+- Installer depuis la chaîne d'Xcode : mets `DEVELOPMENT_TEAM = <ton identifiant d'équipe>` dans `iPhone/Config/Local.xcconfig` (non versionné, voir `iPhone/Config/Signing.xcconfig`), branche l'iPhone, puis lance `iPhone/construire.sh` (`--development` pour l'environnement CloudKit Development, `--sans-installer` pour compiler seulement). Le script affiche le numéro de compilation installé.
+- `iPhone/verifier.sh` génère le projet et le compile pour le simulateur, sans signature ; `iPhone/captures.sh <dossier neuf> [scénario...]` lance des scénarios inventés (`-fixture <nom>`) dans le simulateur, les capture et contrôle l'écran et le journal.
+- L'app s'abonne à la zone : un changement sur le Mac la réveille par une notification silencieuse et elle relit. Elle relit aussi à chaque retour au premier plan, et fait vieillir sa liste chaque minute sans lire.
+- Ce que montre chaque état : la liste des feuilles de route, avec l'heure de publication du Mac en pied ; une ligne orange quand la publication a plus d'une heure ou qu'iCloud est injoignable (le dernier état connu reste à l'écran) ; « État des sessions illisible » quand le Mac n'a pas pu lire toutes les fiches ; et quatre textes distincts quand il n'y a rien à montrer (première lecture en cours, aucun compte iCloud, iCloud injoignable sans cache, « Le Mac n'a encore rien publié »).
+- Son journal, `Library/jalons.log` du groupe d'apps, a une ligne par événement : `<heure locale ISO 8601, ms> | <événement> | <détails>`, avec des comptes et des codes d'erreur seulement, jamais un titre ni une question. Au-delà de 1 000 000 octets, il passe à `jalons.log.1`.
 
 ### Installer
 
