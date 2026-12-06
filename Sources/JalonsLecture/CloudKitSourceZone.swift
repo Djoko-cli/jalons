@@ -72,6 +72,29 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
         }
     }
 
+    public func abonnerAttentes() async throws -> String { throw ErreurLecture.definitive("non-implemente") }
+    public func desabonnerAttentes() async throws -> String { throw ErreurLecture.definitive("non-implemente") }
+
+    static func abonner(sauver: () async throws -> [CKSubscription.ID: Result<CKSubscription, any Error>],
+                        lister: () async throws -> [CKSubscription], pour id: CKSubscription.ID) async throws -> String {
+        throw ErreurLecture.definitive("non-implemente")
+    }
+
+    static func desabonner(retirer: () async throws -> [CKSubscription.ID: Result<CKSubscription.ID, any Error>]) async throws -> String {
+        throw ErreurLecture.definitive("non-implemente")
+    }
+
+    public static let abonnementAttentesID = "jalons-attentes"
+
+    public static func abonnementAttentes() -> CKQuerySubscription {
+        CKQuerySubscription(recordType: "Vide", predicate: NSPredicate(value: false), options: [.firesOnRecordDeletion])
+    }
+
+    public static func compteRendu(pour id: CKSubscription.ID, saveResults: [CKSubscription.ID: Result<CKSubscription, any Error>],
+                                   abonnements: [CKSubscription]) throws -> String {
+        throw ErreurLecture.definitive("non-implemente")
+    }
+
     // MARK: - Enregistrements
 
     /// Les champs du schéma déployé (`CloudSchema`), ni plus ni moins : un champ absent ou d'un autre type donne nil.

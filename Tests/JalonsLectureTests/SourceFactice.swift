@@ -12,6 +12,9 @@ actor SourceFactice: SourceZone {
 
     private var reponses: [Reponse]
     private let reponseAbonnement: Result<String, ErreurLecture>
+    private var reponsesZone: [Result<String, ErreurLecture>]
+    private var reponsesAbonnerAttentes: [Result<String, ErreurLecture>]
+    private var reponsesDesabonnerAttentes: [Result<String, ErreurLecture>]
     private var porteFermee: Bool
     private var retenus: [CheckedContinuation<Void, Never>] = []
     private var guetteurs: [UUID: (Int, CheckedContinuation<Void, Never>)] = [:]
@@ -22,10 +25,20 @@ actor SourceFactice: SourceZone {
     private(set) var maxEnVol = 0
     private(set) var depuisRecus: [Data?] = []
     private(set) var abonnements = 0
+    private(set) var abonnementsAttentes = 0
+    private(set) var desabonnementsAttentes = 0
+    /// L'ordre des appels d'abonnement : `zone`, `+` (attentes enregistrées), `-` (attentes retirées).
+    private(set) var appelsAbonnement: [String] = []
 
     init(_ reponses: [Reponse], porteFermee: Bool = false,
-         abonnement: Result<String, ErreurLecture> = .success("abonnement=ok")) {
+         abonnement: Result<String, ErreurLecture> = .success("abonnement=ok"),
+         abonnementsZone: [Result<String, ErreurLecture>] = [],
+         abonnerAttentes: [Result<String, ErreurLecture>] = [],
+         desabonnerAttentes: [Result<String, ErreurLecture>] = []) {
         self.reponses = reponses
+        self.reponsesZone = abonnementsZone
+        self.reponsesAbonnerAttentes = abonnerAttentes
+        self.reponsesDesabonnerAttentes = desabonnerAttentes
         self.porteFermee = porteFermee
         self.reponseAbonnement = abonnement
     }
@@ -80,6 +93,22 @@ actor SourceFactice: SourceZone {
 
     func abonner() async throws -> String {
         abonnements += 1
+        appelsAbonnement.append("zone")
+        if !reponsesZone.isEmpty { return try reponsesZone.removeFirst().get() }
         return try reponseAbonnement.get()
+    }
+
+    func abonnerAttentes() async throws -> String {
+        abonnementsAttentes += 1
+        appelsAbonnement.append("+")
+        if !reponsesAbonnerAttentes.isEmpty { return try reponsesAbonnerAttentes.removeFirst().get() }
+        return "abonnement=jalons-attentes etat=enregistre"
+    }
+
+    func desabonnerAttentes() async throws -> String {
+        desabonnementsAttentes += 1
+        appelsAbonnement.append("-")
+        if !reponsesDesabonnerAttentes.isEmpty { return try reponsesDesabonnerAttentes.removeFirst().get() }
+        return "abonnement=jalons-attentes etat=retire"
     }
 }

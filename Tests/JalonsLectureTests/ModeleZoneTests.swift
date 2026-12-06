@@ -335,7 +335,7 @@ final class HorlogeTemoin: @unchecked Sendable {
             let source = SourceFactice([Self.page([Self.a], jeton: "J1")], porteFermee: true)
             let banc = Banc(source, fichier: fichier)
             let modele = banc.modele
-            let demarrage = Task { await modele.demarrer() }
+            let demarrage = Task { await modele.demarrer(notifications: false) }
             // Comment la course se voit : la porte retient la lecture ; quand elle y entre, le cache doit déjà être publié.
             await source.attendreAppels(1)
             #expect(banc.titres == ["Feuille A"])
@@ -452,7 +452,7 @@ final class HorlogeTemoin: @unchecked Sendable {
         try await avecDossier { dossier in
             let source = SourceFactice([.erreur(erreur)], abonnement: .success("compte rendu ZQX"))
             let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
-            await banc.modele.demarrer()
+            await banc.modele.demarrer(notifications: false)
             let echecs = banc.journal.messages("echec")
             #expect(echecs.count == 1)
             #expect(echecs.first?.contains("texte=masque") == true)
@@ -467,7 +467,7 @@ final class HorlogeTemoin: @unchecked Sendable {
         try await avecDossier { dossier in
             let source = SourceFactice([Self.page([Self.a], jeton: "J1")], abonnement: .failure(.passagere("abonnement coupé ZQX")))
             let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
-            await banc.modele.demarrer()
+            await banc.modele.demarrer(notifications: false)
             let abonnements = banc.journal.messages("abonnement")
             #expect(abonnements.count == 1)
             #expect(abonnements.first?.contains("texte=masque") == true)
@@ -480,7 +480,7 @@ final class HorlogeTemoin: @unchecked Sendable {
         try await avecDossier { dossier in
             let source = SourceFactice([.erreur(.definitive("ck=3 nom=networkFailure"))], abonnement: .success("abonnement=jalons-zone etat=ok"))
             let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
-            await banc.modele.demarrer()
+            await banc.modele.demarrer(notifications: false)
             #expect(banc.journal.messages("echec").first?.contains("erreur=definitive(ck=3 nom=networkFailure)") == true)
             #expect(banc.journal.messages("abonnement") == ["abonnement=jalons-zone etat=ok"])
         }
@@ -490,7 +490,7 @@ final class HorlogeTemoin: @unchecked Sendable {
         try await avecDossier { dossier in
             let source = SourceFactice([Self.page([Self.a], jeton: "J1")], abonnement: .failure(.definitive("refus")))
             let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
-            await banc.modele.demarrer()
+            await banc.modele.demarrer(notifications: false)
             #expect(banc.titres == ["Feuille A"])
             let appels = await source.appels
             let abonnements = await source.abonnements
@@ -501,4 +501,146 @@ final class HorlogeTemoin: @unchecked Sendable {
             #expect(lignes.first?.contains("definitive") == true)
         }
     }
+
+    // MARK: - Les abonnements et le rattrapage
+
+    static let echecPassager = Result<String, ErreurLecture>.failure(.passagere("ck=4"))
+
+    @Test func startingWithNotificationsSubscribesToWaits() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1")])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: true)
+            #expect(await source.appelsAbonnement == ["zone", "+"])
+            #expect(banc.journal.messages("abonnement-attentes") == ["abonnement=jalons-attentes etat=enregistre"])
+            #expect(!banc.modele.abonnementAttentesEnAttente)
+        }
+    }
+
+    @Test func startingWithoutNotificationsUnsubscribes() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1")])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: false)
+            #expect(await source.appelsAbonnement == ["zone", "-"])
+            #expect(!banc.modele.abonnementAttentesEnAttente)
+        }
+    }
+
+    @Test func turningNotificationsOnRegistersAtOnce() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1")])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: false)
+            await banc.modele.reglerNotifications(true)
+            #expect(await source.appelsAbonnement == ["zone", "-", "+"])
+            await banc.modele.reglerNotifications(false)
+            #expect(await source.appelsAbonnement == ["zone", "-", "+", "-"])
+        }
+    }
+
+    @Test func aZoneSubscriptionThatFailedIsRetriedAfterAReadThatFindsTheZone() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2")],
+                                       abonnementsZone: [Self.echecPassager])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: false)
+            #expect(await source.appelsAbonnement == ["zone", "-"])
+            _ = await banc.modele.rafraichir(.premierPlan)
+            // Le rattrapage de la zone ; l'abonnement aux attentes, enregistré, n'est pas refait.
+            #expect(await source.appelsAbonnement == ["zone", "-", "zone"])
+        }
+    }
+
+    @Test func aWaitSubscriptionThatFailedIsRetriedAfterAReadThatFindsTheZone() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2")],
+                                       abonnerAttentes: [Self.echecPassager])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: true)
+            #expect(await source.appelsAbonnement == ["zone", "+"])
+            #expect(banc.journal.messages("abonnement-attentes").first?.contains("echec") == true)
+            _ = await banc.modele.rafraichir(.premierPlan)
+            #expect(await source.appelsAbonnement == ["zone", "+", "+"])
+        }
+    }
+
+    @Test func aRetryWaitsForASuccessfulRead() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), .erreur(.passagere("ck=4")), Self.page([], jeton: "J2")],
+                                       abonnementsZone: [Self.echecPassager], abonnerAttentes: [Self.echecPassager])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: true)
+            #expect(await source.appelsAbonnement == ["zone", "+"])
+            let echec = await banc.modele.rafraichir(.premierPlan)
+            #expect(echec == .echec)
+            #expect(await source.appelsAbonnement == ["zone", "+"], "une lecture en échec ne rattrape rien")
+            let reussite = await banc.modele.rafraichir(.premierPlan)
+            #expect(reussite != .echec)
+            #expect(await source.appelsAbonnement == ["zone", "+", "zone", "+"])
+        }
+    }
+
+    @Test func aSubscriptionThatSucceededIsNotRepeatedAtEachRead() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2"), Self.page([], jeton: "J3"),
+                                        Self.page([], jeton: "J4")])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: true)
+            for _ in 1...3 { _ = await banc.modele.rafraichir(.premierPlan) }
+            #expect(await source.appelsAbonnement == ["zone", "+"])
+        }
+    }
+
+    @Test func turningOffBeforeTheRetryUnsubscribesInstead() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2")],
+                                       abonnerAttentes: [Self.echecPassager], desabonnerAttentes: [Self.echecPassager])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            await banc.modele.demarrer(notifications: true)
+            #expect(banc.modele.abonnementAttentesEnAttente)
+            // Le retrait immédiat échoue lui aussi : il reste à faire.
+            await banc.modele.reglerNotifications(false)
+            #expect(await source.appelsAbonnement == ["zone", "+", "-"])
+            #expect(!banc.modele.abonnementAttentesEnAttente)
+            _ = await banc.modele.rafraichir(.premierPlan)
+            #expect(await source.appelsAbonnement == ["zone", "+", "-", "-"])
+        }
+    }
+
+    @Test func theHookRunsAfterEachReadWithItsResult() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), .erreur(.passagere("ck=4"))])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            let recus = Appels()
+            banc.modele.apresLecture = { etat, lien, resultat in recus.liste.append((etat, lien, resultat)) }
+            _ = await banc.modele.rafraichir(.lancement)
+            _ = await banc.modele.rafraichir(.premierPlan)
+            let appels = recus.liste
+            #expect(appels.count == 2)
+            let premier = try #require(appels.first)
+            #expect(premier.0.feuilles.count == 1)
+            #expect(premier.1 == .lu(Self.depart))
+            #expect(premier.2 == .changee)
+            let second = try #require(appels.last)
+            #expect(second.0.feuilles.count == 1)
+            if case .injoignable = second.1 {} else { Issue.record("le lien du second appel n'est pas injoignable") }
+            #expect(second.2 == .echec)
+        }
+    }
+
+    @Test func thePendingFlagFollowsTheWaitSubscription() async throws {
+        try await avecDossier { dossier in
+            let source = SourceFactice([Self.page([Self.a], jeton: "J1"), Self.page([], jeton: "J2")],
+                                       abonnerAttentes: [Self.echecPassager])
+            let banc = Banc(source, fichier: dossier.appendingPathComponent("cache.json"))
+            #expect(!banc.modele.abonnementAttentesEnAttente)
+            await banc.modele.demarrer(notifications: true)
+            #expect(banc.modele.abonnementAttentesEnAttente)
+            _ = await banc.modele.rafraichir(.premierPlan)
+            #expect(!banc.modele.abonnementAttentesEnAttente)
+        }
+    }
 }
+
+@MainActor final class Appels { var liste: [(EtatZone, Lien, ResultatLecture)] = [] }

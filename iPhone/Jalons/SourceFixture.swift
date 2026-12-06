@@ -24,4 +24,6 @@ struct SourceFixture: SourceZone {
     }
 
     func abonner() async throws -> String { "abonnement=fixture" }
+    func abonnerAttentes() async throws -> String { "abonnement=fixture-attentes" }
+    func desabonnerAttentes() async throws -> String { "abonnement=fixture-attentes etat=retire" }
 }

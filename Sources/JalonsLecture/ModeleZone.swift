@@ -12,6 +12,10 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     public private(set) var lien: Lien
     /// Pour les tests : chaque liste publiée.
     @ObservationIgnored public var surPublication: ((Liste) -> Void)?
+    /// Appelé après chaque lecture, réussie ou non, avec l'état, le lien et le résultat.
+    @ObservationIgnored public var apresLecture: (@MainActor (EtatZone, Lien, ResultatLecture) async -> Void)?
+    /// Vrai tant que l'abonnement aux attentes voulu actif n'est pas enregistré.
+    public private(set) var abonnementAttentesEnAttente = false
 
     /// Avance à chaque recalcul de l'horloge : une frise ouverte, qui lit ce compteur, se redessine sans lecture d'iCloud.
     private var pasDHorloge = 0
@@ -54,10 +58,12 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     // MARK: - Interface
 
     /// Le cache, puis la lecture, puis l'abonnement : son échec s'écrit au journal et ne bloque rien.
-    public func demarrer() async {
+    public func demarrer(notifications: Bool) async {
         _ = await rafraichir(.lancement)
         await abonner()
     }
+
+    public func reglerNotifications(_ actives: Bool) async {}
 
     /// Rend la main quand la lecture qui couvre la demande est finie, cache écrit.
     public func rafraichir(_ raison: RaisonLecture) async -> ResultatLecture {
