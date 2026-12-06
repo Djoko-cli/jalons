@@ -1,4 +1,5 @@
 import Foundation
+import JalonsSnapshot
 import Observation
 
 public enum RaisonLecture: String, Sendable { case lancement, premierPlan, notification }
@@ -11,6 +12,9 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     public private(set) var lien: Lien
     /// Pour les tests : chaque liste publiée.
     @ObservationIgnored public var surPublication: ((Liste) -> Void)?
+
+    /// Avance à chaque recalcul de l'horloge : une frise ouverte, qui lit ce compteur, se redessine sans lecture d'iCloud.
+    private var pasDHorloge = 0
 
     /// Les enregistrements en mémoire, pour la frise.
     public var etat: EtatZone { etatCourant }
@@ -69,12 +73,19 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
 
     /// Republie la liste depuis l'état en mémoire, à l'heure de l'horloge, sans lecture. Rien n'est publié si elle ne change pas.
     public func recalculer() {
+        pasDHorloge &+= 1
         publier(.horloge, seulementSiChange: true)
     }
 
     /// La frise d'une feuille, par son nom d'enregistrement ; nil si elle n'existe pas ou ne se lit pas.
     public func frise(nom: String) -> Frise? {
-        nil
+        // Le pas d'horloge est lu pour que la frise ouverte vieillisse avec elle, sans lire iCloud.
+        _ = pasDHorloge
+        guard let feuille = etatCourant.feuilles[nom],
+              case .success(let instantane) = RoadmapSnapshot.decode(feuille.instantane, recordFormat: feuille.format)
+        else { return nil }
+        return Lecture.frise(instantane, mac: feuille.mac, publieLe: feuille.publieLe, lien: lien, maintenant: horloge(),
+                             fuseau: fuseau)
     }
 
     // Pour les tests.

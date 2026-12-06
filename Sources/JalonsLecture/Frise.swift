@@ -71,9 +71,54 @@ public struct Frise: Sendable, Equatable {
 }
 
 extension Lecture {
+    /// La frise d'une feuille, avec les textes et les règles de dépliage de la frise du Mac.
     public static func frise(_ instantane: RoadmapSnapshot, mac: String, publieLe: Date, lien: Lien, maintenant: Date,
                              fuseau: TimeZone = .current) -> Frise {
-        Frise(titre: "", avancement: 0, finie: false, resume: "", lignePhases: nil, attentes: [], renvoi: nil, echec: nil,
-              phases: [], avis: [], avertissements: [], pied: Pied(texte: "", avertit: false))
+        let echec = instantane.failure
+        // Une feuille en échec n'a pas de phase : son texte, ses attentes, son renvoi et ses avis.
+        let phases = echec == nil ? instantane.phases.map { phase($0, maintenant: maintenant) } : []
+        let finie = echec == nil && !instantane.phases.isEmpty && instantane.phases.allSatisfy { $0.state == .done }
+        // Une lecture incomplète des fiches se dit toujours : jamais l'absence d'attente à sa place.
+        var avis = instantane.notices
+        if instantane.sessions == .incomplete && avis.isEmpty { avis = ["État des sessions illisible"] }
+        let avertissements = instantane.warnings.isEmpty ? []
+            : ["Lecture incomplète : l'avancement peut être faux"] + instantane.warnings
+        return Frise(
+            titre: instantane.title, avancement: instantane.progress, finie: finie, resume: instantane.summary,
+            lignePhases: instantane.headline, attentes: instantane.waits.map { attente($0, maintenant: maintenant) },
+            renvoi: instantane.pointer.map {
+                // Dans le Mac de la feuille : deux Mac qui suivent le même dépôt publient la même clé.
+                Renvoi(texte: $0.text, type: $0.kind, nomCible: RecordNaming.feuille(mac: mac, key: $0.homeKey))
+            },
+            echec: echec, phases: phases, avis: avis, avertissements: avertissements,
+            pied: pied(publieLe: publieLe, lien: lien, maintenant: maintenant, fuseau: fuseau))
+    }
+
+    private static func attente(_ attente: WaitSnapshot, maintenant: Date) -> AttenteAffichee {
+        AttenteAffichee(id: attente.id, type: attente.kind,
+                        enTete: Presentation.waitHeadline(kind: attente.kind, since: attente.since, now: maintenant),
+                        detail: attente.detail)
+    }
+
+    private static func phase(_ phase: PhaseSnapshot, maintenant: Date) -> PhaseAffichee {
+        let attentes = phase.plans.flatMap(\.waits)
+        let plans = phase.plans.map { plan -> PlanAffiche in
+            PlanAffiche(
+                titre: plan.title, copie: plan.copyName, aideCopie: plan.copyName.map(Wording.copyHelp),
+                // Le titre d'un plan se dit quand la phase en a plusieurs ou qu'il vient d'une copie ; un plan qui
+                // attend sans tâche le dit toujours, sans quoi son attente n'aurait pas d'auteur.
+                montreTitre: phase.plans.count > 1 || plan.copyName != nil || (plan.tasks.isEmpty && !plan.waits.isEmpty),
+                attentes: plan.waits.map { attente($0, maintenant: maintenant) },
+                taches: plan.tasks.map { tache in
+                    TacheAffichee(libelle: tache.label, etat: tache.state, compte: tache.count, estSuivante: tache.isNext,
+                                  etapes: tache.steps.map { EtapeAffichee(libelle: $0.label, etat: $0.state) },
+                                  depliee: !tache.steps.isEmpty && tache.isNext)
+                })
+        }
+        return PhaseAffichee(
+            id: phase.number, titre: phase.title, etat: phase.state, avancement: phase.progress, sousTitre: phase.subtitle,
+            sousTitreAvertit: phase.subtitleIsWarning, depliee: phase.state == .current || !attentes.isEmpty,
+            typesAttente: attentes.map(\.kind), sessionsQuiAttendent: Wording.waitingSessions(attentes.count), plans: plans,
+            plansIllisibles: phase.unreadablePlans.map { "Plan illisible : \($0)" })
     }
 }
