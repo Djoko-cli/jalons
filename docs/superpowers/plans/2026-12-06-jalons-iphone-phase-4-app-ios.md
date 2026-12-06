@@ -573,7 +573,7 @@ Règles :
     porte « Aucune feuille publiée par le Mac », et `avertit` ;
   - la locale est `fr_FR`, fixée par la fonction.
 
-- [ ] **Étape 1 : écrire les tests, en rouge.** Fuseau `Asia/Tokyo`, dates construites par composants dans ce fuseau.
+- [x] **Étape 1 : écrire les tests, en rouge.** Fuseau `Asia/Tokyo`, dates construites par composants dans ce fuseau.
   - `applyingModificationsAndDeletionsKeepsTheZone` : une feuille A et une attente W ajoutées ; puis A modifiée
     (`publieLe` plus récent) et W supprimée. L'état garde A modifiée, et plus aucune attente.
   - `aDeletionOfAnUnknownNameChangesNothing`, `theStateSurvivesItsCodableRoundTrip`.
@@ -606,11 +606,11 @@ Règles :
   - `unreachableAndMissingAccountAreSaidInOrange` : `.injoignable` termine le texte par « · iCloud injoignable »,
     `.compteAbsent` par « · compte iCloud absent », et les deux avertissent.
   - `incompleteSessionsAreSaidOnTheList`.
-- [ ] **Étape 2 : lancer et voir rouge** (`swift test --filter JalonsLectureTests`, même forme que le filtre vérifié le
+- [x] **Étape 2 : lancer et voir rouge** (`swift test --filter JalonsLectureTests`, même forme que le filtre vérifié le
   06/12), puis le commit des tests et des signatures vides : six bilans, le neuf en échec.
-- [ ] **Étape 3 : écrire `EtatZone`, `Liste` et `Pied`.**
-- [ ] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python.
-- [ ] **Étape 5 : mutations**, une par exigence :
+- [x] **Étape 3 : écrire `EtatZone`, `Liste` et `Pied`.**
+- [x] **Étape 4 : lancer et voir vert** : six bilans, et les tests Python.
+- [x] **Étape 5 : mutations**, une par exigence :
   - M1, ordre des rangs inversé → `thePrincipalComesFirst…` ;
   - M2, `attend` ignore les attentes de plan → `aWaitingPlan…` ;
   - M3, le renvoi allume la pastille → `aWaitingPlan…` ;
@@ -628,7 +628,7 @@ Règles :
   - M14, le pied ignore `fuseau` et prend `.current` → `justAfterMidnightSaysTheDay` ;
   - M15, une feuille en échec perd sa pastille → `aFailedRoadmapShowsItsFailureNotZero` ;
   - M16, les attentes d'une feuille illisible jetées → `aWaitWithoutAReadableRoadmapIsListed`.
-- [ ] **Étape 6 : commit** sur `app-ios`, cases cochées.
+- [x] **Étape 6 : commit** sur `app-ios`, cases cochées.
 
 Contrôle du relecteur : vérifier chaque texte attendu contre P1 à P5 et contre une sortie réelle des formats de date ;
 vérifier que chaque cas de `Lien` et de `ContenuLigne` a son test.
