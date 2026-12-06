@@ -1124,7 +1124,7 @@ Chaque message du banc dit à Djoko ce qu'il fait, quand, et ce qu'il regarde ; 
 jamais un oui ou un non ; la lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests-djoko,
 règle 18).
 
-- [ ] **Étape 1 : préparation, sans Djoko.**
+- [x] **Étape 1 : préparation, sans Djoko.**
   - Copier `Local.xcconfig` du témoin vers `iPhone/Config/` de la copie, par `cp -n`, sans afficher son contenu ;
     `git check-ignore` le confirme.
   - L'iPhone est joignable : `xcrun devicectl list devices`, lu champ par champ (type, réalité, état du tunnel). Sinon,
@@ -1135,15 +1135,15 @@ règle 18).
       (forme relevée en phase 1) ;
     - le lecteur de `publication.log` rend la dernière ligne `publication` du Mac ;
     - le relevé du Mac, `-releveICloud <dossier neuf>`, rend les comptes de la zone.
-- [ ] **Étape 2 : installation.** `iPhone/construire.sh`. L'app installée se reconnaît par sa nature : son identifiant
+- [x] **Étape 2 : installation.** `iPhone/construire.sh`. L'app installée se reconnaît par sa nature : son identifiant
   et son numéro de compilation, lus par `devicectl device info apps`, égalent ceux de la compilation (observation 0303).
-- [ ] **Étape 3 : premier lancement et abonnement.** Djoko déverrouille l'iPhone. L'app se lance par
+- [x] **Étape 3 : premier lancement et abonnement.** Djoko déverrouille l'iPhone. L'app se lance par
   `xcrun devicectl device process launch --device <appareil> --terminate-existing io.github.djoko-cli.jalons.iphone`
   (option vérifiée le 06/12). Le journal copié porte `lancement`, `lecture` et `abonnement`. Les comptes de la lecture
   (feuilles, attentes) égalent ceux du relevé du Mac, compte par compte (observation 0284).
   - Si l'abonnement est refusé en Production : `construire.sh --development`, lancement, abonnement créé en
     Development ; puis `construire.sh`, lancement, abonnement créé en Production. Le journal prouve chaque passage.
-- [ ] **Étape 4 : fraîcheur à l'ouverture.** Cinq lancements à froid par `devicectl … --terminate-existing`, iPhone
+- [x] **Étape 4 : fraîcheur à l'ouverture.** Cinq lancements à froid par `devicectl … --terminate-existing`, iPhone
   déverrouillé. Attendu : le premier `rendu source=icloud` arrive moins de 3 s après `lancement`, cinq fois sur cinq ;
   le `rendu source=cache` qui le précède se note pour mémoire. Dès le deuxième lancement, la ligne `lecture` montre peu
   de modifiés : le jeton a survécu au cache, ce qu'aucun test ne garde (un vrai `CKServerChangeToken` ne se fabrique
@@ -1151,7 +1151,7 @@ règle 18).
   - tenu ;
   - dépassé : la durée de la lecture (ligne `lecture`) et celle du démarrage se départagent dans le journal ;
   - autant de modifiés à chaque lancement : le jeton ne survit pas, la lecture repart de nil ; retour à la Tâche 5.
-- [ ] **Étape 5 : une case cochée sur le Mac, app au premier plan.** Djoko garde l'app ouverte sur la frise de « Jalons
+- [x] **Étape 5 : une case cochée sur le Mac, app au premier plan.** Djoko garde l'app ouverte sur la frise de « Jalons
   sur l'iPhone ». Le contrôleur coche une à une les cinq cases de mesure ci-dessous, dans le plan de la copie, par un
   script qui écrit l'heure de chaque écriture dans son journal. Pour chaque case : l'heure d'écriture, la ligne
   `publication` du Mac, les lignes `reveil`, `lecture` et `rendu` de l'iPhone. Attendu : moins de 30 s de l'écriture au
@@ -1161,29 +1161,34 @@ règle 18).
   - aucune notification au premier plan : retour à Djoko avec les mesures, et l'option prête de P6.
 
   Cases de mesure :
-  - [ ] Mesure 1
-  - [ ] Mesure 2
-  - [ ] Mesure 3
-  - [ ] Mesure 4
-  - [ ] Mesure 5
-- [ ] **Étape 6 : en arrière-plan.** Djoko quitte l'app sans la fermer ; le contrôleur modifie la frise (case de la
+  - [x] Mesure 1
+  - [x] Mesure 2
+  - [x] Mesure 3
+  - [x] Mesure 4
+  - [x] Mesure 5
+- [x] **Étape 6 : en arrière-plan.** Djoko quitte l'app sans la fermer ; le contrôleur modifie la frise (case de la
   Tâche 9 cochée) ; le journal dit si un `reveil` est arrivé. Djoko rouvre l'app : `premier-plan`, puis l'état à jour.
   Mesure notée pour les widgets de la phase 5, sans critère.
-- [ ] **Étape 7 : hors ligne.** Djoko met l'iPhone en mode Avion et rouvre l'app. Question : « Que montre le pied ?
+- [x] **Étape 7 : hors ligne.** Djoko met l'iPhone en mode Avion et rouvre l'app. Question : « Que montre le pied ?
   a) l'heure et « iCloud injoignable » en orange, la liste gardée ; b) un écran vide ; c) autre chose (décris-le). »
   Après le mode Avion, le pied redevient « Mis à jour par le Mac à … ».
-- [ ] **Étape 8 : mêmes signes qu'au Mac.** La frise du Mac pour « Jalons sur l'iPhone » se capture
+- [x] **Étape 8 : mêmes signes qu'au Mac.** La frise du Mac pour « Jalons sur l'iPhone » se capture
   (`-specPath … -snapshotDir … -quitAfterSnapshot -noWatch`) ; Djoko capture la même frise sur l'iPhone et l'envoie au
   Mac par AirDrop. L'image côte à côte reste dans l'espace du plan, jamais dans le dépôt. Le contrôleur compare chaque
   état visible (glyphe, couleur, dépliage) et note les écarts. Question à Djoko : « Les signes sont-ils les mêmes ?
   a) oui, partout ; b) un écart (lequel) ; c) la capture ne montre pas assez d'états. »
-- [ ] **Étape 9 : registre et verdict.** Chaque critère avec sa mesure et sa source :
+- [x] **Étape 9 : registre et verdict.** Chaque critère avec sa mesure et sa source :
   - abonnement créé en Production ;
   - fraîcheur sous 3 s, cinq fois sur cinq ; délai sous 30 s, cinq fois sur cinq ;
   - hors ligne conforme, et signes conformes ;
   - aucun plantage (journal et `devicectl`).
 
   Un écart revient à Djoko avant la Tâche 10.
+
+Résultat du banc (06-07/12) : abonnement créé en Production du premier coup ; fraîcheur 0,51 s environ, cinq fois sur
+cinq ; délais du Mac à l'iPhone de 1,4 à 13,2 s, cinq fois sur cinq ; hors ligne et signes conformes ; aucun plantage.
+Pas de réveil en arrière-plan (mesure pour la phase 5). Écarts hors signes, corrigés avant le report : contraste des
+tuiles en mode sombre, titres sur plusieurs lignes alignés comme sur le Mac.
 
 ### Tâche 10 : report sur `main`, spec, backlog et clôture
 
