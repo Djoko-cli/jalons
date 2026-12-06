@@ -1002,7 +1002,7 @@ verdict.
     `open -g -a Jalons "$HOME/Dev/jalons/docs/superpowers/specs/2026-11-29-jalons-iphone-design.md"`.
 - [x] **Étape 4 (Djoko) : publication de la version.** Question : publier la 0.6.0 sur GitHub maintenant (étiquette,
   page de la version avec les notes en anglais puis en français, archive et `SHA256SUMS`), ou plus tard.
-- [ ] **Étape 5 : clôture.** La liste de plans-djoko (règle 20), recopiée :
+- [x] **Étape 5 : clôture.** La liste de plans-djoko (règle 20), recopiée :
   1. Case de la feuille de route cochée, statut du backlog posé, contrôle Jalons.
   2. Inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`, ou `find .superpowers -newer
      <repère du début du plan>`), jamais une liste de dossiers nommés. Chaque fichier absent de la destination est
@@ -1015,7 +1015,7 @@ verdict.
   la passation de la phase 4. La copie `.superpowers/wt-publication` et sa branche, créées par ce plan et non par l'app,
   se suppriment à sa place, une fois leur code sur `main`, avec l'accord de Djoko posé à l'étape 3 et dans un appel à
   part.
-- [ ] **Étape 6 : passation de la phase 4**, dans les notes partagées des sessions. Elle porte :
+- [x] **Étape 6 : passation de la phase 4**, dans les notes partagées des sessions. Elle porte :
   - le contrat (format 1, champs, noms d'enregistrements, identité du Mac) ;
   - ce que l'iPhone doit traiter : `newerFormat`, `failure`, `sessions` `incomplete`, deux Mac, `publieLe` battu toutes
     les 20 min ;
