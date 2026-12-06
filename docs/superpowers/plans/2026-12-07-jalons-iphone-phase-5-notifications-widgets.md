@@ -832,7 +832,7 @@ Règles :
 - Journal de l'app, vocabulaire ajouté : `notifications autorisation=…`, `abonnement-attentes …`, `retrait nombre=…`,
   `widgets=recharges`, `lien ouvert=oui|non`.
 
-- [ ] **Étape 1 : dispense de l'étape rouge, nommée (plans-djoko, règle 4).** La tâche branche des cadres système sans
+- [x] **Étape 1 : dispense de l'étape rouge, nommée (plans-djoko, règle 4).** La tâche branche des cadres système sans
   cible de test iOS. Ce qu'elle décide est déjà tenu par les tests des Tâches 3 et 4, que la mauvaise entrée ferait
   échouer :
   - `theExtensionReadsThenRemovesThenReloads` et `withoutFieldsTheCloudKitTextStays` : ce que fait l'extension ;
@@ -840,13 +840,13 @@ Règles :
   - `theHookRunsAfterEachReadWithItsResult` : quand l'app retire.
 
   Le branchement lui-même se vérifie par les captures (étape 3) et le banc.
-- [ ] **Étape 2 : écrire le code** ; retirer `Temoin.swift`. `verifier.sh` : `** BUILD SUCCEEDED **`, code 0.
-- [ ] **Étape 3 : captures** (`captures.sh`, tous les scénarios existants, puis deux nouveaux) :
+- [x] **Étape 2 : écrire le code** ; retirer `Temoin.swift`. `verifier.sh` : `** BUILD SUCCEEDED **`, code 0.
+- [x] **Étape 3 : captures** (`captures.sh`, tous les scénarios existants, puis deux nouveaux) :
   - `reglages` : la feuille Réglages, textes attendus « Me prévenir quand un plan m'attend » ;
   - `complet` avec `-lien jalons://feuille/<atelier>` : la frise de l'atelier, ses textes attendus.
 
   Lecture des captures par Vision, en clair et en sombre.
-- [ ] **Étape 4 : suites** : six bilans, Python. Commit, cases cochées.
+- [x] **Étape 4 : suites** : six bilans, Python. Commit, cases cochées.
 
 Contrôle du relecteur : l'unicité de la livraison dans `ServiceNotification` (les deux chemins, `didReceive` et
 `serviceExtensionTimeWillExpire`), et l'absence de tout texte de notification dans les trois journaux

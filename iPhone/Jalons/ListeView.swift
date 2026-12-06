@@ -9,8 +9,11 @@ struct ListeView: View {
     /// Le nom d'enregistrement de la feuille à ouvrir au lancement (captures), une fois que la liste la porte.
     var ouvrir: String?
     var versLePied = false
+    /// Ouvre la feuille des Réglages au lancement (captures).
+    var ouvrirReglages = false
     @State private var chemin: [String] = []
     @State private var dejaOuvert = false
+    @State private var reglagesOuverts = false
 
     var body: some View {
         let liste = modele.liste
@@ -23,6 +26,12 @@ struct ListeView: View {
                 }
             }
             .navigationTitle("Jalons")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { reglagesOuverts = true } label: { Image(systemName: "gearshape") }
+                        .accessibilityLabel("Réglages")
+                }
+            }
             .navigationDestination(for: String.self) { nom in
                 FriseView(modele: modele, nom: nom, versLePied: versLePied)
             }
@@ -30,7 +39,28 @@ struct ListeView: View {
                 if !liste.deuxMac { PiedView(pied: liste.pied).frame(maxWidth: .infinity).background(.bar) }
             }
         }
-        .onChange(of: liste, initial: true) { _, nouvelle in ouvrirSiBesoin(nouvelle) }
+        .onChange(of: liste, initial: true) { _, nouvelle in
+            ouvrirSiBesoin(nouvelle)
+            traiterDemande(nouvelle)
+        }
+        .onChange(of: Composition.ouverture.demande, initial: true) { _, _ in traiterDemande(modele.liste) }
+        .onOpenURL { url in Composition.ouvrirLien(url) }
+        .sheet(isPresented: $reglagesOuverts) { ReglagesView(modele: modele) }
+        .task {
+            if ouvrirReglages { reglagesOuverts = true }
+            if let lien = Composition.arguments.lien { Composition.ouvrirLien(lien) }
+        }
+    }
+
+    /// Une demande de frise (lien, notification) : la frise s'ouvre si la liste porte une ligne ouvrable de ce nom, sinon
+    /// rien ne change. Tant que la liste attend sa première lecture, la demande reste en attente.
+    private func traiterDemande(_ liste: Liste) {
+        guard let demande = Composition.ouverture.demande else { return }
+        if liste.vide == .premiereLecture { return }
+        Composition.ouverture.demande = nil
+        let ouvrable = liste.groupes.contains { $0.lignes.contains { $0.id == demande.nom && $0.ouvrable } }
+        if ouvrable { chemin = [demande.nom] }
+        Journal.partage.ecrire("lien", "ouvert=\(ouvrable ? "oui" : "non")")
     }
 
     private func contenu(_ liste: Liste) -> some View {

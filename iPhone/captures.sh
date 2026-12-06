@@ -4,7 +4,8 @@
 # vide) et aucun texte venu de la source, la capture porte ses textes attendus (lus par Vision) et pas ceux d'un autre état.
 # Usage : iPhone/captures.sh [--sombre] <dossier neuf> [scénario[@enregistrement[@étiquette[@pied]]]…]
 #   @enregistrement : argument -ouvrir (la frise de cette feuille) ; @étiquette : le nom de la capture ; @pied : -pied
-#   (la frise défile jusqu'à son pied). --sombre : le simulateur passe en apparence sombre pour les captures, et revient
+#   (la frise défile jusqu'à son pied) ; @option : `reglages` (-reglages : la feuille des Réglages) ou `lien=<url>`
+#   (-lien : la frise ouverte par un lien jalons://feuille/<nom>, comme une notification touchée). --sombre : le simulateur passe en apparence sombre pour les captures, et revient
 #   en clair en sortant, même en erreur.
 # Sans scénario : tous les scénarios, puis la frise de chaque feuille ouvrable de `complet`. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
 set -u
@@ -16,13 +17,14 @@ atelier=feuille-da6244ca7c59d863
 verger=feuille-c9b8317482cf7f70
 phare=feuille-d355fc341ea40239
 frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@verger complet@$phare@phare"
+liens="complet@@lien-atelier@@lien=jalons://feuille/$atelier complet@@reglages@@reglages"
 
 sombre=0
 if [ "${1:-}" = "--sombre" ]; then sombre=1; shift; fi
 [ $# -ge 1 ] || { echo "usage : captures.sh [--sombre] <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
 case "$1" in /*) dossier=$1 ;; *) dossier=$PWD/$1 ;; esac
 shift
-if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises); fi
+if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises $liens); fi
 cd "$(dirname "$0")" || exit 1
 
 [ ! -e "$dossier" ] || { echo "le dossier existe déjà : il doit être neuf" >&2; exit 2; }
@@ -40,6 +42,8 @@ attendus() {
     vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
     complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Monter les fermes|Couper les pièces" ;;
     complet/atelier/pied) echo "PHASE 3|Couverture|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
+    complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte" ;;
+    complet/reglages) echo "Réglages|Me prévenir quand un|plan m'attend" ;;
     complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
     complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;
     *) echo "" ;;
@@ -57,6 +61,8 @@ refuses() {
     vide-rien) echo "iCloud injoignable|Connecte-toi|Lecture d'iCloud" ;;
     complet/verger) echo "T'attend|À relire|Lecture incomplète|Spec introuvable" ;;
     complet/phare) echo "PHASE|Avancement global" ;;
+    complet/lien-atelier) echo "Deux Mac publient|Connecte-toi|Lecture d'iCloud" ;;
+    complet/reglages) echo "Notifications refusées|Abonnement en attente|Deux Mac publient" ;;
     *) echo "" ;;
   esac
 }
@@ -138,7 +144,7 @@ PY
 }
 
 for spec in "${scenarios[@]}"; do
-  IFS=@ read -r nom ouvrir etiquette pied <<< "$spec"
+  IFS=@ read -r nom ouvrir etiquette pied option <<< "$spec"
   # La clé des textes attendus : « scénario », ou « scénario/étiquette[/pied] » pour une frise.
   cle=$nom${etiquette:+/$etiquette}${pied:+/$pied}
   sortie="$dossier/$nom${etiquette:+-$etiquette}${pied:+-$pied}"
@@ -150,6 +156,10 @@ for spec in "${scenarios[@]}"; do
   args=(-fixture "$nom")
   [ -z "$ouvrir" ] || args+=(-ouvrir "$ouvrir")
   [ -z "$pied" ] || args+=(-pied)
+  case "$option" in
+    reglages) args+=(-reglages) ;;
+    lien=*) args+=(-lien "${option#lien=}") ;;
+  esac
   xcrun simctl launch "$udid" "$identifiant" "${args[@]}" > /dev/null 2>&1; c=$?
   [ "$c" -eq 0 ] || { ko "$cle" "lancement : code $c"; continue; }
   sleep 4
@@ -171,6 +181,10 @@ for spec in "${scenarios[@]}"; do
   else
     ko "$cle" "journal sans rendu"
   fi
+  case "$option" in
+    lien=*)
+      if /usr/bin/grep -q ' | lien | ouvert=oui' "$sortie.journal"; then ok "$cle" "journal : lien ouvert=oui"; else ko "$cle" "journal sans lien ouvert=oui"; fi ;;
+  esac
   IFS='|' read -r -a mots <<< "$interdits"
   for mot in "${mots[@]}"; do
     trouves=$(/usr/bin/grep -c -i -F -- "$mot" "$sortie.journal")

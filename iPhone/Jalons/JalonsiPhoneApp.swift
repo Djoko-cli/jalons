@@ -1,6 +1,7 @@
 import JalonsLecture
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct JalonsiPhoneApp: App {
@@ -20,12 +21,17 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Journal.partage.ecrire("lancement", "mode=\(Composition.arguments.fixture == nil ? "normal" : "fixture")")
+        UNUserNotificationCenter.current().delegate = DelegueNotifications.partage
         application.registerForRemoteNotifications()
         Task {
-            // Le réglage des notifications arrive à la Tâche 5 : d'ici là, toujours actives.
-            await Composition.modele.demarrer(notifications: true)
-            // Témoin de la Tâche 1 du plan de la phase 5, retiré à la Tâche 5 (jamais en mode -fixture : pas de CKContainer).
-            if Composition.arguments.fixture == nil { await Temoin.demarrer() }
+            let actives = Composition.reglageNotifications
+            // Jamais en mode -fixture : la demande du système cacherait l'écran des captures.
+            if actives, Composition.arguments.fixture == nil {
+                if await CentreNotifications.autorisation() == .nonDecidee { _ = await CentreNotifications.demanderAutorisation() }
+                let etat = await CentreNotifications.autorisation()
+                Journal.partage.ecrire("notifications", "autorisation=\(DelegueNotifications.nom(etat))")
+            }
+            await Composition.modele.demarrer(notifications: actives)
         }
         return true
     }
@@ -75,6 +81,31 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
     }
 }
 
+/// Le délégué des notifications : une notification d'attente se montre aussi au premier plan, et la toucher ouvre la frise
+/// de sa feuille.
+final class DelegueNotifications: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static let partage = DelegueNotifications()
+
+    static func nom(_ autorisation: AutorisationNotifications) -> String {
+        switch autorisation {
+        case .accordee: "accordee"
+        case .refusee: "refusee"
+        case .nonDecidee: "nonDecidee"
+        }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let feuille = NotificationsAttente.lire(response.notification.request.content.userInfo)?.feuille
+        guard let feuille else { return }
+        await MainActor.run { Composition.ouverture.demander(nom: feuille) }
+    }
+}
+
 /// Ce qui suit le premier plan : une lecture à chaque passage à `.active` (le premier compris, car l'app a pu naître en
 /// arrière-plan), et une minuterie d'une minute qui fait vieillir la liste sans lire. Deux lectures par lancement : celle
 /// du lancement, puis celle du premier passage au premier plan, qui suit la première (le garde de lecture unique du
@@ -84,7 +115,8 @@ struct Racine: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied)
+        ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied,
+                  ouvrirReglages: Composition.arguments.reglages)
             .onChange(of: phase, initial: true) { _, nouvelle in
                 if nouvelle == .background { Journal.partage.ecrire("arriere-plan", "scene=background") }
                 guard nouvelle == .active else { return }

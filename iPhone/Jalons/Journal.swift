@@ -6,7 +6,7 @@ import JalonsLecture
 /// de fichier. En mode `-fixture`, toujours dans `Library/` de l'app : `captures.sh` le lit là.
 ///
 /// Les événements : `lancement`, `cache`, `lecture`, `echec`, `abonnement`, `push-enregistre`, `push-echec`, `reveil`,
-/// `premier-plan` et `rendu`. Les détails sont des comptes, des durées, des noms d'enregistrements et des codes en
+/// `premier-plan`, `rendu`, `notifications`, `abonnement-attentes`, `retrait`, `widgets` et `lien`. Les détails sont des comptes, des durées, des noms d'enregistrements et des codes en
 /// `clé=valeur` : jamais un titre, une question, un chemin, un nom d'appareil ni le texte d'une erreur.
 enum Journal {
     static let groupe = "group.io.github.djoko-cli.jalons"

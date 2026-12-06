@@ -1,13 +1,17 @@
 import Foundation
 import JalonsLecture
+import WidgetKit
 
 /// Les arguments de lancement : `-fixture <nom>` (source inventée, aucun iCloud) et `-ouvrir <nom d'enregistrement>`
 /// (la feuille que l'écran ouvre au lancement, pour les captures de la frise) ; `-pied` fait défiler la frise
-/// ouverte jusqu'à son pied.
+/// ouverte jusqu'à son pied. Seulement avec `-fixture`, pour les captures : `-reglages` ouvre la feuille des Réglages, et
+/// `-lien <url>` passe par la même fonction qu'un lien `jalons://feuille/<nom>` touché.
 struct ArgumentsLancement: Equatable {
     var fixture: String?
     var ouvrir: String?
     var versLePied: Bool
+    var reglages: Bool
+    var lien: URL?
 
     init(_ arguments: [String]) {
         func valeur(apres drapeau: String) -> String? {
@@ -17,6 +21,8 @@ struct ArgumentsLancement: Equatable {
         fixture = valeur(apres: "-fixture")
         ouvrir = valeur(apres: "-ouvrir")
         versLePied = arguments.contains("-pied")
+        reglages = fixture != nil && arguments.contains("-reglages")
+        lien = fixture == nil ? nil : valeur(apres: "-lien").flatMap { URL(string: $0) }
     }
 }
 
@@ -25,7 +31,42 @@ struct ArgumentsLancement: Equatable {
 @MainActor
 enum Composition {
     static let arguments = ArgumentsLancement(ProcessInfo.processInfo.arguments)
-    static let modele: ModeleZone = creer(arguments)
+    static let modele: ModeleZone = {
+        let modele = creer(arguments)
+        brancher(modele)
+        return modele
+    }()
+    /// Les ouvertures de frise demandées par un lien ou une notification.
+    static let ouverture = DemandesOuverture()
+
+    /// Un lien `jalons://feuille/<nom>` : la même fonction pour un lien touché et pour `-lien` (captures).
+    static func ouvrirLien(_ url: URL) {
+        if let nom = Liens.feuille(url) { ouverture.demander(nom: nom) }
+    }
+
+    private static let cleReglage = "notifications-attentes"
+    /// Le réglage « Me prévenir quand un plan m'attend » : actif tant que Djoko ne l'a pas coupé.
+    static var reglageNotifications: Bool {
+        get { UserDefaults.standard.object(forKey: cleReglage) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: cleReglage) }
+    }
+
+    /// Après chaque lecture : les widgets se rechargent quand l'état a changé, et les notifications dont l'attente est
+    /// résolue se retirent (jamais après une lecture en échec : `aRetirer` rend alors rien). Jamais en mode `-fixture`.
+    private static func brancher(_ modele: ModeleZone) {
+        guard arguments.fixture == nil else { return }
+        modele.apresLecture = { etat, lien, resultat in
+            if resultat == .changee {
+                WidgetCenter.shared.reloadAllTimelines()
+                Journal.partage.ecrire("widgets", "widgets=recharges")
+            }
+            guard case .lu = lien else { return }
+            let livrees = await CentreNotifications.livrees()
+            let retraits = NotificationsAttente.aRetirer(livrees, etat: etat, lien: lien, maintenant: Date())
+            CentreNotifications.retirer(retraits)
+            Journal.partage.ecrire("retrait", "nombre=\(retraits.count)")
+        }
+    }
 
     static func creer(_ arguments: ArgumentsLancement) -> ModeleZone {
         let journal: @Sendable (String, String) -> Void = { Journal.partage.ecrire($0, $1) }
