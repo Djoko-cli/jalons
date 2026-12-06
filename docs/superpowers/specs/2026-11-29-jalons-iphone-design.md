@@ -48,12 +48,16 @@ indiquée.
 | Tâche cochée sur le Mac | Visible sur l'iPhone, app au premier plan, en moins de 30 s | Phase 4, au banc |
 | Plan qui se met à attendre | Notification sur l'iPhone en moins de 1 min, Mac réveillé | Phase 1 (iCloud seul : constaté, moins de 1 s), phase 5 (de bout en bout) |
 | Une notification par attente | Jamais deux pour la même attente, même si le Mac republie ou redémarre | Phase 5, au banc |
-| Attente résolue | Disparaît de l'app et des widgets en moins de 1 min ; sa notification s'efface du centre de notifications au réveil suivant de l'app | Phase 5, au banc |
+| Attente résolue | Disparaît de l'app en moins de 30 s au premier plan, et dès son ouverture sinon ; des widgets à leur prochain rafraîchissement accordé par iOS (15 à 60 min), aussitôt à l'ouverture de l'app ou à l'arrivée d'une autre attente ; sa notification s'efface du centre de notifications à la lecture suivante de l'app ou de l'extension de notification | Phase 5, au banc |
+| Heure des widgets | Chaque widget montre l'heure de ses données, en orange avec le triangle au-delà de 1 h | Phase 5, au banc |
 | Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
 | Mêmes signes qu'au Mac | Mêmes glyphes et mêmes couleurs pour un même état | Phase 4, captures côte à côte |
 | Activité en direct | N'apparaît que si Djoko la demande ; finit d'elle-même | Phase 6 |
 
 La disparition de la notification d'une attente résolue est un choix perçu, confirmé par Djoko à la validation (29/11).
+Le délai des widgets pour une attente résolue est le choix de Djoko du 07/12/2026 (N1 du plan de la phase 5). La spec
+disait « en moins de 1 min ». Le banc de la phase 4 et la documentation d'Apple ont montré qu'aucun réveil n'est
+garanti en arrière-plan (« Risques »).
 
 ## Contraintes
 
@@ -231,9 +235,17 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   une vraie question « à relire » (banc de la phase 2). *(choix de Djoko, 03/12/2026)*
 - Un abonnement CloudKit sur la création de ces enregistrements produit une notification visible : « Un plan t'attend
   — <feuille> : <question> ». Le texte vient des champs de l'enregistrement.
-- Un réglage de l'app coupe ou rétablit l'abonnement.
+- Un réglage de l'app coupe ou rétablit l'abonnement. Il vit dans un écran Réglages (bouton ⚙ de la liste), actif par
+  défaut. Il dit quand l'autorisation des notifications est refusée, et quand l'abonnement attend iCloud.
+  *(validé avec le plan de la phase 5, 07/12/2026)*
+- La notification sonne (son des notifications) et se montre aussi app au premier plan. La toucher ouvre la frise de la
+  feuille de son attente. *(idem)*
+- Une extension de notification passe à chaque attente notifiée : elle relit la zone, retire les notifications
+  résolues et recharge les widgets. *(choix du constructeur, phase 5)*
 - L'effacement d'une notification d'attente résolue (propriétés perçues) suppose que l'app voie les notifications
-  livrées par CloudKit parmi les siennes : constaté (phase 1, 02/12/2026), l'app les liste et les retire.
+  livrées par CloudKit parmi les siennes : constaté (phase 1, 02/12/2026), l'app les liste et les retire. Une
+  notification se retire après une lecture réussie qui ne porte plus son attente, et seulement si elle a plus de 60 s :
+  l'attente qu'elle annonce peut ne pas être encore lue. *(phase 5)*
 - **Pour un abonnement de requête**, l'abonnement naît en Development avant toute publication : CloudKit refuse de le
   créer directement en Production (« attempting to create a subscription in a production container » ; page `CKSubscription` d'Apple). Constaté en
   phase 1 (02/12/2026) : accepté en Production après sa création en Development, sans que le déploiement suivant ait
@@ -245,8 +257,25 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - Écran verrouillé : un widget rond, l'anneau de la principale comme dans la barre des menus ; un widget rectangulaire,
   « 2 plans t'attendent ».
+  - Au centre du rond, la main et le nombre d'attentes quand un plan attend, sinon le numéro de la phase en cours. Un
+    avertissement y met le triangle, et une feuille finie la coche. *(choix de Djoko, 07/12/2026)*
+  - Le rectangulaire dit les attentes, puis la principale (« Atelier · Phase 3 · 42 % »), puis l'heure. *(idem)*
 - Écran d'accueil : petit et moyen formats.
-- Données lues dans le groupe d'apps, où l'app range le dernier instantané reçu.
+  - Le petit montre l'anneau, le titre, le résumé du Mac, les attentes et l'heure.
+  - Le moyen montre à gauche l'anneau de la principale. À droite viennent deux attentes au plus (feuille, âge, question,
+    main ou lunettes), ou, sans attente, les autres feuilles. *(choix de Djoko, 07/12/2026)*
+- Mêmes règles que l'app :
+  - « Rien ne t'attend » seulement quand chaque feuille dit ses sessions lues, sinon « Sessions : état inconnu » ;
+  - une publication de plus de 1 h passe en orange, avec le triangle ;
+  - rien à montrer : quatre textes, chacun sa raison.
+
+  Sur l'écran verrouillé, monochrome, l'attente passe par la main et l'avertissement par le triangle.
+- Toucher un widget ouvre la frise de la principale ; dans le moyen, une attente ouvre celle de sa feuille.
+- Données : le cache du groupe d'apps, que l'app, l'extension de notification et les widgets écrivent tous trois, sans
+  verrou. À chaque rafraîchissement accordé par iOS, le widget relit iCloud si le cache a plus de 2 min, en 10 s au
+  plus. *(écart validé avec le plan de la phase 5 : la spec disait « données lues dans le groupe d'apps, où l'app range
+  le dernier instantané reçu » ; sans réveil de l'app en arrière-plan, un widget qui ne lirait que ce cache resterait
+  figé jusqu'à l'ouverture de l'app)*
 
 ### 6. L'Activité en direct (option)
 
@@ -315,7 +344,24 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   seconde, 3 sur 3 app fermée et téléphone verrouillé, texte localisé rempli par les champs de l'enregistrement.
 - **Constaté** (Apple, forum DTS et guide de conception) : une Activité en direct reste active 8 h au plus, puis 4 h au
   plus sur l'écran verrouillé après sa fin ; elle quitte la Dynamic Island dès sa fin.
-- **Supposé** : le rythme de rafraîchissement des widgets accordé par iOS. Mesure : phase 5.
+- **Supposé** : le rythme de rafraîchissement des widgets accordé par iOS sur l'iPhone de Djoko. Publié par Apple
+  (« Keeping a widget up to date », lu le 07/12/2026) : 40 à 70 rafraîchissements par jour pour un widget souvent vu,
+  soit toutes les 15 à 60 min. Un rechargement demandé app au premier plan ne compte pas, et les entrées d'une frise de
+  widget sont espacées d'environ 5 min au moins. Mesure : phase 5, sur 24 h.
+- **Constaté** (Apple, « Pushing background updates to your App », lu le 07/12/2026) : une notification silencieuse est
+  de basse priorité, sans garantie de livraison, rationnée au-delà de deux ou trois par heure ; iOS garde la plus
+  récente et la livre au lancement de l'app. Cela rejoint la mesure du banc de la phase 4, puisque Jalons republie bien
+  plus souvent.
+- **Constaté** (Apple, « Updating widgets with WidgetKit push notifications », lu le 07/12/2026) : les push de widgets
+  envoyés par un serveur sont rationnés et livrés quand le système le veut, comme les rafraîchissements. Écartés (choix
+  de Djoko, 07/12/2026).
+- **Constaté** (Apple, « Modifying content in newly delivered notifications », lu le 07/12/2026) : une extension de
+  service de notification a environ 30 s ; sans réponse, iOS montre le contenu d'origine. Le droit de filtrage
+  (`com.apple.developer.usernotifications.filtering`), qui laisserait recevoir une notification sans l'afficher, se
+  demande à Apple : écarté (même choix).
+- **Constaté** (page SIGKILL de la documentation d'Apple, fil 655225 du forum des développeurs, lus le 07/12/2026) : iOS
+  termine une app suspendue qui garde un verrou de fichier dans un conteneur partagé (`0xdead10cc`). Le cache partagé
+  de la phase 5 s'écrit donc sans verrou, de façon atomique.
 - **Constaté** (phase 1) : le profil de développement iOS de l'app expire un an après sa création ; son renouvellement
   par Xcode à la reconstruction reste **supposé**, comme pour Platine.
 - **Constaté** (phase 1) : une requête CloudKit ne voit pas un enregistrement 0,6 s après son écriture, mais le voit
