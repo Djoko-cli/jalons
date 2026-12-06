@@ -1056,7 +1056,7 @@ Les écrans (SwiftUI, iOS) :
   pied.
 - Libellés d'accessibilité : ceux de `Signes`. Une ligne de la liste se lit « <titre>, <résumé>, un plan t'attend ».
 
-- [ ] **Étape 1 : écrire les tests de la frise, en rouge** (`FriseTests`).
+- [x] **Étape 1 : écrire les tests de la frise, en rouge** (`FriseTests`).
   - `theHeaderSaysTheMacTexts` : `resume`, `lignePhases` (le `headline`), `avancement` et `finie`.
   - `theCurrentPhaseAndWaitingPhasesAreUnfolded` : phases faite, en cours, et à venir avec une attente de plan ;
     `depliee` vaut faux, vrai, vrai.
@@ -1076,15 +1076,15 @@ Les écrans (SwiftUI, iOS) :
   - `incompleteSessionsAreSaidInTheFooter`, avec et sans avis.
   - `theWaitingSessionsLabelIsTheMacOne` : deux attentes donnent « 2 sessions t'attendent ».
   - `unreadablePlansAreWarnings`.
-- [ ] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
-- [ ] **Étape 3 : écrire `Lecture.frise` et `ModeleZone.frise(nom:)`.** Lancer et voir vert.
-- [ ] **Étape 4 : écrire les écrans.** Puis `iPhone/verifier.sh` vert.
-- [ ] **Étape 5 : captures de tous les scénarios**, `captures.sh <espace du plan>/captures/t7` : la liste de chaque
+- [x] **Étape 2 : lancer et voir rouge**, puis le commit des tests et des signatures vides.
+- [x] **Étape 3 : écrire `Lecture.frise` et `ModeleZone.frise(nom:)`.** Lancer et voir vert.
+- [x] **Étape 4 : écrire les écrans.** Puis `iPhone/verifier.sh` vert.
+- [x] **Étape 5 : captures de tous les scénarios**, `captures.sh <espace du plan>/captures/t7` : la liste de chaque
   scénario, et la frise de chaque feuille lisible de `complet`. `captures.sh` y cherche les textes attendus :
   « Format plus récent », « Instantané illisible », « Deux Mac publient », « Attentes sans frise », « iCloud
   injoignable », « Le Mac n'a rien publié », « Connecte-toi à iCloud », « Lecture d'iCloud », « État des sessions
   illisible ». Le contrôleur et le relecteur regardent chaque capture.
-- [ ] **Étape 6 : mutations** :
+- [x] **Étape 6 : mutations** :
   - M1, `depliee` oublie les phases à attente → `theCurrentPhaseAndWaitingPhasesAreUnfolded` ;
   - M2, les étapes de toutes les tâches dépliées → `onlyTheNextTaskShowsItsSteps` ;
   - M3, l'âge pris sur `computedAt` au lieu de `since` → `aWaitSaysItsAgeAndDetail` ;
@@ -1092,7 +1092,7 @@ Les écrans (SwiftUI, iOS) :
   - M5, aucun avis sur `incomplete` → `incompleteSessionsAreSaidInTheFooter` ;
   - M6, `PiedView` n'affiche plus l'avertissement → `captures.sh injoignable` ne trouve plus « iCloud injoignable » ;
   - M7, un renvoi résolu par la seule clé → `twoMacsWithTheSameKeyOpenTheirOwnFrise`.
-- [ ] **Étape 7 : commit** sur `app-ios`, cases cochées.
+- [x] **Étape 7 : commit** sur `app-ios`, cases cochées.
 
 Contrôle du relecteur : lire chaque capture contre son scénario ; comparer la frise de `complet` à la frise du Mac pour
 les mêmes états (glyphes, teintes, dépliage) ; vérifier les libellés d'accessibilité.
