@@ -949,24 +949,24 @@ Scripts :
   - affiche le numéro de compilation installé, lu par
     `xcrun devicectl device info apps --device <appareil> --json-output <fichier>` (option vérifiée le 06/12).
 
-- [ ] **Étape 1 : la dispense de l'étape rouge, nommée.** La cible iOS n'a pas de test unitaire : sa logique vit dans
+- [x] **Étape 1 : la dispense de l'étape rouge, nommée.** La cible iOS n'a pas de test unitaire : sa logique vit dans
   `JalonsLecture`. Si la composition créait un `CKContainer` en mode `-fixture`, `captures.sh complet` échouerait :
   l'app non signée meurt, `terminate` rend 3 et le journal n'a pas de `rendu`. La mutation M1 de l'étape 5 le prouve.
-- [ ] **Étape 2 : écrire le projet, les scripts et l'app.** Puis `iPhone/verifier.sh` : `** BUILD SUCCEEDED **`, code 0 ;
+- [x] **Étape 2 : écrire le projet, les scripts et l'app.** Puis `iPhone/verifier.sh` : `** BUILD SUCCEEDED **`, code 0 ;
   `swift test` et les tests Python verts.
-- [ ] **Étape 3 : premières captures.** `iPhone/captures.sh <espace du plan>/captures/t6 complet vide-rien` : deux
+- [x] **Étape 3 : premières captures.** `iPhone/captures.sh <espace du plan>/captures/t6 complet vide-rien` : deux
   captures, un `rendu` dans chaque journal (`vide=rienPublie` pour le second), et les textes attendus (les titres
   inventés du scénario ; « Le Mac n'a encore rien publié »).
-- [ ] **Étape 4 : README**, section « Jalons sur l'iPhone » : ce que fait l'app, l'installation depuis Xcode
+- [x] **Étape 4 : README**, section « Jalons sur l'iPhone » : ce que fait l'app, l'installation depuis Xcode
   (`iPhone/construire.sh`, `Config/Local.xcconfig`), l'abonnement, et ce que montre chaque état. Valeurs inventées.
   `construire.sh` n'est pas lancé par un agent : il signe avec l'équipe et le trousseau de Djoko, et la Tâche 9 le
   lance.
-- [ ] **Étape 5 : mutations** :
+- [x] **Étape 5 : mutations** :
   - M1, la composition crée `CloudKitSourceZone` en mode `-fixture` → `captures.sh complet` échoue (app morte) ;
   - M2, le journal écrit le titre d'une feuille → la recherche du titre inventé dans le journal du simulateur trouve une
     ligne ;
   - M3, `verifier.sh` sans la variable d'environnement → le contrôle des droits générés refuse.
-- [ ] **Étape 6 : commit** sur `app-ios`, cases cochées.
+- [x] **Étape 6 : commit** sur `app-ios`, cases cochées.
 
 Contrôle du relecteur : relire `project.yml`, `construire.sh` et `Journal.swift` contre ceux du témoin, différence par
 différence, puis rejouer `captures.sh complet`. La Tâche 7 consomme l'app de la Tâche 6 : cette relecture se fait avant
