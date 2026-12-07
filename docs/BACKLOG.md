@@ -62,6 +62,21 @@ Constaté sur un dépôt qui porte deux specs, dont les plans partagent le même
 - **Cartes sans contexte.** La carte d'attente montre la question seule ; le titre de la session n'apparaît qu'au
   survol (`TimelineView.swift`, `.help`). Piste : le titre de la session au-dessus de la question.
 
+## Widgets de l'iPhone : choisir la feuille affichée (idée de Djoko, 07/12/2026)
+
+**Statut :** à concevoir ; dans la phase 5 si Djoko le décide avant son report sur `main`, sinon après.
+
+- **Le besoin** : un widget n'affiche qu'une feuille de route, et Djoko veut choisir laquelle.
+- **Aujourd'hui** : aucun réglage ne choisit la feuille d'un widget (constat de Djoko au banc de la phase 5).
+  L'instantané publié porte déjà un rang de principale (spec de l'iPhone, § 1).
+- **Voie native** : la configuration du widget par un appui long, « Modifier le widget », que WidgetKit offre par
+  `AppIntentConfiguration`. Chaque widget posé garde sa feuille, et plusieurs widgets peuvent en montrer plusieurs.
+  Un réglage dans l'app ne viendrait qu'en complément, par exemple pour la feuille d'un widget neuf.
+- **À trancher à la conception** :
+  1. la feuille d'un widget neuf : la principale, ou la plus récente ;
+  2. ce que montre un widget dont la feuille a disparu d'iCloud ;
+  3. les quatre widgets de la phase 5 : le même choix pour chacun.
+
 ## Phase 3 de l'iPhone : dette reportée au-delà de la 0.6.0 (relectures et banc, 06/12/2026)
 
 **Statut :** les deux tests instables (le test d'écran qui lit le vrai pointeur, et les bornes hautes en temps réel des
