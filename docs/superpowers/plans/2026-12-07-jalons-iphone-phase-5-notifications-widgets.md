@@ -946,7 +946,7 @@ règle 18).
 - [x] **Étape 2 : installation.** `iPhone/construire.sh`. L'app installée se reconnaît par son identifiant et son
   numéro de compilation (observation 0303). Lancement : le journal porte `notifications autorisation=accordee` et les
   deux abonnements enregistrés en Production.
-- [ ] **Étape 3 : une attente naît.** Les trois relevés du producteur passent. Djoko fait poser une question par la
+- [x] **Étape 3 : une attente naît.** Les trois relevés du producteur passent. Djoko fait poser une question par la
   session témoin, cinq fois, en répondant entre deux. Pour chaque fois, on relève :
   - la ligne `publication` du Mac qui écrit l'attente ;
   - l'arrivée de la notification (journal de l'extension) ;
@@ -962,12 +962,12 @@ règle 18).
   - [x] Mesure 1
   - [x] Mesure 2
   - [x] Mesure 3
-  - [ ] Mesure 4
-  - [ ] Mesure 5
-- [ ] **Étape 4 : une seule notification par attente.** Une attente en cours, on quitte puis relance la Jalons du Mac
+  - [x] Mesure 4
+  - [x] Mesure 5
+- [x] **Étape 4 : une seule notification par attente.** Une attente en cours, on quitte puis relance la Jalons du Mac
   (réenregistrement complet, `.allKeys`). Puis on attend un battement de 20 min. Question à Djoko : « Combien de
   notifications pour cette attente ? a) une ; b) deux ou plus (à quels moments ?) ». Attendu : une.
-- [ ] **Étape 5 : l'attente se résout.** Djoko répond à la session témoin :
+- [x] **Étape 5 : l'attente se résout.** Djoko répond à la session témoin :
   - app au premier plan : l'attente quitte la liste et les widgets en moins de 30 s ;
   - app fermée : l'heure où les widgets la perdent se relève dans leur journal (N1 : au plus 15 à 60 min, aussitôt à
     l'ouverture de l'app) ;
@@ -976,7 +976,7 @@ règle 18).
   Question à Djoko : « La notification est-elle encore dans le centre de notifications ? a) non ; b) oui. »
   Voie de l'extension (V6, relecture finale) : une attente se résout, puis une autre naît, app fermée. La notification
   de la première quitte le centre de notifications, et `jalons-notification.log` porte `retrait nombre=1`.
-- [ ] **Étape 6 : réglage.** Djoko coupe l'interrupteur ; une attente naît : aucune notification (journal :
+- [x] **Étape 6 : réglage.** Djoko coupe l'interrupteur ; une attente naît : aucune notification (journal :
   abonnement retiré). Il le rétablit : la suivante arrive. Le refus d'autorisation ne se provoque ni sur l'iPhone de
   Djoko ni en capture (le mode `-fixture` ne demande pas l'autorisation) : les lignes d'état de V2 ne sont tenues que par
   la lecture du code (relecture finale, m-4).
