@@ -43,6 +43,25 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
      reconnus, et le sort des autres ;
   4. l'iPhone : les frises de backlog passent-elles aussi dans l'instantané publié dans iCloud ?
 
+## Dépôts à plusieurs specs : alerte permanente, attentes sur la mauvaise frise (retour de Djoko, 07/12/2026)
+
+**Statut :** à corriger.
+
+Constaté sur un dépôt qui porte deux specs, dont les plans partagent le même `docs/superpowers/plans/`.
+
+- **Fausse alerte permanente.** Les plans des autres specs du dépôt passent pour « rattachés à aucune phase » : chaque
+  frise du dépôt porte le triangle orange et « Lecture incomplète : l'avancement peut être faux », sur le Mac comme
+  sur l'iPhone (`JalonsLecture/Frise.swift`). Le README décrit cette limite (« Le dossier `plans/` appartient à la spec
+  suivie… »), et le risque plus grave qui l'accompagne : le plan `…-phase-N` d'une autre spec est compté dans la
+  phase N. Piste : rattacher un plan à sa spec par le sujet commun des noms (`<date>-<sujet>-phase-1.md` va à
+  `<date>-<sujet>-design.md`), puis taire, ou signaler discrètement, les plans des autres specs.
+- **Attentes sur la mauvaise frise.** Une session se rattache par son dossier (`JalonsCore/Waits.swift`) : dans un
+  dépôt à plusieurs specs, rien ne dit pour laquelle elle travaille, et l'attente d'une session lancée pour une spec
+  tombe sur la frise d'une autre. Piste : rattacher la session à la spec qu'elle cite (sa fiche, son brief), ou à
+  celle de la session qui l'a lancée.
+- **Cartes sans contexte.** La carte d'attente montre la question seule ; le titre de la session n'apparaît qu'au
+  survol (`TimelineView.swift`, `.help`). Piste : le titre de la session au-dessus de la question.
+
 ## Phase 3 de l'iPhone : dette reportée au-delà de la 0.6.0 (relectures et banc, 06/12/2026)
 
 **Statut :** les deux tests instables (le test d'écran qui lit le vrai pointeur, et les bornes hautes en temps réel des
