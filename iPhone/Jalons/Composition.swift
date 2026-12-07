@@ -6,13 +6,14 @@ import WidgetKit
 /// (la feuille que l'écran ouvre au lancement, pour les captures de la frise) ; `-pied` fait défiler la frise
 /// ouverte jusqu'à son pied. Seulement avec `-fixture`, pour les captures : `-reglages` ouvre la feuille des Réglages,
 /// `-lien <url>` passe par la même fonction qu'un lien `jalons://feuille/<nom>` touché, et `-galerie` montre les quatre
-/// familles de widgets sur l'état du scénario, à la place de la liste.
+/// familles de widgets sur l'état du scénario, à la place de la liste ; `-famille rond|rectangle|petit|moyen` n'en rend qu'une.
 struct ArgumentsLancement: Equatable {
     var fixture: String?
     var ouvrir: String?
     var versLePied: Bool
     var reglages: Bool
     var galerie: Bool
+    var famille: String?
     var lien: URL?
 
     init(_ arguments: [String]) {
@@ -25,6 +26,7 @@ struct ArgumentsLancement: Equatable {
         versLePied = arguments.contains("-pied")
         reglages = fixture != nil && arguments.contains("-reglages")
         galerie = fixture != nil && arguments.contains("-galerie")
+        famille = galerie ? valeur(apres: "-famille") : nil
         lien = fixture == nil ? nil : valeur(apres: "-lien").flatMap { URL(string: $0) }
     }
 }
@@ -47,11 +49,13 @@ enum Composition {
         if let nom = Liens.feuille(url) { ouverture.demander(nom: nom) }
     }
 
-    private static let cleReglage = "notifications-attentes"
-    /// Le réglage « Me prévenir quand un plan m'attend » : actif tant que Djoko ne l'a pas coupé.
+    private static let cleReglage = "notificationsAttente"
+    /// Le réglage « Me prévenir quand un plan m'attend » (I5 du plan) : dans le conteneur du groupe, clé absente = vraie ;
+    /// actif tant que Djoko ne l'a pas coupé.
+    private static var reglages: UserDefaults { UserDefaults(suiteName: Journal.groupe) ?? .standard }
     static var reglageNotifications: Bool {
-        get { UserDefaults.standard.object(forKey: cleReglage) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: cleReglage) }
+        get { reglages.object(forKey: cleReglage) as? Bool ?? true }
+        set { reglages.set(newValue, forKey: cleReglage) }
     }
 
     /// Après chaque lecture : les widgets se rechargent quand l'état a changé, et les notifications dont l'attente est

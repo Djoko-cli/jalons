@@ -12,7 +12,7 @@ enum Fixtures {
     }
 
     static let noms = ["complet", "deux-mac", "ancienne", "injoignable",
-                       "vide-premiere-lecture", "vide-compte", "vide-injoignable", "vide-rien"]
+                       "vide-premiere-lecture", "vide-compte", "vide-injoignable", "vide-rien", "titre-long"]
 
     static let macPrincipal = "Studio-T1"
     static let macSecond = "Portable-T2"
@@ -56,6 +56,8 @@ enum Fixtures {
                                  publieLe: maintenant.addingTimeInterval(-600), maintenant: maintenant)),
             ]
             return departDepuisCache(trois, lu: maintenant.addingTimeInterval(-600), reponse: .erreur(.passagere("reseau=coupe")))
+        case "titre-long":
+            return page(titreLong(maintenant))
         case "vide-premiere-lecture":
             return Scenario(source: SourceFixture(reponse: .attend(3_600)), cache: nil)
         case "vide-compte":
@@ -118,6 +120,25 @@ enum Fixtures {
             }
         return [.feuille(enCours), .feuille(finie), .feuille(enEchec), .feuille(plusRecente), .feuille(illisible),
                 .attente(sansFeuille)] + publiees
+    }
+
+    // MARK: - titre-long
+
+    /// Une feuille au titre long (37 caractères, comme le premier titre d'une vraie spec), aux sessions illisibles et à trois
+    /// attentes de feuille : le rectangulaire et la ligne des attentes y sont au plus étroit (le résumé du Mac, la main et le
+    /// triangle doivent y tenir). Les règles du producteur : trois phases, la deuxième en cours à 50 %, résumé « Phase 2 · 50 % ».
+    private static func titreLong(_ maintenant: Date) -> [EnregistrementZone] {
+        let titre = "Chantier de la grande serre du verger"
+        let attentes = (1...3).map { attente("attente-\($0)", .question, "Question \($0) ?", "Session \($0)",
+                                              depuis: maintenant.addingTimeInterval(-Double($0) * 600)) }
+        let longue = feuille(mac: macPrincipal, cle: "serre-longue", rang: 1, titre: titre, avancement: 0.5,
+                             publieLe: maintenant.addingTimeInterval(-300), maintenant: maintenant, sessions: .incomplete,
+                             attentes: attentes)
+        let nom = RecordNaming.feuille(mac: macPrincipal, key: "serre-longue")
+        return [.feuille(longue)] + attentes.map { enregistrement -> EnregistrementZone in
+            .attente(AttenteLue(nom: enregistrement.id, feuille: nom, titreFeuille: titre, question: enregistrement.detail,
+                                depuis: enregistrement.since, mac: macPrincipal))
+        }
     }
 
     // MARK: - Les pièces

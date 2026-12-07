@@ -117,7 +117,7 @@ struct Racine: View {
     var body: some View {
         Group {
             if Composition.arguments.galerie {
-                GalerieView(modele: modele)
+                GalerieView(modele: modele, famille: Composition.arguments.famille)
             } else {
                 ListeView(modele: modele, ouvrir: Composition.arguments.ouvrir, versLePied: Composition.arguments.versLePied,
                           ouvrirReglages: Composition.arguments.reglages)

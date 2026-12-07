@@ -5,13 +5,14 @@
 # Usage : iPhone/captures.sh [--sombre] <dossier neuf> [scénario[@enregistrement[@étiquette[@pied]]]…]
 #   @enregistrement : argument -ouvrir (la frise de cette feuille) ; @étiquette : le nom de la capture ; @pied : -pied
 #   (la frise défile jusqu'à son pied) ; @option : `reglages` (-reglages : la feuille des Réglages) ou `lien=<url>`
-#   (-lien : la frise ouverte par un lien jalons://feuille/<nom>, comme une notification touchée). --sombre : le simulateur passe en apparence sombre pour les captures, et revient
+#   (-lien : la frise ouverte par un lien jalons://feuille/<nom>, comme une notification touchée) ou `famille=<rond|rectangle|petit|moyen>`
+#   (-famille : la galerie ne rend que cette famille). --sombre : le simulateur passe en apparence sombre pour les captures, et revient
 #   en clair en sortant, même en erreur.
 #   galerie:<scénario> : l'app en mode `-galerie`, qui montre les quatre familles de widgets sur l'état du scénario.
 # Sans scénario : tous les scénarios, la frise de chaque feuille ouvrable de `complet`, puis la galerie de chaque scénario. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
 set -u
 
-tous="complet deux-mac ancienne injoignable vide-premiere-lecture vide-compte vide-injoignable vide-rien"
+tous="complet deux-mac ancienne injoignable vide-premiere-lecture vide-compte vide-injoignable vide-rien titre-long"
 identifiant=io.github.djoko-cli.jalons.iphone
 # Les noms d'enregistrement des feuilles inventées de `complet` (RecordNaming.feuille(mac: "Studio-T1", key: …)).
 atelier=feuille-da6244ca7c59d863
@@ -21,6 +22,9 @@ frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@v
 liens="complet@@lien-atelier@@lien=jalons://feuille/$atelier complet@@reglages@@reglages"
 galeries=""
 for scenario in $tous; do galeries="$galeries galerie:$scenario"; done
+# Le rectangulaire seul (`-famille rectangle`) sur la feuille au titre long : le petit, qui porte le résumé sur sa propre ligne,
+# ne doit pas être à l'écran, sinon il satisferait l'attendu à la place du rectangulaire.
+galeries="$galeries galerie:titre-long@@rectangle@@famille=rectangle"
 
 sombre=0
 if [ "${1:-}" = "--sombre" ]; then sombre=1; shift; fi
@@ -43,6 +47,9 @@ attendus() {
     vide-compte) echo "Connecte-toi|Réglages" ;;
     vide-injoignable) echo "iCloud injoignable|rien à montrer" ;;
     vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
+    titre-long) echo "Chantier de la grande|Phase 2|Mis à jour" ;;
+    galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Chantier de la grande|Phase 2|Mis à jour" ;;
+    galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans t'attendent|Chantier de" ;;
     complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
     galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Cuisine d'essai|Mis à jour" ;;
     galerie:deux-mac) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne t'attend|Mis à jour" ;;
@@ -70,6 +77,9 @@ refuses() {
     vide-compte) echo "Lecture d'iCloud|iCloud injoignable|encore rien publié" ;;
     vide-injoignable) echo "Connecte-toi|Lecture d'iCloud|encore rien publié" ;;
     vide-rien) echo "iCloud injoignable|Connecte-toi|Lecture d'iCloud" ;;
+    titre-long) echo "iCloud injoignable|Deux Mac publient|Connecte-toi|Lecture d'iCloud|Rien ne t'attend" ;;
+    galerie:titre-long) echo "Rien ne t'attend|Sessions : état inconnu|publié|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié" ;;
+    galerie:titre-long/rectangle) echo "Petit|Moyen|Rond|Rien ne t'attend|Sessions : état inconnu|Ouvre Jalons|iCloud injoignable" ;;
     galerie:complet) echo "Rien ne t'attend|Sessions : état inconnu|publié|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié" ;;
     galerie:deux-mac) echo "Sessions : état inconnu|plans t'attendent|publié|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié|Phase 3" ;;
     galerie:ancienne) echo "Sessions : état inconnu|plans t'attendent|Mis à jour|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|Rien de publié" ;;
@@ -180,6 +190,7 @@ for spec in "${scenarios[@]}"; do
   case "$option" in
     reglages) args+=(-reglages) ;;
     lien=*) args+=(-lien "${option#lien=}") ;;
+    famille=*) args+=(-famille "${option#famille=}") ;;
   esac
   xcrun simctl launch "$udid" "$identifiant" "${args[@]}" > /dev/null 2>&1; c=$?
   [ "$c" -eq 0 ] || { ko "$cle" "lancement : code $c"; continue; }

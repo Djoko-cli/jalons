@@ -7,6 +7,8 @@ import SwiftUI
 /// du système n'existe pas : la galerie pose le sien et les marges de 16 points de l'écran d'accueil.
 struct GalerieView: View {
     let modele: ModeleZone
+    /// `rond`, `rectangle`, `petit` ou `moyen` : la galerie n'en rend que cette famille (capture isolée). Absent : les quatre.
+    var famille: String?
 
     /// Le résumé du widget sur ce que le modèle a lu : relu à chaque publication de la liste.
     private var resume: ResumeWidget {
@@ -21,12 +23,14 @@ struct GalerieView: View {
                 Text("Galerie des widgets").font(.headline)
                 // Le triangle ne se lit pas sur une capture : sa présence s'écrit.
                 Text(resume.avertit ? "Avertissement : oui" : "Avertissement : non").font(.caption)
-                HStack(alignment: .top, spacing: 16) {
-                    cadre("Rond", resume, .rond, largeur: 76, hauteur: 76)
-                    cadre("Rectangulaire", resume, .rectangle, largeur: 172, hauteur: 76)
+                if famille == nil || famille == "rond" || famille == "rectangle" {
+                    HStack(alignment: .top, spacing: 16) {
+                        if famille != "rectangle" { cadre("Rond", resume, .rond, largeur: 76, hauteur: 76) }
+                        if famille != "rond" { cadre("Rectangulaire", resume, .rectangle, largeur: 172, hauteur: 76) }
+                    }
                 }
-                cadre("Petit", resume, .petit, largeur: 170, hauteur: 170)
-                cadre("Moyen", resume, .moyen, largeur: 364, hauteur: 170)
+                if famille == nil || famille == "petit" { cadre("Petit", resume, .petit, largeur: 170, hauteur: 170) }
+                if famille == nil || famille == "moyen" { cadre("Moyen", resume, .moyen, largeur: 364, hauteur: 170) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)

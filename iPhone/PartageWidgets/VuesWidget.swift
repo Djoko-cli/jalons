@@ -71,12 +71,22 @@ struct VueWidget: View {
             } else {
                 ligneAttentes.font(.subheadline.weight(.semibold))
                 if let principale = resume.principale {
-                    lignePrincipale(TexteWidget.principale(principale)).font(.caption)
+                    ligneRectangulaire(principale).font(.caption)
                 }
                 ligneHeure.font(.caption2)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    /// La deuxième ligne du rectangulaire, en deux textes : le titre, qui se tronque, puis « · Phase N · P % » (ou « · en échec »),
+    /// qui garde toute sa place, et le triangle quand la principale est en cause.
+    private func ligneRectangulaire(_ principale: PrincipaleWidget) -> some View {
+        HStack(spacing: 3) {
+            Text(principale.titre).lineLimit(1)
+            Text("· " + detail(principale)).lineLimit(1).fixedSize().layoutPriority(1)
+            if resume.causes.principale { icone(Signes.avertissement).layoutPriority(1) }
+        }
     }
 
     /// V3 : l'anneau, le titre, le résumé du Mac, la ligne des attentes et l'heure.
@@ -176,13 +186,13 @@ struct VueWidget: View {
             switch resume.ligneAttentes {
             case .nombre:
                 if let signe = signeAttentes { icone(signe).widgetAccentable(monochrome) }
-                Text(TexteWidget.attentes(resume.ligneAttentes)).foregroundStyle(style(.attente)).lineLimit(1)
+                Text(TexteWidget.attentes(resume.ligneAttentes)).foregroundStyle(style(.attente)).lineLimit(1).minimumScaleFactor(0.8)
                 if resume.causes.sessions { icone(Signes.avertissement) }
             case .rien:
-                Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1)
+                Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1).minimumScaleFactor(0.8)
             case .sessionsInconnues:
                 icone(Signes.avertissement)
-                Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1)
+                Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
     }
@@ -249,14 +259,10 @@ struct VueWidget: View {
         return complet.hasPrefix(prefixe) ? String(complet.dropFirst(prefixe.count)) : complet
     }
 
-    /// La main dès qu'une attente est une question, les lunettes s'il n'y a que des relectures. Les attentes au-delà des deux
-    /// que le résumé détaille sont d'un genre inconnu : elles comptent pour des questions, jamais pour des relectures.
+    /// La main dès qu'une attente est une question, les lunettes quand toutes les attentes sont des relectures
+    /// (`ResumeWidget.queDesRelectures`, qui compte aussi les attentes que le résumé ne détaille pas).
     private var signeAttentes: Signe? {
-        var genres: [WaitKind] = resume.attentes.map { $0.relecture ? .review : .question }
-        if case .nombre(let nombre) = resume.ligneAttentes, nombre > genres.count {
-            genres += Array(repeating: .question, count: nombre - genres.count)
-        }
-        return Signes.attente(genres)
+        Signes.attente([resume.queDesRelectures ? .review : .question])
     }
 
     private func icone(_ signe: Signe) -> some View {
