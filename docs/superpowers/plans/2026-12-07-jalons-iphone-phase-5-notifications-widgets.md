@@ -907,12 +907,12 @@ particuliers), et le fournisseur qui rend une frise sur chacune des sorties de `
 
 ### Tâche 7 : relecture finale de la branche (Opus)
 
-- [ ] **Étape 1 : préparer.** Le contrôleur pointe chaque mineur des relectures de tâche contre la tête et ne transmet
+- [x] **Étape 1 : préparer.** Le contrôleur pointe chaque mineur des relectures de tâche contre la tête et ne transmet
   que ceux qui restent (plans-djoko, règle 7). La fiche nomme en tête la révision figée
   (`git rev-parse notifications-widgets`). Le relecteur lit une copie détachée à ce commit
   (`git worktree add --detach .superpowers/wt-relecture-finale-5 <rév>`), et la fiche nomme les gestes interdits :
   checkout, switch, stash, reset, clean. Le coût du relecteur s'annonce à Djoko au lancement.
-- [ ] **Étape 2 : la fiche demande** :
+- [x] **Étape 2 : la fiche demande** :
   - les cinq points de relecture, et les anti-buts de la spec un à un ;
   - toutes les sorties de `RafraichisseurPartage.rafraichir`, `NotificationsAttente.aRetirer`,
     `TraitementNotification.traiter` et `Lecture.resumeWidget` (verification-djoko, règle 3) ;
@@ -920,9 +920,9 @@ particuliers), et le fournisseur qui rend une frise sur chacune des sorties de `
   - les droits des trois cibles et leur environnement ;
   - le balayage d'anonymat de chaque commit (`git log -p main..notifications-widgets`, par les formes du garde) ;
   - la lecture des captures des Tâches 5 et 6.
-- [ ] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan. Les corrections partent à un agent neuf, du
+- [x] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan. Les corrections partent à un agent neuf, du
   plus petit modèle qui convient (plans-djoko, règle 5), et se relisent.
-- [ ] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
+- [x] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
 
 ### Tâche 8 : banc avec Djoko, sur l'iPhone
 
@@ -932,7 +932,8 @@ règle 18).
 
 - [ ] **Étape 1 : préparation, sans Djoko.** L'iPhone est joignable (`devicectl list devices`, lu champ par champ ;
   sinon relancer `remotepairingd` et `CoreDeviceService`). Chaque instrument s'essaie sur une ligne connue : les trois
-  journaux de l'iPhone, `publication.log`, `-releveICloud`.
+  journaux de l'iPhone, `publication.log`, `-releveICloud`. La charge `Tests/JalonsLectureTests/Fixtures/charge-attente.json`
+  se confronte aux clés relevées en E3 (`verifications/charge-notification.txt`) : un écart corrige la fixture.
 - [ ] **Étape 2 : installation.** `iPhone/construire.sh`. L'app installée se reconnaît par son identifiant et son
   numéro de compilation (observation 0303). Lancement : le journal porte `notifications autorisation=accordee` et les
   deux abonnements enregistrés en Production.
@@ -964,14 +965,23 @@ règle 18).
   - à la réouverture de l'app, la notification quitte le centre de notifications (`retrait nombre=1`).
 
   Question à Djoko : « La notification est-elle encore dans le centre de notifications ? a) non ; b) oui. »
+  Voie de l'extension (V6, relecture finale) : une attente se résout, puis une autre naît, app fermée. La notification
+  de la première quitte le centre de notifications, et `jalons-notification.log` porte `retrait nombre=1`.
 - [ ] **Étape 6 : réglage.** Djoko coupe l'interrupteur ; une attente naît : aucune notification (journal :
-  abonnement retiré). Il le rétablit : la suivante arrive. Le refus d'autorisation ne se provoque pas sur l'iPhone de
-  Djoko : la capture `reglages` en tient lieu.
+  abonnement retiré). Il le rétablit : la suivante arrive. Le refus d'autorisation ne se provoque ni sur l'iPhone de
+  Djoko ni en capture (le mode `-fixture` ne demande pas l'autorisation) : les lignes d'état de V2 ne sont tenues que par
+  la lecture du code (relecture finale, m-4).
 - [ ] **Étape 7 : les widgets contre le Mac.** Djoko capture l'écran verrouillé et l'écran d'accueil avec les quatre
   widgets, et les envoie au Mac par AirDrop. Les captures restent dans l'espace du plan. Le contrôleur les compare à
   l'icône de la barre des menus et à la liste de l'app (anneau, phase, attentes, heure). Question à Djoko : « Les
   widgets disent-ils la même chose que le Mac ? a) oui ; b) un écart (lequel) ; c) un widget illisible sur l'écran
   verrouillé. » Toucher chaque widget, puis une notification : la bonne frise s'ouvre (V5).
+  Décisions à prendre avec Djoko à cette étape (relecture finale) :
+  - I-2 : le rond n'a pas d'heure, et sa main cache le triangle ; le triangle doit-il remplacer la main quand les
+    données sont anciennes ou qu'iCloud est injoignable ?
+  - deux Mac : le petit et le moyen montrent deux triangles pour la même cause (centre et principale) ;
+  - m-2 : l'âge des attentes du moyen se fige entre deux rechargements ;
+  - le libellé « Mis à jour à » des widgets.
 - [ ] **Étape 8 : mesures de 24 h.** Depuis le départ noté à la Tâche 1 : nombre de lignes `timeline` par jour (cadence
   des widgets), et de lignes `reveil` (réveils de l'app en arrière-plan). Les deux s'écrivent dans « Risques », la
   première avec la réserve des jours d'apprentissage d'iOS.
