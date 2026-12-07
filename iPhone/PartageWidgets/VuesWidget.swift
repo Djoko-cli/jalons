@@ -236,9 +236,16 @@ struct VueWidget: View {
                     Text(attente.titreFeuille).lineLimit(1)
                     Text("·").fixedSize().layoutPriority(1)
                     // « 15 minutes », « 1 heure », « 1 jour » : la forme choisie par Djoko au banc (07/12/2026), sans « il y a ».
-                    Text(.currentDate, format: .offset(to: attente.depuis, allowedFields: [.day, .hour, .minute],
-                                                       maxFieldCount: 1, sign: .never))
+                    // Dans le moteur de rendu des widgets, ce texte vivant n'a pas de largeur propre : avec .fixedSize(),
+                    // tout le widget reste blanc ; sans borne, il prend la ligne et le titre disparaît (banc du 07/12/2026).
+                    // Sa place se réserve donc par la forme la plus large qu'il écrive, cachée, et l'âge se pose dessus.
+                    Text(verbatim: "00 minutes").monospacedDigit().hidden()
                         .fixedSize().layoutPriority(1)
+                        .overlay(alignment: .leading) {
+                            Text(.currentDate, format: .offset(to: attente.depuis, allowedFields: [.day, .hour, .minute],
+                                                               maxFieldCount: 1, sign: .never))
+                                .monospacedDigit().lineLimit(1)
+                        }
                 }
                 .font(.caption.weight(.semibold)).foregroundStyle(Color.primary)
                 Text(attente.question).font(.caption).foregroundStyle(Color.secondary).lineLimit(2)

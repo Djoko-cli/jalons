@@ -91,6 +91,8 @@ targets:
       path: Widgets/Info.plist
       properties:
         CFBundleDisplayName: Jalons
+        # Comme l'app : sans région déclarée, l'extension tourne en anglais (en_FR) et iOS y écrit « 16 hours ».
+        CFBundleDevelopmentRegion: fr
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
