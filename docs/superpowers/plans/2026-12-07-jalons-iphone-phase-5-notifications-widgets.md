@@ -980,7 +980,7 @@ règle 18).
   abonnement retiré). Il le rétablit : la suivante arrive. Le refus d'autorisation ne se provoque ni sur l'iPhone de
   Djoko ni en capture (le mode `-fixture` ne demande pas l'autorisation) : les lignes d'état de V2 ne sont tenues que par
   la lecture du code (relecture finale, m-4).
-- [ ] **Étape 7 : les widgets contre le Mac.** Djoko capture l'écran verrouillé et l'écran d'accueil avec les quatre
+- [x] **Étape 7 : les widgets contre le Mac.** Djoko capture l'écran verrouillé et l'écran d'accueil avec les quatre
   widgets, et les envoie au Mac par AirDrop. Les captures restent dans l'espace du plan. Le contrôleur les compare à
   l'icône de la barre des menus et à la liste de l'app (anneau, phase, attentes, heure). Question à Djoko : « Les
   widgets disent-ils la même chose que le Mac ? a) oui ; b) un écart (lequel) ; c) un widget illisible sur l'écran
