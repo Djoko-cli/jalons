@@ -410,16 +410,19 @@ instrumenté, remplacé aux Tâches 5 et 6.
   - *Tenu le 07/12/2026* : notification au texte attendu environ 0,1 s après la publication, lecture partagée en 585 ms.
     *Écart* : la structure de la charge n'est plus journalisée (le squelette est remplacé depuis la Tâche 5) ; la fixture
     est confrontée par le comportement (`attente=… champs=oui`), voir le registre.
-- [ ] **Étape 8 (Djoko) : E4, le widget.** Djoko pose le widget rectangulaire sur l'écran verrouillé et le petit sur
+- [x] **Étape 8 (Djoko) : E4, le widget.** Djoko pose le widget rectangulaire sur l'écran verrouillé et le petit sur
   l'écran d'accueil. Le journal des widgets porte `timeline` et `lecture`, ou `echec`. Trois issues :
   - lecture tenue ;
   - lecture en échec ou au-delà de 10 s : le widget ne lira que le cache, et sa fraîcheur dépendra de l'app et de
     l'extension. N1 change, et la question revient à Djoko avant la Tâche 6 ;
   - aucune ligne `timeline` : le widget ne se charge pas ; diagnostic.
-- [ ] **Étape 9 : E5, les mesures de 24 h.** Heure de départ notée au registre. Au banc (Tâche 8), compter les lignes
+  - *Tenu le 07/12/2026, issue non prévue* : les quatre familles sont demandées par iOS et servies depuis le cache frais
+    (`lien=lu`), que les réveils de l'app en arrière-plan tiennent à jour ; la lecture d'iCloud par le widget lui-même se
+    constate dans le journal de 24 h, aux heures sans publication.
+- [x] **Étape 9 : E5, les mesures de 24 h.** Heure de départ notée au registre. Au banc (Tâche 8), compter les lignes
   `timeline` (cadence des widgets) et `reveil` (réveils de l'app en arrière-plan) depuis ce départ. Djoko répond ensuite
   à la session témoin : noter si quelque chose se réveille (attendu : rien, N1).
-- [ ] **Étape 10 : registre et cases.** Chaque E avec sa mesure et sa source, les arbitrages pris, cases cochées, commit.
+- [x] **Étape 10 : registre et cases.** Chaque E avec sa mesure et sa source, les arbitrages pris, cases cochées, commit.
 
 ### Tâche 2 : le résumé des widgets (`JalonsLecture`)
 
@@ -936,11 +939,11 @@ Chaque message du banc dit à Djoko ce qu'il fait, quand, et ce qu'il regarde ; 
 jamais un oui ou un non ; la lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests-djoko,
 règle 18).
 
-- [ ] **Étape 1 : préparation, sans Djoko.** L'iPhone est joignable (`devicectl list devices`, lu champ par champ ;
+- [x] **Étape 1 : préparation, sans Djoko.** L'iPhone est joignable (`devicectl list devices`, lu champ par champ ;
   sinon relancer `remotepairingd` et `CoreDeviceService`). Chaque instrument s'essaie sur une ligne connue : les trois
   journaux de l'iPhone, `publication.log`, `-releveICloud`. La charge `Tests/JalonsLectureTests/Fixtures/charge-attente.json`
   se confronte aux clés relevées en E3 (`verifications/charge-notification.txt`) : un écart corrige la fixture.
-- [ ] **Étape 2 : installation.** `iPhone/construire.sh`. L'app installée se reconnaît par son identifiant et son
+- [x] **Étape 2 : installation.** `iPhone/construire.sh`. L'app installée se reconnaît par son identifiant et son
   numéro de compilation (observation 0303). Lancement : le journal porte `notifications autorisation=accordee` et les
   deux abonnements enregistrés en Production.
 - [ ] **Étape 3 : une attente naît.** Les trois relevés du producteur passent. Djoko fait poser une question par la
@@ -956,9 +959,9 @@ règle 18).
   - aucune notification : retour à la Tâche 1, E3.
 
   Cases de mesure :
-  - [ ] Mesure 1
-  - [ ] Mesure 2
-  - [ ] Mesure 3
+  - [x] Mesure 1
+  - [x] Mesure 2
+  - [x] Mesure 3
   - [ ] Mesure 4
   - [ ] Mesure 5
 - [ ] **Étape 4 : une seule notification par attente.** Une attente en cours, on quitte puis relance la Jalons du Mac
