@@ -28,9 +28,12 @@ public enum RafraichisseurPartage {
         let debut = ContinuousClock.now
         let avant = horloge()
 
-        // 2. Un fichier récent se rend tel quel, sans lire iCloud.
-        if cacheLu, let modifie = dateDeModification(fichier), avant.timeIntervalSince(modifie) < ageMinimal {
-            return Resultat(etat: cache.etat, lien: cache.luLe.map { Lien.lu($0) } ?? .jamaisLu, lu: false, change: false)
+        // 2. Un fichier récent se rend tel quel, sans lire iCloud. Un fichier daté dans le futur (horloge reculée) n'est pas récent.
+        if cacheLu, let modifie = dateDeModification(fichier) {
+            let age = avant.timeIntervalSince(modifie)
+            if age >= 0 && age < ageMinimal {
+                return Resultat(etat: cache.etat, lien: cache.luLe.map { Lien.lu($0) } ?? .jamaisLu, lu: false, change: false)
+            }
         }
 
         // 3. La première de deux réponses l'emporte : la lecture, ou la fin du délai. La lecture perdante n'est pas attendue ;

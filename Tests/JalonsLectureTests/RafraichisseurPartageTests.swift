@@ -109,6 +109,8 @@ func avecButoir<T: Sendable>(_ secondes: Double, _ travail: @escaping @Sendable 
         try await avecDossier { dossier in
             let url = dossier.appendingPathComponent("cache.json")
             try FichierCache.ecrire(CacheZone(etat: Temoin.etat([Self.a]), jeton: nil, luLe: nil), vers: url)
+            // Daté par rapport à l'horloge figée : le fichier vient d'être écrit à l'heure réelle, dans le futur de l'horloge figée.
+            try FileManager.default.setAttributes([.modificationDate: Self.maintenant.addingTimeInterval(-30)], ofItemAtPath: url.path)
             let source = SourceFactice([])
             let resultat = await rafraichir(source, url, ageMinimal: 3600)
             let appels = await source.appels
