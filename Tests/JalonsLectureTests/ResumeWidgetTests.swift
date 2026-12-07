@@ -83,7 +83,18 @@ import Testing
             let etat = Temoin.etat([Temoin.feuille("F-0", instantane: instantane)], attentes: [Temoin.attenteLue("A-1", feuille: "F-0")])
             let attente = try #require(resume(etat).attentes.first, Comment(rawValue: nom))
             #expect(attente.relecture == attendu, Comment(rawValue: nom))
+            #expect(resume(etat).queDesRelectures == attendu, Comment(rawValue: nom))
         }
+        // Le glyphe du Mac : les lunettes seulement si toutes les attentes sont des relectures, quel qu'en soit le nombre.
+        func etatDe(_ genres: [WaitKind]) -> EtatZone {
+            let noms = genres.indices.map { "A-\($0 + 1)" }
+            let attentes = zip(noms, genres).map { Temoin.attente($0, kind: $1) }
+            return Temoin.etat([Temoin.feuille("F-0", instantane: Temoin.instantane(attentes: attentes))],
+                               attentes: noms.map { Temoin.attenteLue($0, feuille: "F-0") })
+        }
+        #expect(resume(etatDe([.review, .review, .review])).queDesRelectures, "trois relectures")
+        #expect(!resume(etatDe([.review, .review, .question])).queDesRelectures, "deux relectures et une question")
+        #expect(!resume(unique()).queDesRelectures, "aucune attente")
     }
 
     @Test func nothingWaitsOnlyWhenEverySessionIsRead() {

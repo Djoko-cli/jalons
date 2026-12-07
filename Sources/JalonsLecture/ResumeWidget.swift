@@ -58,6 +58,10 @@ public struct ResumeWidget: Sendable, Equatable {
     public var centre: CentreAnneau
     public var ligneAttentes: LigneAttentes
     public var attentes: [AttenteWidget]
+    /// Vrai quand l'état porte au moins une attente et que toutes sont des relectures (le Mac montre alors les lunettes,
+    /// `Presentation.waitGlyph(kinds:)`). Le genre se lit dans l'instantané de la feuille de l'attente ; une attente inconnue
+    /// de l'instantané compte comme une question.
+    public var queDesRelectures: Bool
     public var autres: [AutreFeuilleWidget]
     public var heure: HeureWidget?
     public var avertit: Bool
@@ -80,6 +84,10 @@ extension Lecture {
         // Toutes les attentes de l'état, feuille absente comprise.
         let nombre = etat.attentes.count
         let ligneAttentes: LigneAttentes = nombre > 0 ? .nombre(nombre) : (liste.sessionsIllisibles ? .sessionsInconnues : .rien)
+
+        let queDesRelectures = nombre > 0 && etat.attentes.values.allSatisfy {
+            porteUneRelecture(instantane(etat.feuilles[$0.feuille]), attente: $0.nom)
+        }
 
         let attentes = etat.attentes.values
             .sorted { ($1.depuis, $0.nom) < ($0.depuis, $1.nom) }
@@ -142,7 +150,7 @@ extension Lecture {
         }
 
         return ResumeWidget(vide: liste.vide, principale: principale, centre: centre, ligneAttentes: ligneAttentes,
-                            attentes: Array(attentes), autres: Array(autres.prefix(3)), heure: heure, avertit: avertit,
+                            attentes: Array(attentes), queDesRelectures: queDesRelectures, autres: Array(autres.prefix(3)), heure: heure, avertit: avertit,
                             causes: causes,
                             changements: changements.sorted())
     }

@@ -13,8 +13,6 @@ struct EntreeJalons: TimelineEntry {
 struct FournisseurJalons: TimelineProvider {
     private static let groupe = "group.io.github.djoko-cli.jalons"
     private static let journal = JournalFichier(dossier: JournalFichier.dossierDuGroupe(groupe), nom: "jalons-widgets.log")
-    /// Au plus 6 h de frise : les points de bascule du résumé (une heure après la publication, minuit) y tiennent.
-    private static let horizon: TimeInterval = 6 * 3_600
 
     private static var fichier: URL {
         (JournalFichier.dossierDuGroupe(groupe) ?? FileManager.default.temporaryDirectory)
@@ -42,15 +40,13 @@ struct FournisseurJalons: TimelineProvider {
         }
     }
 
-    /// Maintenant, et chaque date de bascule du résumé dans les 6 h ; chaque entrée recalcule le résumé à sa date, sur le
-    /// même état.
+    /// Maintenant, et chaque date de bascule du résumé dans les 6 h (`FriseWidget.dates`) ; chaque entrée recalcule le
+    /// résumé à sa date, sur le même état.
     static func entrees(etat: EtatZone, lien: Lien, maintenant: Date) -> [EntreeJalons] {
         let premier = Lecture.resumeWidget(etat, lien: lien, maintenant: maintenant)
-        var entrees = [EntreeJalons(date: maintenant, resume: premier)]
-        for date in premier.changements where date > maintenant && date <= maintenant.addingTimeInterval(horizon) {
-            entrees.append(EntreeJalons(date: date, resume: Lecture.resumeWidget(etat, lien: lien, maintenant: date)))
+        return FriseWidget.dates(changements: premier.changements, maintenant: maintenant).map { date in
+            EntreeJalons(date: date, resume: date == maintenant ? premier : Lecture.resumeWidget(etat, lien: lien, maintenant: date))
         }
-        return entrees
     }
 
     /// Le cache partagé, sans iCloud : l'état et l'heure de sa dernière lecture, ou « jamais lu ».
