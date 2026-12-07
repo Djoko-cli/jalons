@@ -381,7 +381,7 @@ instrumenté, remplacé aux Tâches 5 et 6.
     lignes de la phase 4.
   - Le lecteur de `publication.log` rend la dernière ligne `publication` du Mac.
   - `-releveICloud <dossier neuf>` rend les comptes de la zone.
-- [ ] **Étape 6 (Djoko) : E1, signature, et E2, abonnement.**
+- [x] **Étape 6 (Djoko) : E1, signature, et E2, abonnement.**
   - E1 : `construire.sh --development`. La signature automatique crée les profils des deux extensions. Lecture du
     journal de compilation par `masquer`, puis `codesign -d --entitlements :-` de chaque `.appex` du produit, passé par
     `masquer` : conteneur, environnement et groupe présents. Trois issues :
@@ -393,7 +393,10 @@ instrumenté, remplacé aux Tâches 5 et 6.
     notifications. Le journal porte `abonnement-attentes etat=enregistre` en Development. Puis `construire.sh`
     (Production) et un nouveau lancement : `etat=enregistre` en Production. Un refus en Production après la création en
     Development revient à Djoko avec le code ; la console CloudKit se regarde avec lui.
-- [ ] **Étape 7 (Djoko) : E3, l'extension de notification.** Djoko ouvre une session témoin dans `~/Dev/jalons` et lui
+  - *Constaté le 07/12/2026* : refus en Production, `definitive(ck=12)`, message du serveur « Syntax error in request »
+    (journal système de l'iPhone), jusqu'à un déploiement du schéma par Djoko, alors que la console ne listait aucun
+    changement ; le délai seul (20 min 31 s) ne suffisait pas. Abonnement accepté une minute après le déploiement.
+- [x] **Étape 7 (Djoko) : E3, l'extension de notification.** Djoko ouvre une session témoin dans `~/Dev/jalons` et lui
   demande de lui poser une question. Les trois relevés du producteur passent d'abord (« Écarts du banc »). Question à
   Djoko : « La notification est-elle arrivée sur l'iPhone ? a) oui, avec le texte attendu ; b) oui, avec un autre texte
   (lequel) ; c) non, après une minute. » Le journal de l'extension porte `lecture` ou `echec`, puis `widgets=recharges`.
@@ -404,6 +407,9 @@ instrumenté, remplacé aux Tâches 5 et 6.
     C'est un arbitrage du registre, dit à Djoko, et la Tâche 5 change en conséquence ;
   - aucune trace de l'extension alors que la notification est arrivée : `mutable-content` absent de la charge, ou
     extension refusée par iOS. Diagnostic (debogage-djoko) avant toute suite.
+  - *Tenu le 07/12/2026* : notification au texte attendu environ 0,1 s après la publication, lecture partagée en 585 ms.
+    *Écart* : la structure de la charge n'est plus journalisée (le squelette est remplacé depuis la Tâche 5) ; la fixture
+    est confrontée par le comportement (`attente=… champs=oui`), voir le registre.
 - [ ] **Étape 8 (Djoko) : E4, le widget.** Djoko pose le widget rectangulaire sur l'écran verrouillé et le petit sur
   l'écran d'accueil. Le journal des widgets porte `timeline` et `lecture`, ou `echec`. Trois issues :
   - lecture tenue ;
