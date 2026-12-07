@@ -59,7 +59,19 @@ import Testing
         #expect(premiere.feuille == "F-0")
         #expect(premiere.titreFeuille == "Feuille inventée")
         #expect(premiere.question == "Question inventée ?")
-        #expect(premiere.age == "depuis 3 h")
+        #expect(premiere.depuis == Temoin.date(12, 4, 14, 0))
+    }
+
+    @Test func eachWaitKeepsItsOwnSinceDate() {
+        let tot = Temoin.date(12, 4, 9, 30)
+        let tard = Temoin.date(12, 4, 15, 45)
+        let etat = Temoin.etat([Temoin.feuille("F-0")], attentes: [
+            Temoin.attenteLue("A-tot", feuille: "F-0", depuis: tot),
+            Temoin.attenteLue("A-tard", feuille: "F-0", depuis: tard),
+        ])
+        let attentes = resume(etat).attentes
+        #expect(attentes.map(\.id) == ["A-tard", "A-tot"])
+        #expect(attentes.map(\.depuis) == [tard, tot])
     }
 
     @Test func equalAgesFallBackToTheName() {

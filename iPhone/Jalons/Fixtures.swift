@@ -106,7 +106,7 @@ enum Fixtures {
             nom: RecordNaming.feuille(mac: macPrincipal, key: "illisible"), format: RoadmapSnapshot.currentFormat,
             instantane: Data("pas du JSON".utf8), mac: macPrincipal, publieLe: publie)
         let sansFeuille = AttenteLue(
-            nom: "attente-sans-feuille", feuille: "feuille-absente", titreFeuille: "Cuisine d'essai",
+            nom: "attente-sans-feuille", feuille: "feuille-absente", titreFeuille: "Réfection de la toiture du grand hangar d'essai",
             question: "Faut-il garder l'ancien plan ?", depuis: maintenant.addingTimeInterval(-1_200), mac: macPrincipal)
         // Le Mac écrit un enregistrement `Attente` par attente de l'instantané (feuille, plans, `Presentation.waitDetail`) :
         // les widgets comptent ces enregistrements, pas les attentes des instantanés.

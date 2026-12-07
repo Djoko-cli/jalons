@@ -18,7 +18,7 @@ public struct AttenteWidget: Sendable, Equatable, Identifiable {
     public var id: String
     public var feuille: String
     public var titreFeuille: String
-    public var age: String
+    public var depuis: Date
     public var question: String
     public var relecture: Bool
 }
@@ -94,7 +94,7 @@ extension Lecture {
             .prefix(2)
             .map { attente in
                 AttenteWidget(id: attente.nom, feuille: attente.feuille, titreFeuille: attente.titreFeuille,
-                              age: Wording.waitAge(since: attente.depuis, now: maintenant), question: attente.question,
+                              depuis: attente.depuis, question: attente.question,
                               relecture: porteUneRelecture(instantane(etat.feuilles[attente.feuille]), attente: attente.nom))
             }
 

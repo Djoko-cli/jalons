@@ -231,8 +231,14 @@ struct VueWidget: View {
         let contenu = HStack(alignment: .top, spacing: 5) {
             if let signe = Signes.attente(genre) { icone(signe).font(.caption).widgetAccentable(monochrome) }
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(attente.titreFeuille) · \(attente.age)").font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.primary).lineLimit(1)
+                // Le titre se tronque ; l'âge, confié à iOS, avance seul et reste lisible derrière un titre long.
+                HStack(spacing: 0) {
+                    Text(attente.titreFeuille).lineLimit(1)
+                    Text(" · ").fixedSize().layoutPriority(1)
+                    Text(.currentDate, format: .reference(to: attente.depuis, allowedFields: [.day, .hour, .minute], maxFieldCount: 1))
+                        .fixedSize().layoutPriority(1)
+                }
+                .font(.caption.weight(.semibold)).foregroundStyle(Color.primary)
                 Text(attente.question).font(.caption).foregroundStyle(Color.secondary).lineLimit(2)
             }
         }

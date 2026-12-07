@@ -39,7 +39,7 @@ cd "$(dirname "$0")" || exit 1
 # Les textes attendus (mots distinctifs, séparés par |) et refusés dans la capture, par scénario.
 attendus() {
   case "$1" in
-    complet) echo "Atelier|Verger|phare|Serre|Cuisine|Format plus récent|Instantané illisible|Attentes sans frise|sessions illisible|Mis à jour" ;;
+    complet) echo "Atelier|Verger|phare|Serre|Réfection|Format plus récent|Instantané illisible|Attentes sans frise|sessions illisible|Mis à jour" ;;
     deux-mac) echo "Deux Mac publient|Studio-T1|Portable-T2|Atelier|Verger|Mis à jour" ;;
     ancienne) echo "Atelier|publié depuis 2 h|dernière publication" ;;
     injoignable) echo "Atelier|Verger|phare|Mis à jour|iCloud injoignable" ;;
@@ -48,10 +48,10 @@ attendus() {
     vide-injoignable) echo "iCloud injoignable|rien à montrer" ;;
     vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
     titre-long) echo "Chantier de la grande|Phase 2|Mis à jour" ;;
-    galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Chantier de la grande|Phase 2|Mis à jour" ;;
+    galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Chantier de la|Phase 2|Mis à jour" ;;
     galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans t'attendent|Chantier de" ;;
     complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
-    galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Cuisine d'essai|Mis à jour" ;;
+    galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Réfection|Mis à jour" ;;
     galerie:deux-mac) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne t'attend|Mis à jour" ;;
     galerie:ancienne) echo "Galerie des widgets|Avertissement : oui|publié|Atelier fictif|Phase 2|Rien ne t'attend" ;;
     galerie:injoignable) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne t'attend|Mis à jour" ;;
@@ -106,7 +106,7 @@ vide_attendu() {
   esac
 }
 # Ce que le journal ne doit jamais porter : titres, questions, noms de Mac et textes inventés des scénarios.
-interdits="Atelier|Verger|phare|Serre|Cuisine|teinte|ancien plan|charpente|Studio-T1|Portable-T2|Session A|Session B|Spec introuvable"
+interdits="Atelier|Verger|phare|Serre|Réfection de la toiture|teinte|ancien plan|charpente|Studio-T1|Portable-T2|Session A|Session B|Spec introuvable"
 
 demarres() {
   xcrun simctl list devices booted -j | /usr/bin/python3 -I -c 'import json,sys; print(sum(len(v) for v in json.load(sys.stdin)["devices"].values()))'
