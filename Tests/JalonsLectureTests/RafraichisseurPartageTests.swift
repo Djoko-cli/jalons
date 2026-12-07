@@ -94,6 +94,17 @@ func avecButoir<T: Sendable>(_ secondes: Double, _ travail: @escaping @Sendable 
         }
     }
 
+    @Test func aCacheDatedInTheFutureIsReadAgain() async throws {
+        try await avecDossier { dossier in
+            let fichier = try semer(dossier, Temoin.etat([Self.a]), jeton: "J0", age: -3600)
+            let source = SourceFactice([Self.page([Self.aModifiee], jeton: "J1")])
+            let resultat = await rafraichir(source, fichier, ageMinimal: 120)
+            let appels = await source.appels
+            #expect(appels == 1)
+            #expect(resultat.lu)
+        }
+    }
+
     @Test func aFreshFileWithoutAReadDateSaysNeverRead() async throws {
         try await avecDossier { dossier in
             let url = dossier.appendingPathComponent("cache.json")
