@@ -37,8 +37,10 @@ public final class JournalFichier: @unchecked Sendable {
         guard let url, let donnees = "\(format.string(from: horloge())) | \(evenement) | \(propre)\n".data(using: .utf8) else { return }
         faireTourner(url)
         if let poignee = try? FileHandle(forWritingTo: url) {
-            poignee.seekToEndOfFile()
-            poignee.write(donnees)
+            // `seekToEndOfFile()` et `write(_:)` lèvent une exception Objective-C (disque plein) que Swift ne rattrape pas :
+            // les versions `throws` évitent de faire tomber les trois processus.
+            try? poignee.seekToEnd()
+            try? poignee.write(contentsOf: donnees)
             try? poignee.close()
         } else {
             try? donnees.write(to: url)
