@@ -73,8 +73,9 @@ enum Fixtures {
 
     // MARK: - complet
 
-    /// Cinq feuilles (finie ; en cours avec attentes de plan, de feuille et renvoi, sessions illisibles ; en échec ;
-    /// format plus récent ; illisible), et une attente sans feuille.
+    /// Cinq feuilles (finie ; en cours avec attentes de plan, de feuille et renvoi, sessions illisibles, et deux phases en
+    /// cours : la courante et une phase entamée après elle ; en échec ; format plus récent ; illisible), et une attente
+    /// sans feuille.
     private static func complet(_ maintenant: Date) -> [EnregistrementZone] {
         let publie = maintenant.addingTimeInterval(-300)
         let enCours = feuille(
@@ -85,10 +86,12 @@ enum Fixtures {
                            plans: [planDetaille(attentes: [attente("attente-plan", .review, "Relire la charpente", "Session B",
                                                                    depuis: maintenant.addingTimeInterval(-3_000))]),
                                    plan("plan-annexe", "Plan annexe", 0, 2)]),
-                     phase(3, "Couverture", .upcoming, 0, sousTitre: "0 tâche sur 1",
-                           plans: [plan("plan-3", "Plan de couverture", 0, 1,
+                     // Entamée avant la fin de la phase 2 : le Mac la publie `current`, comme la courante.
+                     phase(3, "Couverture", .current, 0.25, sousTitre: "25\u{202F}%",
+                           plans: [plan("plan-3", "Plan de couverture", 1, 4,
                                         attentes: [attente("attente-couverture", .question, "Quelle couleur pour les tuiles ?",
-                                                           "Session C", depuis: maintenant.addingTimeInterval(-90_000))])])],
+                                                           "Session C", depuis: maintenant.addingTimeInterval(-90_000))])]),
+                     phase(4, "Finitions", .upcoming, 0, sousTitre: "Plan à écrire", plans: [])],
             attentes: [attente("attente-feuille", .question, "Quelle teinte pour la porte ?", "Session A",
                                depuis: maintenant.addingTimeInterval(-900))],
             renvoi: WaitPointerSnapshot(homeKey: "verger", text: "2 attentes du dépôt sur la frise « Verger d'essai »",

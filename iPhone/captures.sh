@@ -50,7 +50,7 @@ attendus() {
     titre-long) echo "Chantier de la grande|Phase 2|Mis à jour" ;;
     galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Chantier de la|Phase 2|Mis à jour" ;;
     galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans t'attendent|Chantier de" ;;
-    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
+    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
     galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Réfection|Mis à jour" ;;
     galerie:deux-mac) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne t'attend|Mis à jour" ;;
     galerie:ancienne) echo "Galerie des widgets|Avertissement : oui|publié|Atelier fictif|Phase 2|Rien ne t'attend" ;;
@@ -59,8 +59,8 @@ attendus() {
     galerie:vide-compte) echo "Galerie des widgets|Compte iCloud absent" ;;
     galerie:vide-injoignable) echo "Galerie des widgets|iCloud injoignable" ;;
     galerie:vide-rien) echo "Galerie des widgets|Rien de publié par le Mac" ;;
-    complet/atelier/pied) echo "PHASE 3|Couverture|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
-    complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 3|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte" ;;
+    complet/atelier/pied) echo "PHASE 3|Couverture|PHASE 4|Finitions|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
+    complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte" ;;
     complet/reglages) echo "Réglages|Me prévenir quand un|plan m'attend" ;;
     complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
     complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;
@@ -163,7 +163,9 @@ chercher() {
 import sys, unicodedata
 def norm(s):
     s = unicodedata.normalize("NFD", s.replace("’", "'").replace("•", "·").replace("¡", "i"))
-    return "".join(c for c in s if not unicodedata.combining(c)).lower()
+    # Les espaces d'une ligne ne comptent pas (Vision lit « 1 j » en « 1j » sur le fond teinté d'une phase en cours,
+    # 08/12/2026) ; les fins de ligne restent, pour qu'un texte attendu ne se forme pas à cheval sur deux lignes.
+    return "".join(c for c in s if not unicodedata.combining(c) and (c == "\n" or not c.isspace())).lower()
 texte = norm(open(sys.argv[1], encoding="utf-8").read())
 attendu_present = sys.argv[3] == "present"
 for mot in [m for m in sys.argv[2].split("|") if m]:
