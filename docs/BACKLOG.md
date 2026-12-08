@@ -45,7 +45,9 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 
 ## « À relire » trop fréquent : la relecture d'un agent n'est pas une relecture pour Djoko (retour de Djoko, 08/12/2026)
 
-**Statut :** à concevoir.
+**Statut :** fait (08/12/2026). Règle validée par Djoko : « à relire » se tait dès qu'il a ouvert la session après la
+fin de son tour, ou tant que la session attend son propre travail (son tour, une session annexe, un agent de fond,
+4 h au plus) ; « t'attend » ne change pas ; le statut se lit comme l'app le montre. Détail : spec de l'iPhone, § 2.
 
 - Jalons montre « à relire » quand le résumé du dernier tour d'une session, écrit par l'app Claude, dit `review_ready`
   (`Sessions.swift`). L'app le dit aussi quand une session vient de lancer la relecture d'un agent (Opus, Sonnet) et

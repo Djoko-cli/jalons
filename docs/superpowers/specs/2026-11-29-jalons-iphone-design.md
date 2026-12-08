@@ -120,10 +120,37 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 ### 2. Les attentes, lues sur le Mac
 
-- Source : `~/Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json`, sessions non archivées.
-  - `postTurnSummary.status_category` = `blocked` : **t'attend**, avec la question `needs_action` ;
+- Source : `~/Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json`, sessions non archivées, lues
+  comme l'app Claude les montre (règle relevée dans son code le 08/12/2026) :
+  - `postTurnSummary.status_category` = `blocked` ou `need_input` : **t'attend**, avec la question `needs_action` ;
   - `review_ready` : **à relire** ;
-  - `completed`, ou absent : rien.
+  - `completed`, `failed`, `waiting`, ou absent : rien ;
+  - quand la session a posé sa boîte de fin de tour (`turnWrapUp`), sa question (`needsUser`) l'emporte : **t'attend**
+    avec cette question ; une boîte sans question change `blocked` ou `need_input` en **à relire** ; un échec reste un
+    échec. *(constaté le 08/12/2026 : 8 sessions non archivées sur 110 changent ainsi de catégorie)*
+- « À relire » veut dire qu'une session a rendu à Djoko un compte rendu qu'il n'a pas encore vu. Il se tait *(choix de
+  Djoko, 08/12/2026, après des « à relire » nombreux pour des sessions qui attendaient la relecture de leur propre
+  agent)* :
+  - dès que Djoko a ouvert la session après la fin de son tour : `lastFocusedAt`, que l'app met à l'heure dès que la
+    vue d'une session devient visible (lu dans son code), postérieur à `lastTurnEdgeAt`, le passage de la session à
+    l'arrêt, ou à `lastActivityAt` quand la fiche ne le donne pas. Une session regardée pendant que son tour finit
+    reste « à relire » jusqu'à ce qu'il la rouvre : la règle de Djoko à la lettre, sans déduire qu'une session affichée
+    a été lue *(choix de Djoko, 08/12/2026)* ;
+  - tant que la session attend son propre travail : son propre tour ouvert (si l'app gardait le résumé du tour
+    précédent), une session annexe qu'elle a lancée (`spawnedFrom`, sauf une copie faite par Djoko, `userFork`) dont le
+    tour est ouvert (`turnOpenAt`), ou un agent lancé en tâche de fond qui n'est pas revenu. Un tour ouvert ne compte
+    que si la session a agi depuis moins de 4 h (`lastActivityAt`) : l'app quittée en plein tour garde `turnOpenAt`
+    jusqu'à son prochain lancement (relevé dans son code). L'agent se lit dans les 16 derniers Mo de la transcription
+    de sa conversation en cours, ligne à ligne et dans l'ordre : son lancement est un résultat d'outil dont
+    `toolUseResult` dit `isAsync`, `async_launched` et `agentId` ; son retour, la notification `<task-notification>` de
+    même `<task-id>`, rangée par la file (`queue-operation`), jointe à un tour (`attachment`) ou remise (`user`) ; son
+    arrêt, `toolUseResult.task_id` ; un agent relancé après son retour est de nouveau dehors. Au-delà de 4 h après son
+    lancement, un agent sans nouvelle est tenu pour perdu. *(constaté le 08/12/2026 sur 30 jours : 2 386 agents, médiane 7 min, le plus long
+    3 h 09, tous revenus, toujours moins de 5 Mo après leur lancement)* Une annexe qui attend Djoko ne tait pas sa
+    mère : abandonnée, elle la tairait pour toujours. Les commandes de fond ne comptent pas : un serveur ou un guetteur
+    peut tourner des jours.
+  - « T'attend » ne change pas : une question attend sa réponse, vue ou non, travail ou non *(choix de Djoko,
+    08/12/2026)*.
 - Rattachement par les dossiers de la session : ceux où elle a déplacé son shell (`shellFolders`, le dernier ajouté en
   tête : constaté le 03/12), puis son `cwd`, où elle a commencé, car le `cwd` d'une fiche ne suit pas un `cd`
   (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier). Pour chaque feuille, le plus récent de ces
@@ -162,7 +189,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   du système : constaté le 03/12, une Jalons d'essai signée Developer ID avec le runtime renforcé, lancée par `open`,
   a lu ses 159 fiches sans demande d'autorisation ; témoin négatif, la même app sur `~/Library/Safari` (accès complet
   au disque) a été refusée (EPERM).
-- L'âge s'affiche (« depuis 3 j ») : une attente reste tant que la fiche dit `blocked`. Il se lit dans `lastActivityAt`,
+- L'âge s'affiche (« depuis 3 j ») : une attente reste tant que la fiche dit qu'elle attend. Il se lit dans `lastActivityAt`,
   la fin du tour qui attend (égal à `lastTurnEdgeAt` quand la fiche a les deux : constaté le 02/12 sur 31 attentes).
 - Affichage sur le Mac :
   - la frise marque le plan (ou son en-tête, pour la feuille entière) du glyphe `hand.raised.fill` en **violet**, le
@@ -358,6 +385,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   écrit un neuf à la fin du tour ; Jalons retire l'attente en une ou deux secondes (surveillance FSEvents du vrai
   dossier, depuis une app signée Developer ID). Le classement est celui de l'app : une session qui finit sur une
   question peut être classée « à relire ».
+- **Constaté** (fiches de session et code de l'app Claude, 08/12) : l'app met `lastFocusedAt` à l'heure quand la vue
+  d'une session devient visible (et quand elle la désarchive ou la copie), jamais à la fin d'un tour ; sur 110 sessions
+  non archivées, 9 des 12 « à relire » et 30 des 33 « t'attend » avaient été ouvertes après la fin de leur tour, et les
+  7 autres peu avant (jusqu'à 6 sans autre session ouverte entre-temps : Djoko les regardait sans doute finir). Le
+  statut que montre l'app tient compte de la boîte de fin de tour (§ 2) ; le résumé porte un champ `asks_user` (3
+  fiches sur 98), que Jalons ne lit pas.
 - **Supposé** : l'ordre de `shellFolders`, le dernier dossier ajouté en tête et un dossier revu sans remonter (constaté
   sur deux fiches, le 03/12).
 - **Supposé** : ce format tiendra aux mises à jour de l'app Claude. Lecture défensive et « illisible » sinon (§ 2).
