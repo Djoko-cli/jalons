@@ -129,13 +129,17 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier). Pour chaque feuille, le plus récent de ces
   dossiers qui tombe dans son dépôt décide : à la copie de travail où Jalons lit un seul plan de la feuille, alors ce
   plan ; sinon la feuille entière. Une session hors des dépôts suivis est ignorée.
-- Dans un dépôt où plusieurs specs sont suivies, une attente sans plan précis va à la feuille de la spec pour laquelle
-  travaille sa session : la spec à feuille de route que cite seule son premier message (son brief, lu dans la
-  transcription locale de Claude Code, dont Jalons ne garde que les noms de fichiers `.md`), sinon celle que nomme sa
-  session mère (`spawnedFrom.sessionId` de la fiche), en remontant. Une spec que Jalons ne suit pas ne montre ses
-  attentes nulle part ; sans spec nommée, la règle qui suit. Un plan va à sa spec par le sujet de son nom (ce qui suit
-  sa date, avant `phase-N`) : les plans des autres specs du dossier ne sont ni comptés ni signalés. *(choix de Djoko,
-  07/12/2026, après une alerte permanente et des attentes d'une autre spec sur la frise d'un dépôt à plusieurs specs)*
+- Dans un dépôt qui porte plusieurs specs à feuille de route, suivies ou non (y compris une spec née dans une autre
+  copie de travail), une attente sans plan précis va à la feuille de la spec pour laquelle travaille sa session : la
+  spec que cite seule son premier message (son brief, lu dans la transcription locale de Claude Code, dont Jalons ne
+  garde que les noms de fichiers `.md`), sinon celle que nomme sa session mère (`spawnedFrom.sessionId` de la fiche),
+  en remontant. Une spec que Jalons ne suit pas ne montre ses attentes nulle part ; une spec suivie dans plusieurs
+  copies les montre sur la feuille lue dans la copie où travaille la session, et ses autres feuilles y renvoient ; sans
+  spec nommée, la règle qui suit. Une feuille ne renvoie qu'à une seule autre : celle qui montre le plus de ses
+  attentes, puis la première du menu. Un plan va à sa spec par le sujet de son nom (ce qui suit sa date, avant
+  `phase-N`) : les plans des autres specs du dossier ne sont ni comptés ni signalés. *(choix de Djoko, 07/12/2026,
+  après une alerte permanente et des attentes d'une autre spec sur la frise d'un dépôt à plusieurs specs ; la spec
+  suivie dans plusieurs copies, constatée au banc du 08/12/2026)*
 - Une attente ne se montre qu'une fois par dépôt : sur son plan précis s'il y en a un ; sinon dans l'en-tête de la
   première feuille lue de son dépôt dans l'ordre du menu (la principale, puis les autres dans l'ordre où elles ont été
   ajoutées ; une feuille illisible seulement si aucune feuille du dépôt n'est lue, et sa frise d'échec les montre), et
@@ -163,7 +167,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Affichage sur le Mac :
   - la frise marque le plan (ou son en-tête, pour la feuille entière) du glyphe `hand.raised.fill` en **violet**, le
     titre de la session puis la question en sous-titre *(retour de Djoko, 07/12/2026 : la question seule ne disait
-    pas de quelle session elle venait ; l'iPhone fait de même)* ;
+    pas de quelle session elle venait ; l'iPhone fait de même sur ses frises, sa liste « Attentes sans frise » garde
+    la question seule)* ;
   - la barre des menus ajoute un point violet ;
   - le violet est le seul canal libre : vert = fait, couleur d'accent = en cours, orange = avertissements seulement,
     gris = à venir ou reporté (relevé dans `TimelineView.swift`) ;
