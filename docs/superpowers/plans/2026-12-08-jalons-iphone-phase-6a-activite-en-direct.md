@@ -567,7 +567,7 @@ Règles :
   - sans lettre de plan : « Phase 6 · tâche 5 sur 9 » ;
   - sans tâche : « Phase 6 · plan 6a · 12 cases sur 40 ».
 
-- [ ] **Étape 1 : écrire les tests, rouges.** Dans `Tests/JalonsSnapshotTests/SuiviTests.swift` :
+- [x] **Étape 1 : écrire les tests, rouges.** Dans `Tests/JalonsSnapshotTests/SuiviTests.swift` :
   - `anEtatSuiviRoundTripsWithTheDefaultCoders` : `JSONEncoder()` (`.sortedKeys` seul) puis `JSONDecoder()` rendent
     l'état d'origine ; les clés du JSON sont exactement `calculeLe, cases, cochees, etape, phase, plan, tache, taches,
     titreTache` ;
@@ -600,8 +600,8 @@ Règles :
   - `plainTextStripsLinksBoldAndCode`, avec les tests existants de `stepLabel` inchangés.
 
   Les signatures vides font compiler ; commit des tests, bilan rouge à six cibles.
-- [ ] **Étape 2 : implémenter**, puis la suite verte (six bilans, Python, `verifier.sh`).
-- [ ] **Étape 3 : mutations**, une ligne par règle écrite ci-dessus. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte (six bilans, Python, `verifier.sh`).
+- [x] **Étape 3 : mutations**, une ligne par règle écrite ci-dessus. Au moins :
   - lettre de `libellePlan` ignorée, ou plusieurs lettres acceptées ;
   - tâche reportée prise pour la courante ;
   - attentes de la feuille comptées ;
@@ -611,7 +611,7 @@ Règles :
   - jeton majuscule accepté ; borne 16 changée en 14.
 
   Chaque ligne cite le remplacement posé et le test qui le tue.
-- [ ] **Étape 4 : commit** de l'implémentation et de la table.
+- [x] **Étape 4 : commit** de l'implémentation et de la table.
 
 ### Tâche 3 : la décision, la charge et les réponses (`JalonsCore`)
 
