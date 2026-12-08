@@ -43,6 +43,22 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
      reconnus, et le sort des autres ;
   4. l'iPhone : les frises de backlog passent-elles aussi dans l'instantané publié dans iCloud ?
 
+## « À relire » trop fréquent : la relecture d'un agent n'est pas une relecture pour Djoko (retour de Djoko, 08/12/2026)
+
+**Statut :** à concevoir.
+
+- Jalons montre « à relire » quand le résumé du dernier tour d'une session, écrit par l'app Claude, dit `review_ready`
+  (`Sessions.swift`). L'app le dit aussi quand une session vient de lancer la relecture d'un agent (Opus, Sonnet) et
+  attend son retour : rien n'est alors à relire pour Djoko, et l'attente apparaît « très souvent ».
+- Pour Djoko, « à relire » veut dire : une session lui a rendu un compte rendu à lire, et l'attente disparaît dès qu'il
+  a ouvert la session ; ou une spec écrite, à relire et valider.
+- Relevé du 08/12/2026 (comptes seulement) : 8 sessions non archivées « à relire », dont 6 ouvertes par Djoko après
+  la fin de leur tour (`lastFocusedAt` postérieur à `lastActivityAt`) ; 38 « t'attend », dont 33 ouvertes depuis. Le
+  résumé du tour porte un champ neuf, `asks_user`, dans 3 fiches sur 98.
+- Pistes : « à relire » disparaît quand la session a été ouverte après la fin de son tour ; rien tant que la session
+  attend son propre agent ou sa tâche de fond (signal à trouver : fiche, `asks_user`, fin de la transcription) ;
+  décider si « t'attend » suit la même règle. Les notifications et widgets de l'iPhone lisent les mêmes attentes.
+
 ## Dépôts à plusieurs specs : alerte permanente, attentes sur la mauvaise frise (retour de Djoko, 07/12/2026)
 
 **Statut :** fait (08/12/2026), banc tenu avec Djoko sur ses vraies feuilles.
