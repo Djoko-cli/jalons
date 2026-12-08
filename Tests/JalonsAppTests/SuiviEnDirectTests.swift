@@ -192,12 +192,13 @@ private final class Banc {
         if let corps {
             suivi = SuiviEnDirect(lecteur: lecteur, envoyeur: envoi, cle: cle, equipe: { reglages.equipe }, mac: monMac,
                                   home: home, input: { flux.input }, journal: journal, relecture: relecture,
-                                  fenetre: fenetre, horloge: { horloge.maintenant() }, fabriquerCorps: corps,
+                                  fenetre: fenetre, horloge: { horloge.maintenant() }, fuseau: tokyo,
+                                  fabriquerCorps: corps,
                                   dormir: { try await dormeur.dormir($0) })
         } else {
             suivi = SuiviEnDirect(lecteur: lecteur, envoyeur: envoi, cle: cle, equipe: { reglages.equipe }, mac: monMac,
                                   home: home, input: { flux.input }, journal: journal, relecture: relecture,
-                                  fenetre: fenetre, horloge: { horloge.maintenant() },
+                                  fenetre: fenetre, horloge: { horloge.maintenant() }, fuseau: tokyo,
                                   dormir: { try await dormeur.dormir($0) })
         }
     }
@@ -285,13 +286,8 @@ private final class Banc {
     }
 }
 
-private func heure(_ date: Date) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = .current
-    formatter.dateFormat = "HH:mm"
-    return formatter.string(from: date)
-}
+/// Le fuseau des essais : les heures du menu se lisent dans celui-ci, jamais dans celui du poste.
+private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 
 @MainActor @Suite(.serialized) struct SuiviEnDirectTests {
     @Test func withoutADemandeNothingIsSent() async throws {
@@ -625,7 +621,75 @@ private func heure(_ date: Date) -> String {
         banc.horloge.avancer(1)
         await banc.suivi.evaluer()
         #expect(banc.fake.envois.count == 3)
-        #expect(banc.suivi.menuLine == prefixeMenu + "envoi en échec depuis \(heure(t0))")
+        #expect(banc.suivi.menuLine == prefixeMenu + "envoi en échec depuis 07:13")
+    }
+
+    @Test func aTransportFailureFromTheDayBeforeSaysTheDate() async throws {
+        let banc = try Banc()
+        defer { banc.tearDown() }
+        try banc.poser(planEnCours)
+        banc.fake.scripter([], parDefaut: .transport(-1009))
+        // le début de la demande est plus tard : elle reste ouverte pendant les 17 h 30 qui passent minuit à Tokyo
+        banc.demander(banc.demande(debut: t0.addingTimeInterval(63_000)))
+        await banc.suivi.evaluer()
+        #expect(banc.suivi.menuLine == nil)
+        banc.horloge.avancer(63_000)
+        await banc.suivi.evaluer()
+        #expect(banc.fake.envois.count == 2)
+        #expect(banc.suivi.menuLine == prefixeMenu + "envoi en échec depuis 15 nov. à 07:13")
+    }
+
+    @Test func aDefinitiveRefusalSaysSoUntilANewToken() async throws {
+        let banc = try Banc()
+        defer { banc.tearDown() }
+        try banc.poser(planEnCours)
+        let refus = ReponseAPNs.classer(statut: 400, raison: "RaisonInventee")
+        #expect(refus == .definitive("RaisonInventee"))
+        banc.fake.scripter([refus])
+        banc.demander(banc.demande())
+        // le témoin : avant tout refus, aucune ligne
+        #expect(banc.suivi.menuLine == nil)
+        await banc.suivi.evaluer()
+        #expect(banc.fake.envois.count == 1)
+        #expect(banc.suivi.menuLine == prefixeMenu + "Apple refuse l'envoi")
+        // l'envoi reste arrêté, et la ligne avec lui, à chaque relecture
+        try banc.poser(planTache2Faite)
+        await banc.suivi.evaluer()
+        #expect(banc.fake.envois.count == 1)
+        #expect(banc.suivi.menuLine == prefixeMenu + "Apple refuse l'envoi")
+        // une nouvelle demande (un autre jeton) efface la ligne
+        banc.demander(banc.demande(jeton: jetonB))
+        await banc.suivi.evaluer()
+        #expect(banc.fake.envois.count == 2)
+        #expect(banc.suivi.menuLine == nil)
+    }
+
+    @Test func aDefinitiveRefusalDisappearsWithTheDemande() async throws {
+        let banc = try Banc()
+        defer { banc.tearDown() }
+        try banc.poser(planEnCours)
+        banc.fake.scripter([.definitive("RaisonInventee")])
+        banc.demander(banc.demande())
+        await banc.suivi.evaluer()
+        #expect(banc.suivi.menuLine == prefixeMenu + "Apple refuse l'envoi")
+        banc.demander(nil)
+        await banc.suivi.evaluer()
+        #expect(banc.suivi.menuLine == nil)
+    }
+
+    @Test func aDeadTokenSaysNothingInTheMenu() async throws {
+        let banc = try Banc()
+        defer { banc.tearDown() }
+        try banc.poser(planEnCours)
+        banc.fake.scripter([.jetonInvalide("Unregistered")])
+        banc.demander(banc.demande())
+        await banc.suivi.evaluer()
+        #expect(banc.fake.envois.count == 1)
+        #expect(banc.suivi.menuLine == nil)
+        try banc.poser(planTache2Faite)
+        await banc.suivi.evaluer()
+        #expect(banc.fake.envois.count == 1)
+        #expect(banc.suivi.menuLine == nil)
     }
 
     @Test func theJournalNeverHoldsTheTokenEvenOnARealFailure() async throws {

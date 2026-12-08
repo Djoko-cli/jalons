@@ -36,6 +36,7 @@ final class SuiviEnDirect {
     @ObservationIgnored private let relecture: Duration
     @ObservationIgnored private let fenetre: Duration
     @ObservationIgnored private let horloge: () -> Date
+    @ObservationIgnored private let fuseau: TimeZone
     @ObservationIgnored private let fabriquerCorps: (EnvoiSuivi, Date) throws -> Data
     @ObservationIgnored private let dormir: @Sendable (Duration) async throws -> Void
 
@@ -62,7 +63,7 @@ final class SuiviEnDirect {
     init(lecteur: any LecteurSuivi, envoyeur: any EnvoyeurAPNs, cle: @escaping () -> Result<CleAPNs, ProblemeCle>,
          equipe: @escaping () -> String?, mac: String, home: String, input: @escaping @MainActor () -> PublicationInput?,
          journal: PublicationJournal?, relecture: Duration = .seconds(60), fenetre: Duration = .seconds(10),
-         horloge: @escaping () -> Date = Date.init,
+         horloge: @escaping () -> Date = Date.init, fuseau: TimeZone = .current,
          fabriquerCorps: @escaping (EnvoiSuivi, Date) throws -> Data = { try ChargeActivite.corps($0, horodatage: $1) },
          dormir: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.lecteur = lecteur
@@ -76,6 +77,7 @@ final class SuiviEnDirect {
         self.relecture = relecture
         self.fenetre = fenetre
         self.horloge = horloge
+        self.fuseau = fuseau
         self.fabriquerCorps = fabriquerCorps
         self.dormir = dormir
     }

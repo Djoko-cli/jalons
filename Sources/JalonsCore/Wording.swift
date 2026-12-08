@@ -81,4 +81,9 @@ public enum Wording {
     public static func updated(_ date: Date) -> String {
         "Mis à jour à " + date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "fr_FR")))
     }
+
+    /// « 16:05 » le jour même, « 4 déc. à 16:05 » un autre jour, en fr_FR, dans le fuseau reçu.
+    public static func heureDatee(_ date: Date, maintenant: Date, fuseau: TimeZone = .current) -> String {
+        ""
+    }
 }

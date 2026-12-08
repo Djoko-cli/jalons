@@ -66,7 +66,11 @@ public enum ReconciliationSuivi {
     }
 
     /// L'état de fin d'une Activité terminée localement, ou nil si aucune fin locale ne s'impose.
-    public static func etatDeFin(publie: EtatSuivi?, debut: Date, maintenant: Date) -> EtatSuivi? {
+    public static func leplusRecent(publie: EtatSuivi?, contenu: EtatSuivi) -> EtatSuivi {
+        contenu
+    }
+
+    public static func etatDeFin(publie: EtatSuivi?, contenu: EtatSuivi, debut: Date, maintenant: Date) -> EtatSuivi? {
         switch publie?.etape {
         case .fini?, .introuvable?, .arrete?: return publie
         default: break

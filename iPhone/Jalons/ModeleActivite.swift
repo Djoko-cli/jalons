@@ -103,8 +103,8 @@ final class ModeleActivite {
             case .terminer(let id, let immediate):
                 guard let activite = Activity<AttributsSuivi>.activities.first(where: { $0.id == id }) else { continue }
                 let publie = modele.etatSuivi(nom: activite.attributes.feuille, plan: activite.attributes.plan)
-                let fin = immediate ? publie : (ReconciliationSuivi.etatDeFin(publie: publie, debut: activite.attributes.debut,
-                                                                              maintenant: Date()) ?? publie)
+                let fin = immediate ? publie : (ReconciliationSuivi.etatDeFin(publie: publie, contenu: activite.content.state,
+                                                                              debut: activite.attributes.debut, maintenant: Date()) ?? publie)
                 let politique: ActivityUIDismissalPolicy = immediate ? .immediate : .after(Date().addingTimeInterval(Suivi.retrait))
                 await Self.terminer(id: id, contenu: fin.map { ActivityContent(state: $0, staleDate: nil) }, politique: politique)
             case .deposer(let id):

@@ -151,24 +151,67 @@ import Testing
         #expect(ReconciliationSuivi.depotApres(.deposer(id: "b"), reussie: true, depot: "a") == "b")
     }
 
-    @Test func aLocalEndAtTheMaximumDurationSaysStopped() {
-        let enCours = etat(.enCours)
-        let apres = ReconciliationSuivi.etatDeFin(publie: enCours, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_200))
-        var attendu = enCours
+    func etat(_ etape: EtatSuivi.Etape, le calculeLe: Double, titre: String = "Tâche inventée") -> EtatSuivi {
+        EtatSuivi(etape: etape, phase: 6, plan: "a", tache: 1, taches: 9, titreTache: titre, cochees: 0, cases: 11, calculeLe: calculeLe)
+    }
+
+    static let fin: TimeInterval = 28_200
+
+    @Test func aLocalEndAtTheMaximumDurationKeepsTheMacsTime() {
+        let contenu = etat(.enCours, le: 1_000)
+        let publie = etat(.enCours, le: 500, titre: "Plus ancienne")
+        var attendu = contenu
         attendu.etape = .arrete
-        #expect(apres == attendu)
-        #expect(ReconciliationSuivi.etatDeFin(publie: enCours, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_199)) == nil)
-        let sans = ReconciliationSuivi.etatDeFin(publie: nil, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_200))
-        #expect(sans?.etape == .arrete)
-        #expect(ReconciliationSuivi.etatDeFin(publie: nil, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_199)) == nil)
+        let apres = Self.debut.addingTimeInterval(Self.fin)
+        // l'état lu manque : l'état du contenu, jamais un état daté de l'iPhone
+        #expect(ReconciliationSuivi.etatDeFin(publie: nil, contenu: contenu, debut: Self.debut, maintenant: apres) == attendu)
+        #expect(ReconciliationSuivi.etatDeFin(publie: nil, contenu: contenu, debut: Self.debut, maintenant: apres)?.calculeLe == 1_000)
+        // l'état lu est plus vieux que le contenu : le contenu
+        #expect(ReconciliationSuivi.etatDeFin(publie: publie, contenu: contenu, debut: Self.debut, maintenant: apres) == attendu)
+        // l'état lu est plus récent : lui
+        let recent = etat(.enCours, le: 2_000, titre: "Plus récente")
+        var attenduRecent = recent
+        attenduRecent.etape = .arrete
+        #expect(ReconciliationSuivi.etatDeFin(publie: recent, contenu: contenu, debut: Self.debut, maintenant: apres) == attenduRecent)
+        #expect(ReconciliationSuivi.etatDeFin(publie: recent, contenu: contenu, debut: Self.debut, maintenant: apres)?.calculeLe == 2_000)
+    }
+
+    @Test func oneSecondBeforeTheMaximumDurationThereIsNoLocalEnd() {
+        let contenu = etat(.enCours, le: 1_000)
+        let avant = Self.debut.addingTimeInterval(Self.fin - 1)
+        #expect(ReconciliationSuivi.etatDeFin(publie: nil, contenu: contenu, debut: Self.debut, maintenant: avant) == nil)
+        #expect(ReconciliationSuivi.etatDeFin(publie: etat(.enCours, le: 2_000), contenu: contenu, debut: Self.debut,
+                                              maintenant: avant) == nil)
+    }
+
+    @Test func anEndPushedByTheMacMoreRecentThanTheReadStateIsKeptAsItIs() {
+        let publie = etat(.enCours, le: 500)
+        for etape in [EtatSuivi.Etape.fini, .introuvable, .arrete] {
+            let fin = etat(etape, le: 1_000, titre: "Fin poussée")
+            #expect(ReconciliationSuivi.etatDeFin(publie: publie, contenu: fin, debut: Self.debut,
+                                                  maintenant: Self.debut.addingTimeInterval(60)) == fin)
+            #expect(ReconciliationSuivi.etatDeFin(publie: nil, contenu: fin, debut: Self.debut,
+                                                  maintenant: Self.debut.addingTimeInterval(30_000)) == fin)
+        }
     }
 
     @Test func aPublishedEndIsKeptAsItIs() {
+        let contenu = etat(.enCours, le: 500)
         for etape in [EtatSuivi.Etape.fini, .introuvable, .arrete] {
-            let publie = etat(etape)
-            #expect(ReconciliationSuivi.etatDeFin(publie: publie, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(60)) == publie)
-            #expect(ReconciliationSuivi.etatDeFin(publie: publie, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(30_000)) == publie)
+            let publie = etat(etape, le: 1_000)
+            #expect(ReconciliationSuivi.etatDeFin(publie: publie, contenu: contenu, debut: Self.debut,
+                                                  maintenant: Self.debut.addingTimeInterval(60)) == publie)
+            #expect(ReconciliationSuivi.etatDeFin(publie: publie, contenu: contenu, debut: Self.debut,
+                                                  maintenant: Self.debut.addingTimeInterval(30_000)) == publie)
         }
+    }
+
+    @Test func theMostRecentOfTheReadStateAndTheContentStartsAnyEnd() {
+        let contenu = etat(.enCours, le: 1_000)
+        #expect(ReconciliationSuivi.leplusRecent(publie: nil, contenu: contenu) == contenu)
+        #expect(ReconciliationSuivi.leplusRecent(publie: etat(.fini, le: 500), contenu: contenu) == contenu)
+        let recent = etat(.fini, le: 2_000)
+        #expect(ReconciliationSuivi.leplusRecent(publie: recent, contenu: contenu) == recent)
     }
 
     // MARK: - Le lien et l'enregistrement
