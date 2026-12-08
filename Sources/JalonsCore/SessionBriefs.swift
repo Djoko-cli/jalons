@@ -77,8 +77,8 @@ public struct SessionBriefs: Sendable {
             return nil
         }
         for conversation in record.conversations {
-            guard let url = transcript(conversation, of: record, fileManager: fileManager), let data = read(url),
-                  let text = Self.firstMessage(in: data) else { continue }
+            guard let url = Self.transcript(conversation, of: record, in: directory, fileManager: fileManager),
+                  let data = read(url), let text = Self.firstMessage(in: data) else { continue }
             let names = Self.citedNames(in: text)
             found[record.id] = names
             return names
@@ -88,8 +88,9 @@ public struct SessionBriefs: Sendable {
     }
 
     /// La transcription d'une conversation : dans le dossier de son départ, sinon dans n'importe quel dossier de projet
-    /// (une session déplacée garde les siennes sous l'ancien).
-    private func transcript(_ conversation: String, of record: SessionRecord, fileManager: FileManager) -> URL? {
+    /// (une session déplacée garde les siennes sous l'ancien). Partagée avec `SessionAgents`.
+    static func transcript(_ conversation: String, of record: SessionRecord, in directory: URL,
+                           fileManager: FileManager) -> URL? {
         // Un identifiant vient d'un fichier de l'app : rien qui puisse sortir du dossier des transcriptions.
         guard conversation.wholeMatch(of: #/[A-Za-z0-9_\-]+/#) != nil else { return nil }
         let name = conversation + ".jsonl"

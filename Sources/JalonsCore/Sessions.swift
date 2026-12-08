@@ -19,7 +19,8 @@ public struct SessionRecord: Sendable, Equatable {
     public var isArchived: Bool
     /// Le `status_category` du résumé du dernier tour, nil sans résumé.
     public var status: String?
-    /// Ce que la session attend ; nil si rien (tour terminé, pas de résumé, fiche archivée).
+    /// Ce que la session attend, lu comme l'app le montre (`SessionFile.shownWait`) ; nil si rien (tour terminé, pas de
+    /// résumé, fiche archivée) ou si la relecture est tue (`silenced`).
     public var wait: SessionWaitKind?
     /// La fin du tour qui attend (`lastActivityAt`) ; la date la plus ancienne quand la fiche ne la donne pas.
     public var since: Date
@@ -34,10 +35,17 @@ public struct SessionRecord: Sendable, Equatable {
     public var origin: String?
     /// Les noms de fichiers `.md` que cite son premier message (`SessionBriefs`) ; nil s'il n'a pas été lu.
     public var citations: Set<String>?
+    /// Pourquoi une relecture n'est pas montrée ; nil si rien ne la tait.
+    public var silenced: WaitSilence?
+    /// Son tour est ouvert (`turnOpenAt`) : elle travaille.
+    public var isRunning: Bool
+    /// Elle a été lancée par une autre session (`spawnedFrom`), pas copiée par Djoko (`userFork`).
+    public var isSideSession: Bool
 
     public init(id: String, title: String, folders: [String], isArchived: Bool, status: String?,
                 wait: SessionWaitKind?, since: Date, turn: String?, mother: String? = nil, conversations: [String] = [],
-                origin: String? = nil, citations: Set<String>? = nil) {
+                origin: String? = nil, citations: Set<String>? = nil, silenced: WaitSilence? = nil,
+                isRunning: Bool = false, isSideSession: Bool = false) {
         self.id = id
         self.title = title
         self.folders = folders
@@ -50,7 +58,21 @@ public struct SessionRecord: Sendable, Equatable {
         self.conversations = conversations
         self.origin = origin
         self.citations = citations
+        self.silenced = silenced
+        self.isRunning = isRunning
+        self.isSideSession = isSideSession
     }
+}
+
+/// Pourquoi une relecture n'est pas montrée : « à relire » veut dire qu'une session a rendu à Djoko un compte rendu qu'il
+/// n'a pas encore vu (choix de Djoko, 08/12/2026).
+public enum WaitSilence: Sendable, Equatable {
+    /// Djoko a ouvert la session après la fin de son tour (`lastFocusedAt`, que l'app met à l'heure dès que la vue d'une
+    /// session devient visible).
+    case seen
+    /// La session attend encore son propre travail : un agent lancé en tâche de fond (`SessionAgents`), ou une session
+    /// annexe qui travaille.
+    case working
 }
 
 /// Pourquoi une fiche n'a pas été lue.
@@ -65,8 +87,37 @@ public enum SessionReadError: Error, Sendable, Equatable {
 /// forme inattendue est une erreur, jamais une session « sans attente » : sinon un changement de format passerait pour
 /// « rien ne t'attend ». Une fiche archivée est lue sans juger son résumé, puisque Jalons l'ignore.
 public enum SessionFile {
-    /// Les statuts connus du résumé du dernier tour (relevés le 29/11 et le 02/12/2026).
-    static let knownStatuses: Set<String> = ["completed", "blocked", "review_ready"]
+    /// Les statuts connus du résumé du dernier tour : relevés sur le disque le 29/11 et le 02/12/2026 (`completed`, `blocked`,
+    /// `review_ready`), et dans le code de l'app le 08/12/2026 (`need_input`, une question ; `failed` et `waiting`, rien
+    /// pour Djoko).
+    static let knownStatuses: Set<String> = ["completed", "blocked", "review_ready", "need_input", "failed", "waiting"]
+
+    /// Ce que la session attend, comme l'app le montre (règle relevée dans son code le 08/12/2026) : quand la session a posé
+    /// sa boîte de fin de tour (`turnWrapUp`), la question de la boîte (`needsUser`) fait attendre Djoko, et une boîte sans
+    /// question change en relecture une question du résumé ; un échec reste un échec.
+    static func shownWait(status: String?, summaryQuestion: String?, wrapUpQuestion: String?,
+                          hasWrapUp: Bool) -> SessionWaitKind? {
+        var shown = status
+        var question = summaryQuestion ?? ""
+        if hasWrapUp, status != "failed" {
+            if let wrapUpQuestion {
+                shown = "blocked"
+                question = wrapUpQuestion
+            } else if status == "blocked" || status == "need_input" {
+                shown = "review_ready"
+            }
+        }
+        switch shown {
+        case "blocked", "need_input": return .question(question)
+        case "review_ready": return .review
+        default: return nil
+        }
+    }
+
+    /// Une date en millisecondes depuis 1970 entre 2020 et 2100 : une autre unité trahit un autre format.
+    static func isPlausible(_ milliseconds: Double) -> Bool {
+        milliseconds >= 1_577_836_800_000 && milliseconds < 4_102_444_800_000
+    }
 
     public static func parse(_ data: Data, id: String) -> Result<SessionRecord, SessionReadError> {
         let decoder = JSONDecoder()
@@ -78,30 +129,40 @@ public enum SessionFile {
                 return .success(SessionRecord(id: id, title: loose.title ?? "", folders: loose.cwd.map { [$0] } ?? [],
                                               isArchived: true, status: nil, wait: nil, since: .distantPast, turn: nil,
                                               mother: lineage.mother, conversations: lineage.conversations,
-                                              origin: lineage.origin))
+                                              origin: lineage.origin, isSideSession: lineage.isSideSession))
             }
             let fiche = try decoder.decode(Fiche.self, from: data)
             let status = fiche.postTurnSummary?.status_category
-            let wait: SessionWaitKind?
-            switch status {
-            case nil, "completed": wait = nil
-            case "blocked": wait = .question(fiche.postTurnSummary?.needs_action ?? "")
-            case "review_ready": wait = .review
-            case let other?: return .failure(.unknownFormat("statut « \(other) » inconnu (postTurnSummary.status_category)"))
+            if let status, !knownStatuses.contains(status) {
+                return .failure(.unknownFormat("statut « \(status) » inconnu (postTurnSummary.status_category)"))
             }
+            var wait = shownWait(status: status, summaryQuestion: fiche.postTurnSummary?.needs_action,
+                                 wrapUpQuestion: fiche.turnWrapUp?.needsUser, hasWrapUp: fiche.turnWrapUp != nil)
             if wait != nil, fiche.lastActivityAt == nil {
                 return .failure(.unknownFormat("champ « lastActivityAt » absent pour une session qui attend"))
             }
-            // Des millisecondes depuis 1970 : une valeur d'avant 2020 trahit une autre unité, pas une session ancienne.
-            if let activity = fiche.lastActivityAt, activity < 1_577_836_800_000 {
-                return .failure(.unknownFormat("champ « lastActivityAt » invraisemblable (millisecondes attendues)"))
+            // Des millisecondes depuis 1970 : une valeur hors de 2020-2100 trahit une autre unité, pas une date ancienne.
+            for (name, value) in [("lastActivityAt", fiche.lastActivityAt), ("lastTurnEdgeAt", fiche.lastTurnEdgeAt),
+                                  ("lastFocusedAt", fiche.lastFocusedAt)] {
+                if let value, !isPlausible(value) {
+                    return .failure(.unknownFormat("champ « \(name) » invraisemblable (millisecondes attendues)"))
+                }
+            }
+            // La relecture vue : ouverte après la fin du tour, passage de la session à l'arrêt (`lastTurnEdgeAt`), ou sa
+            // dernière activité quand la fiche ne le donne pas.
+            var silenced: WaitSilence?
+            if wait == .review, let focused = fiche.lastFocusedAt,
+               let end = fiche.lastTurnEdgeAt ?? fiche.lastActivityAt, focused > end {
+                wait = nil
+                silenced = .seen
             }
             return .success(SessionRecord(
                 id: id, title: fiche.title ?? "", folders: [fiche.cwd] + (fiche.shellFolders ?? []), isArchived: false,
                 status: status, wait: wait,
                 since: fiche.lastActivityAt.map { Date(timeIntervalSince1970: $0 / 1000) } ?? .distantPast,
                 turn: fiche.postTurnSummary?.summarizes_uuid, mother: lineage.mother,
-                conversations: lineage.conversations, origin: lineage.origin))
+                conversations: lineage.conversations, origin: lineage.origin, silenced: silenced,
+                isRunning: fiche.turnOpenAt != nil, isSideSession: lineage.isSideSession))
         } catch let error as DecodingError {
             return .failure(describe(error))
         } catch {
@@ -155,6 +216,8 @@ public enum SessionFile {
         var mother: String?
         var conversations: [String] = []
         var origin: String?
+        /// Lancée par une autre session, sauf une copie faite par Djoko (`userFork`, relevé le 08/12/2026).
+        var isSideSession = false
 
         init() {}
 
@@ -162,6 +225,8 @@ public enum SessionFile {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             if let spawned = try? container.nestedContainer(keyedBy: SpawnedKeys.self, forKey: .spawnedFrom) {
                 mother = (try? spawned.decodeIfPresent(String.self, forKey: .sessionId)) ?? nil
+                let fork = ((try? spawned.decodeIfPresent(Bool.self, forKey: .userFork)) ?? nil) == true
+                isSideSession = mother != nil && !fork
             }
             let prior = ((try? container.decodeIfPresent([String].self, forKey: .priorCliSessionIds)) ?? nil) ?? []
             let current = (try? container.decodeIfPresent(String.self, forKey: .cliSessionId)) ?? nil
@@ -172,7 +237,7 @@ public enum SessionFile {
         }
 
         private enum CodingKeys: String, CodingKey { case spawnedFrom, priorCliSessionIds, cliSessionId, originCwd }
-        private enum SpawnedKeys: String, CodingKey { case sessionId }
+        private enum SpawnedKeys: String, CodingKey { case sessionId, userFork }
     }
 
     private struct Fiche: Decodable {
@@ -180,7 +245,19 @@ public enum SessionFile {
         var title: String?
         var shellFolders: [String]?
         var lastActivityAt: Double?
+        /// Le dernier passage de la session à la marche ou à l'arrêt (relevé le 08/12/2026).
+        var lastTurnEdgeAt: Double?
+        /// Le dernier moment où la vue de la session est devenue visible (relevé le 08/12/2026, code de l'app).
+        var lastFocusedAt: Double?
+        /// Présent tant que son tour est ouvert (relevé le 08/12/2026).
+        var turnOpenAt: Double?
         var postTurnSummary: Summary?
+        /// La boîte de fin de tour, quand la session l'a posée (relevé le 08/12/2026).
+        var turnWrapUp: WrapUp?
+    }
+
+    private struct WrapUp: Decodable {
+        var needsUser: String?
     }
 
     private struct Summary: Decodable {
@@ -240,10 +317,15 @@ extension SessionsSnapshot {
     /// Le compte rendu de mise au point : des comptes et des raisons, jamais une question, un titre ou un dossier.
     public var report: String {
         let live = records.filter { !$0.isArchived }
-        func count(_ status: String?) -> Int { live.filter { $0.status == status }.count }
+        func count(_ test: (SessionRecord) -> Bool) -> Int { live.filter(test).count }
+        let questions = count { if case .question = $0.wait { return true } else { return false } }
+        let quiet = live.filter { $0.wait == nil && $0.silenced == nil }
         var lines = ["fiches lues : \(records.count), dont \(records.count - live.count) archivées",
-                     "non archivées : t'attend \(count("blocked")) ; à relire \(count("review_ready")) ; "
-                        + "terminées \(count("completed")) ; sans résumé \(count(nil))"]
+                     "non archivées : t'attend \(questions) ; à relire \(count { $0.wait == .review }) ; "
+                        + "terminées \(quiet.filter { $0.status != nil }.count) ; "
+                        + "sans résumé \(quiet.filter { $0.status == nil }.count)",
+                     "à relire tues : vues \(count { $0.silenced == .seen }) ; "
+                        + "travail en cours \(count { $0.silenced == .working })"]
         if let briefs {
             lines.append("briefs des sessions qui attendent et de leurs mères : lus \(briefs.read), "
                          + "introuvables \(briefs.missing)")
@@ -288,6 +370,8 @@ public struct SessionsScanner: Sendable {
     private var cache: [String: Entry] = [:]
     /// Le lecteur des briefs ; nil : aucune transcription n'est lue.
     private var briefs: SessionBriefs?
+    /// Le lecteur des agents en tâche de fond ; nil : aucun agent n'est cherché.
+    private var agents: SessionAgents?
 
     private struct Entry: Sendable {
         var date: Date?
@@ -296,14 +380,15 @@ public struct SessionsScanner: Sendable {
         var lastGood: SessionRecord?
     }
 
-    public init(directory: URL, briefs: SessionBriefs? = nil,
+    public init(directory: URL, briefs: SessionBriefs? = nil, agents: SessionAgents? = nil,
                 parse: @escaping @Sendable (Data, String) -> Result<SessionRecord, SessionReadError> = SessionFile.parse) {
         self.directory = directory
         self.briefs = briefs
+        self.agents = agents
         self.parse = parse
     }
 
-    public mutating func scan(fileManager: FileManager = .default) -> SessionsSnapshot {
+    public mutating func scan(fileManager: FileManager = .default, now: Date = Date()) -> SessionsSnapshot {
         do {
             _ = try fileManager.attributesOfItem(atPath: directory.path)
         } catch {
@@ -415,8 +500,27 @@ public struct SessionsScanner: Sendable {
         } else {
             problem = nil
         }
+        silenceWork(&records, now: now, fileManager: fileManager)
         let count = readBriefs(&records, fileManager: fileManager)
         return SessionsSnapshot(records: records.sorted { $0.id < $1.id }, problem: problem, briefs: count)
+    }
+
+    /// Tait la relecture d'une session qui attend encore son propre travail (choix de Djoko, 08/12/2026) : une session
+    /// annexe qu'elle a lancée et dont le tour est ouvert, ou un agent qu'elle a lancé en tâche de fond et qui n'est pas
+    /// revenu (`SessionAgents`). Une annexe qui attend Djoko ne tait pas sa mère : abandonnée, elle la tairait pour toujours.
+    private mutating func silenceWork(_ records: inout [SessionRecord], now: Date, fileManager: FileManager) {
+        let busy = Set(records.filter { !$0.isArchived && $0.isSideSession && $0.isRunning }.compactMap(\.mother))
+        for index in records.indices where !records[index].isArchived && records[index].wait == .review {
+            var working = busy.contains(records[index].id)
+            if !working, var reader = agents {
+                working = reader.hasAgentOut(records[index], now: now, fileManager: fileManager)
+                agents = reader
+            }
+            if working {
+                records[index].wait = nil
+                records[index].silenced = .working
+            }
+        }
     }
 
     /// Lit le brief des sessions qui attendent et de leurs mères (`SessionBriefs.ancestry` au plus), et seulement le
