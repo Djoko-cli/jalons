@@ -56,6 +56,16 @@ public enum ReconciliationSuivi {
         enCours.contains { $0.id != finie } ? nil : .retirer
     }
 
+    /// Ce que devient la mémoire du dépôt après l'exécution d'une action.
+    public static func depotApres(_ action: ActionSuivi, reussie: Bool, depot: String?) -> String? {
+        depot
+    }
+
+    /// L'état de fin d'une Activité terminée localement, ou nil si aucune fin locale ne s'impose.
+    public static func etatDeFin(publie: EtatSuivi?, debut: Date, maintenant: Date) -> EtatSuivi? {
+        nil
+    }
+
     private static func estFinie(_ activite: ActiviteVue, maintenant: Date) -> Bool {
         switch activite.etatPublie?.etape {
         case .fini?, .introuvable?, .arrete?: return true

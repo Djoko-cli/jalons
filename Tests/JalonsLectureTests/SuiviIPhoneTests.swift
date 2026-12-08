@@ -137,6 +137,40 @@ import Testing
         #expect(ReconciliationSuivi.surFin("nouvelle", enCours: []) == .retirer)
     }
 
+    // MARK: - La mémoire du dépôt et l'état de fin
+
+    @Test func aFailedWithdrawalKeepsTheDeposit() {
+        #expect(ReconciliationSuivi.depotApres(.retirer, reussie: false, depot: "a") == "a")
+        #expect(ReconciliationSuivi.depotApres(.retirer, reussie: true, depot: "a") == nil)
+        #expect(ReconciliationSuivi.depotApres(.terminer(id: "a", immediate: true), reussie: true, depot: "a") == "a")
+    }
+
+    @Test func aDepositIsRememberedOnlyWhenItSucceeds() {
+        #expect(ReconciliationSuivi.depotApres(.deposer(id: "b"), reussie: false, depot: "a") == "a")
+        #expect(ReconciliationSuivi.depotApres(.deposer(id: "b"), reussie: false, depot: nil) == nil)
+        #expect(ReconciliationSuivi.depotApres(.deposer(id: "b"), reussie: true, depot: "a") == "b")
+    }
+
+    @Test func aLocalEndAtTheMaximumDurationSaysStopped() {
+        let enCours = etat(.enCours)
+        let apres = ReconciliationSuivi.etatDeFin(publie: enCours, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_200))
+        var attendu = enCours
+        attendu.etape = .arrete
+        #expect(apres == attendu)
+        #expect(ReconciliationSuivi.etatDeFin(publie: enCours, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_199)) == nil)
+        let sans = ReconciliationSuivi.etatDeFin(publie: nil, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_200))
+        #expect(sans?.etape == .arrete)
+        #expect(ReconciliationSuivi.etatDeFin(publie: nil, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(28_199)) == nil)
+    }
+
+    @Test func aPublishedEndIsKeptAsItIs() {
+        for etape in [EtatSuivi.Etape.fini, .introuvable, .arrete] {
+            let publie = etat(etape)
+            #expect(ReconciliationSuivi.etatDeFin(publie: publie, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(60)) == publie)
+            #expect(ReconciliationSuivi.etatDeFin(publie: publie, debut: Self.debut, maintenant: Self.debut.addingTimeInterval(30_000)) == publie)
+        }
+    }
+
     // MARK: - Le lien et l'enregistrement
 
     @Test func theActivityLinkCarriesItsSource() throws {
