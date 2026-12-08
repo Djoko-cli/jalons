@@ -47,6 +47,12 @@ public enum Presentation {
         return phase.nextTask
     }
 
+    /// Une phase se déplie d'office dans la frise du Mac quand elle est en cours (la courante ou une phase entamée,
+    /// `Roadmap.status(of:)`) ou qu'une attente s'y rattache ; un clic l'emporte ensuite. Comme `Frise.phase` sur l'iPhone.
+    public static func unfoldsByDefault(_ phase: Phase, in roadmap: Roadmap, hasWaits: Bool) -> Bool {
+        roadmap.status(of: phase) == .current || hasWaits
+    }
+
     /// Coupe un texte trop long pour une ligne de menu, avec des points de suspension.
     static func truncated(_ text: String, to length: Int) -> String {
         text.count > length ? String(text.prefix(length - 1)).trimmingCharacters(in: .whitespaces) + "…" : text

@@ -181,7 +181,7 @@ import Testing
         #expect(roadmap.currentPhase?.number == 2)
     }
 
-    @Test func aStartedPhaseRightAfterAFinishedOneIsInProgress() throws {
+    @Test func aStartedCurrentPhaseIsInProgressAndUntouchedLaterOnesAreNot() throws {
         let roadmap = try loaded(spec: Self.fourPhases, plans: [
             "phase-2-murs.md": "### Task 1: Murs\n- [x] a\n- [ ] b\n",
             "phase-3-toiture.md": "### Task 1: Toiture\n- [ ] a\n",
@@ -215,6 +215,17 @@ import Testing
         ])
         #expect(roadmap.phases[2].awaitsSignOff)
         #expect(statuses(roadmap) == [.done, .current, .current, .upcoming])
+    }
+
+    @Test func everyPhaseInProgressUnfoldsByDefaultOnTheMac() throws {
+        // La frise du Mac déplie d'office chaque phase en cours, et une phase qui porte une attente ; pas les autres.
+        let roadmap = try loaded(spec: Self.fourPhases, plans: [
+            "phase-2-murs.md": "### Task 1: Murs\n- [x] a\n- [ ] b\n",
+            "phase-3-toiture.md": "### Task 1: Toiture\n- [x] a\n- [ ] b\n",
+        ])
+        let unfolded = roadmap.phases.map { Presentation.unfoldsByDefault($0, in: roadmap, hasWaits: false) }
+        #expect(unfolded == [false, true, true, false])
+        #expect(Presentation.unfoldsByDefault(roadmap.phases[3], in: roadmap, hasWaits: true))
     }
 
     @Test func aLaterPhaseWithOnlyDeferredStepsIsInProgressToo() throws {

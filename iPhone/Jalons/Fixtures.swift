@@ -79,7 +79,7 @@ enum Fixtures {
     private static func complet(_ maintenant: Date) -> [EnregistrementZone] {
         let publie = maintenant.addingTimeInterval(-300)
         let enCours = feuille(
-            mac: macPrincipal, cle: "atelier", rang: 1, titre: "Atelier fictif", avancement: 0.5, publieLe: publie,
+            mac: macPrincipal, cle: "atelier", rang: 1, titre: "Atelier fictif", avancement: 0.4375, publieLe: publie,
             maintenant: maintenant, sessions: .incomplete, avertissements: ["Plan sans case à cocher : plan-vide.md"],
             phases: [phase(1, "Fondations", .done, 1, sousTitre: "4 tâches sur 4", plans: [plan("plan-1", "Premier plan", 4, 4)]),
                      phase(2, "Charpente, fermes et contreventement de l'atelier d'essai", .current, 0.5, sousTitre: "2 tâches sur 4", illisibles: ["plan-casse.md"],
@@ -151,7 +151,8 @@ enum Fixtures {
                                 avertissements: [String] = [], phases: [PhaseSnapshot] = [], attentes: [WaitSnapshot] = [],
                                 renvoi: WaitPointerSnapshot? = nil) -> FeuilleLue {
         // Les règles du producteur (`SnapshotBuilder`) : une feuille en échec n'a ni phase ni avancement ; une feuille lue a des
-        // phases, dont une « en cours » tant qu'elle n'est pas finie, et un résumé « Phase N · P % » ou « terminée ».
+        // phases, dont au moins une « en cours » tant qu'elle n'est pas finie (la courante, et toute phase entamée après
+        // elle), et un résumé « Phase N · P % » ou « terminée ».
         let phases = echec == nil && phases.isEmpty ? phasesPour(avancement: avancement) : phases
         let instantane = RoadmapSnapshot(
             format: RoadmapSnapshot.currentFormat, key: cle, rank: rang, title: titre, specName: "spec-\(cle).md",

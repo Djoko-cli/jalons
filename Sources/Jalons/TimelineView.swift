@@ -72,7 +72,7 @@ private struct RoadmapTimeline: View {
 
     private func isExpanded(_ phase: Phase) -> Bool {
         overrides[phase.number]
-            ?? (roadmap.status(of: phase) == .current || !Presentation.waits(waits, in: phase).isEmpty)
+            ?? Presentation.unfoldsByDefault(phase, in: roadmap, hasWaits: !Presentation.waits(waits, in: phase).isEmpty)
     }
 }
 

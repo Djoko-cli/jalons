@@ -27,7 +27,7 @@ It **reads and never writes.** The roadmap comes from a design spec and its plan
 
 - A phase checked in the roadmap counts for 100 %. Otherwise it counts for the share of checked steps in its plans, or 0 % without a plan.
 - Overall progress is the average of the phases: every phase weighs the same.
-- The current phase is the first unchecked one, in file order: the menu bar, the menu and the iPhone summary follow it. On the timeline, a phase already started (a step checked in its plans) is shown in progress too, with its ring, its frame and a bold title, even while an earlier phase is not finished.
+- The current phase is the first unchecked one, in file order: the menu bar, the menu and the iPhone summary follow it. On the timeline, a phase already started (a step checked in its plans, or every step checked or deferred: awaiting sign-off) is shown in progress too, with its ring, its frame and a bold title, even while an earlier phase is not finished.
 
 ### Incomplete reads are never hidden
 
@@ -200,7 +200,7 @@ Elle **lit et n'écrit jamais.** La feuille de route vient d'une spec de concept
 
 - Une phase cochée dans la feuille de route compte pour 100 %. Sinon, elle compte pour la part des étapes cochées dans ses plans, ou 0 % sans plan.
 - L'avancement global est la moyenne des phases : chaque phase pèse pareil.
-- La phase courante est la première non cochée, dans l'ordre du fichier : la barre des menus, le menu et le résumé de l'iPhone la suivent. Sur la frise, une phase déjà entamée (une étape cochée dans ses plans) se montre aussi en cours, avec son anneau, son cadre et un titre en gras, même quand une phase précédente n'est pas finie.
+- La phase courante est la première non cochée, dans l'ordre du fichier : la barre des menus, le menu et le résumé de l'iPhone la suivent. Sur la frise, une phase déjà entamée (une étape cochée dans ses plans, ou toutes cochées ou reportées : à valider) se montre aussi en cours, avec son anneau, son cadre et un titre en gras, même quand une phase précédente n'est pas finie.
 
 ### Une lecture incomplète n'est jamais cachée
 

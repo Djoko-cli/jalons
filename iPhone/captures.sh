@@ -157,7 +157,8 @@ echecs=0
 ok() { echo "  ok  $1 : $2"; }
 ko() { echo "  KO  $1 : $2"; echecs=$((echecs + 1)); }
 
-# Cherche chaque mot de $2 (séparés par |) dans le texte $1, sans casse ni accents ; $3 = « present » ou « absent ».
+# Cherche chaque mot de $2 (séparés par |) dans le texte $1, sans casse, ni accents, ni espaces d'une ligne (Vision les
+# lit mal ; l'espacement des textes est gardé par les tests unitaires) ; $3 = « present » ou « absent ».
 chercher() {
   /usr/bin/python3 -I - "$1" "$2" "$3" <<'PY'
 import sys, unicodedata
