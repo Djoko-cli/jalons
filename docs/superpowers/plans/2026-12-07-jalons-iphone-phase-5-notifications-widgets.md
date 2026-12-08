@@ -1012,7 +1012,7 @@ règle 18).
   - Backlog : L1, « pas de réveil en arrière-plan » et m11b passent en « fait (JJ/MM/AAAA) » ou gardent leur reste,
     avec la mesure.
   - Commit sur `notifications-widgets`.
-- [ ] **Étape 2 : clôture**, liste fixe recopiée (plans-djoko, règle 20) :
+- [x] **Étape 2 : clôture**, liste fixe recopiée (plans-djoko, règle 20) :
   1. case de la feuille de route cochée, statut du backlog posé, contrôle Jalons (`frise.png` non vide,
      `barre-des-menus.png` lue) ;
   2. inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`), jamais une liste de dossiers
@@ -1022,7 +1022,7 @@ règle 18).
   4. suppression de l'espace SDD, dans un appel à part : chemin exact
      `.superpowers/sdd/2026-12-07-jalons-iphone-phase-5-notifications-widgets/`, jamais la copie elle-même, que l'app
      gère ; corbeille par défaut ; accord posé au point 3.
-- [ ] **Étape 3 : report sur `main`**, sur l'accord de Djoko. Relire d'abord la tête de `main` : si une autre session
+- [x] **Étape 3 : report sur `main`**, sur l'accord de Djoko. Relire d'abord la tête de `main` : si une autre session
   l'a fait bouger sur les fichiers touchés, dire à Djoko ce qui change avant d'enchaîner (observation 0346). Puis
   `git -C ~/Dev/jalons merge --ff-only notifications-widgets`, ou un rebasage soumis à Djoko si l'avance rapide est
   impossible. Ensuite les suites sur `main` (six bilans, Python, `iPhone/verifier.sh`), le balayage d'anonymat de chaque
