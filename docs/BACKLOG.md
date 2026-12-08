@@ -29,6 +29,10 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
   libres dans le code : jaune, rouge, rose, sarcelle, cyan, menthe, indigo, brun. Le jaune frôle l'orange des
   avertissements, le rouge dit une erreur, le cyan et l'indigo frôlent le bleu de l'accent et le violet : le rose est
   la candidate la plus nette.
+- **La piste de Djoko, suite (08/12)** : sur chaque tâche qui en compte, une signalétique en rose qui dit combien de
+  bancs se feront avec lui, par exemple « 6 bancs avec toi ». Elle donne la vue d'ensemble sans rien déplier : le
+  compte sur la tâche, puis le chevron de l'étape pour ses passages. Reste à fixer ce que dit le compte quand une
+  partie des bancs est faite.
 - **À trancher à la conception** :
   1. le niveau où la frise le montre : phase, plan, tâche ou étape ;
   2. la convention d'écriture qui marque, dans un plan, une étape faite avec Djoko, et sa reprise dans les règles de
@@ -38,8 +42,8 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
   4. l'iPhone : l'instantané publié dans iCloud (phase 3) devra porter le marqueur, et la liste des bancs, pour que
      l'app iOS les montre aussi ;
   5. la liste : la piste de Djoko est un troisième dépli dans la frise (la phase, la tâche, puis les passages de
-     l'étape) ; reste à voir si une liste transversale, tous les bancs du chantier d'un coup, s'y ajoute pour les voir
-     sans tout déplier ;
+     l'étape), avec le compte des bancs sur chaque tâche ; reste à voir si ce compte remonte aussi sur la phase, et
+     si une liste transversale (tous les bancs du chantier sur une seule liste, à côté de la frise) sert encore ;
   6. la source des passages : ceux que le plan prévoit peuvent y devenir des cases sous l'étape du banc ; ceux qui
      s'ajoutent en route (une reprise après un correctif) demandent un relevé à forme fixe (numéro, conditions,
      verdict), que Jalons sait lire, à la place des lignes libres de `progress.md` ;
