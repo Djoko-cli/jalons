@@ -21,6 +21,26 @@ private struct ShapedTimeline: View {
     }
 }
 
+/// La même, avec une zone qui défile de côté dans l'en-tête, avant la grande : c'est la plus haute qu'on mesure.
+private struct TimelineWithSideScroll: View {
+    let content: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                Color.blue.frame(width: 800, height: 40)
+            }
+            .frame(height: 40)
+            .padding(.top, 40)
+            ScrollView {
+                Color.gray.frame(height: content)
+            }
+            Color.clear.frame(height: 30)
+        }
+        .frame(minWidth: 280, idealWidth: 360, minHeight: 240, idealHeight: 660)
+    }
+}
+
 /// La capture de mise au point (`-snapshotDir`) : la fenêtre de chaque frise s'allonge jusqu'au bas de la frise, même
 /// plus haute que l'écran, et `frises.txt` dit pour chaque image si la frise y est entière.
 @MainActor @Suite(.serialized) struct DebugCaptureTests {
@@ -38,14 +58,35 @@ private struct ShapedTimeline: View {
         #expect(DebugCapture.wholeHeight(window: 1_975, visible: 1_815, content: 1_800, minimum: 660) == 1_960)
     }
 
+    /// Une hauteur fractionnaire s'arrondit vers le haut : un demi-point de moins ferait revenir la barre de défilement.
+    @Test func aFractionalHeightIsRoundedUp() {
+        #expect(DebugCapture.wholeHeight(window: 660, visible: 500, content: 1_800.4, minimum: 660) == 1_961)
+    }
+
     @Test func theReportSaysWhetherEachTimelineIsWhole() {
-        #expect(DebugCapture.reportLine(image: "frise.png", size: CGSize(width: 360, height: 1_480), fit: .whole)
+        let tall = CGSize(width: 360, height: 1_480)
+        #expect(DebugCapture.reportLine(image: "frise.png", size: tall, fit: .whole, written: tall)
                 == "frise.png : 360 × 1480 points, frise entière")
         #expect(DebugCapture.reportLine(image: "frise-2.png", size: CGSize(width: 360, height: 2_056),
-                                        fit: .cut(content: 2_600, shown: 1_914))
+                                        fit: .cut(content: 2_600, shown: 1_914), written: CGSize(width: 360, height: 2_056))
                 == "frise-2.png : 360 × 2056 points, frise coupée (2600 points de contenu, 1914 visibles)")
-        #expect(DebugCapture.reportLine(image: "frise.png", size: CGSize(width: 360, height: 660), fit: .unknown)
+        #expect(DebugCapture.reportLine(image: "frise.png", size: CGSize(width: 360, height: 660), fit: .unknown,
+                                        written: CGSize(width: 360, height: 660))
                 == "frise.png : 360 × 660 points, hauteur de la frise inconnue (aucune zone qui défile)")
+    }
+
+    /// Le verdict porte sur l'image écrite, pas seulement sur la fenêtre : une image absente, ou moins haute que la
+    /// fenêtre (rognée au bord de l'écran), ne se dit jamais entière.
+    @Test func theReportJudgesTheWrittenImage() {
+        let window = CGSize(width: 360, height: 3_747)
+        #expect(DebugCapture.reportLine(image: "frise.png", size: window, fit: .whole, written: nil)
+                == "frise.png : 360 × 3747 points, image non écrite")
+        #expect(DebugCapture.reportLine(image: "frise.png", size: window, fit: .whole,
+                                        written: CGSize(width: 360, height: 2_056))
+                == "frise.png : 360 × 3747 points, image coupée à 2056 points")
+        #expect(DebugCapture.reportLine(image: "frise.png", size: window, fit: .whole,
+                                        written: CGSize(width: 360, height: 3_746.6))
+                == "frise.png : 360 × 3747 points, frise entière")
     }
 
     /// Une frise plus haute que la zone utile de l'écran : le système raccourcirait sa fenêtre, la capture la garde
@@ -57,10 +98,25 @@ private struct ShapedTimeline: View {
         defer { panel.close() }
         try await Task.sleep(for: .milliseconds(300))
         let top = panel.frame.maxY
+        let width = panel.frame.width
         let fit = await DebugCapture.fitToContent(panel)
         #expect(fit == .whole, "cadre \(panel.frame), zone utile \(visible)")
         #expect(panel.frame.height > visible.height, "cadre \(panel.frame), zone utile \(visible)")
         #expect(abs(panel.frame.maxY - top) < 1, "haut de la frise : \(top) puis \(panel.frame.maxY)")
+        #expect(panel.frame.width == width, "largeur : \(width) puis \(panel.frame.width)")
+    }
+
+    /// Une zone qui défile de côté, plus tôt dans la vue (dans l'en-tête), ne détourne pas la mesure : c'est la plus
+    /// haute qui décide, et la fenêtre s'allonge pour elle.
+    @Test func theTallestScrollAreaIsTheOneMeasured() async throws {
+        _ = NSApplication.shared
+        let visible = try #require(NSScreen.screens.first).visibleFrame
+        let panel = Self.panel(showing: TimelineWithSideScroll(content: 1_200), under: visible)
+        defer { panel.close() }
+        try await Task.sleep(for: .milliseconds(300))
+        let fit = await DebugCapture.fitToContent(panel)
+        #expect(fit == .whole, "cadre \(panel.frame)")
+        #expect(panel.frame.height > 1_200, "cadre \(panel.frame)")
     }
 
     /// Une fenêtre que le système raccourcit (un panneau ordinaire, sans la permission de la capture) ne montre pas tout :
@@ -100,14 +156,16 @@ private struct ShapedTimeline: View {
         #expect(panel.frame == before, "cadre \(before) puis \(panel.frame)")
     }
 
-    /// Le parcours entier, sur une feuille inventée de dix phases dont sept entamées, dépliées d'office : la fenêtre
-    /// s'allonge au-delà de 660 points, `frise.png` a sa hauteur, `frises.txt` dit la frise entière, et la frise ne porte
-    /// aucun nom de place retenue (une capture ne touche jamais à la taille et à la place de la vraie frise).
+    /// Le parcours entier, sur une feuille inventée de quatorze phases dont douze entamées, dépliées d'office : `frise.png`
+    /// est plus haute que la zone utile de l'écran, à l'échelle de l'écran près ; `frises.txt` dit la frise entière ;
+    /// après la photo, la frise reprend sa hauteur et la règle du système ; et elle ne porte aucun nom de place retenue
+    /// (une capture ne touche jamais à la taille et à la place de la vraie frise).
     @Test func theCaptureOfALongRoadmapShowsItWhole() async throws {
         let root = URL(fileURLWithPath: canonicalPath(FileManager.default.temporaryDirectory))
             .appendingPathComponent("jalons-capture-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let spec = try Self.inventedRoadmap(in: root, phases: 10, done: 3, tasks: 5)
+        let visible = try #require(NSScreen.screens.first).visibleFrame
+        let spec = try Self.inventedRoadmap(in: root, phases: 14, done: 2, tasks: 8)
         let images = root.appendingPathComponent("images", isDirectory: true)
         _ = NSApplication.shared
         let model = AppModel(options: LaunchOptions(arguments: [
@@ -123,13 +181,17 @@ private struct ShapedTimeline: View {
         for _ in 0..<200 where !FileManager.default.fileExists(atPath: report.path) {
             try await Task.sleep(for: .milliseconds(100))
         }
-        let panel = try #require(model.trackers.first?.panelWindow)
-        let written = try String(contentsOf: report, encoding: .utf8)
-        #expect(written == DebugCapture.reportLine(image: "frise.png", size: panel.frame.size, fit: .whole) + "\n",
-                "frises.txt : \(written)")
-        #expect(panel.frame.height > 660, "cadre \(panel.frame)")
+        let panel = try #require(model.trackers.first?.panelWindow as? TimelinePanel)
         let png = try #require(NSBitmapImageRep(data: Data(contentsOf: images.appendingPathComponent("frise.png"))))
-        #expect(png.pixelsHigh >= Int(panel.frame.height), "image \(png.pixelsWide) × \(png.pixelsHigh), cadre \(panel.frame)")
+        let scale = panel.backingScaleFactor
+        let image = CGSize(width: CGFloat(png.pixelsWide) / scale, height: CGFloat(png.pixelsHigh) / scale)
+        #expect(image.width == 360 && image.height > visible.height,
+                "image \(png.pixelsWide) × \(png.pixelsHigh) pixels à l'échelle \(scale), zone utile \(visible)")
+        let text = try String(contentsOf: report, encoding: .utf8)
+        #expect(text == DebugCapture.reportLine(image: "frise.png", size: image, fit: .whole, written: image) + "\n",
+                "frises.txt : \(text)")
+        #expect(panel.frame.height == 660 && !panel.ignoresScreenBounds,
+                "après la photo : cadre \(panel.frame), sans recadrage : \(panel.ignoresScreenBounds)")
         #expect(panel.frameAutosaveName.isEmpty, "nom de place retenue : \(panel.frameAutosaveName)")
     }
 

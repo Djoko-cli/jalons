@@ -39,10 +39,14 @@ enum DebugCapture {
             // Une fenêtre inactive perd la teinte de son verre : la rendre active avant de la photographier.
             panel.makeKeyAndOrderFront(nil)
             try? await Task.sleep(for: .milliseconds(800))
+            let before = panel.frame
             let fit = await fitToContent(panel)
             let image = index == 0 ? "frise.png" : "frise-\(index + 1).png"
-            write(panel, to: "\(directory)/\(image)")
-            report += reportLine(image: image, size: panel.frame.size, fit: fit) + "\n"
+            let written = write(panel, to: "\(directory)/\(image)")
+            report += reportLine(image: image, size: panel.frame.size, fit: fit, written: written) + "\n"
+            // La photo prise, la frise reprend sa hauteur et la règle du système : rien de la capture ne reste à l'écran.
+            (panel as? TimelinePanel)?.ignoresScreenBounds = false
+            panel.setFrame(before, display: true)
         }
         try? report.write(toFile: "\(directory)/frises.txt", atomically: true, encoding: .utf8)
         writeMenuBarIcon(MenuBarIcon.image(for: model.primaryState, waitingSessions: model.waitingSessionCount,
@@ -66,9 +70,10 @@ enum DebugCapture {
     }
 
     /// La hauteur de fenêtre qui montre toute la zone qui défile : la fenêtre s'allonge de ce que la zone cache, ou rend ce
-    /// qu'une passe précédente a donné de trop, jamais en dessous de `minimum` (sa hauteur avant la capture).
+    /// qu'une passe précédente a donné de trop, jamais en dessous de `minimum` (sa hauteur avant la capture). Arrondie
+    /// vers le haut : un demi-point de moins ferait revenir la barre de défilement.
     static func wholeHeight(window: CGFloat, visible: CGFloat, content: CGFloat, minimum: CGFloat) -> CGFloat {
-        max(minimum, window + content - visible)
+        max(minimum, (window + content - visible).rounded(.up))
     }
 
     /// Allonge la fenêtre jusqu'au bas de la frise, son haut à sa place, même plus haute que l'écran : la zone qui défile
@@ -99,19 +104,23 @@ enum DebugCapture {
         scroll.contentView.bounds.height - scroll.contentInsets.top - scroll.contentInsets.bottom
     }
 
-    /// La première zone qui défile sous `view`, en profondeur.
+    /// La zone qui défile la plus haute sous `view` : celle des phases, pas une zone de côté qu'un en-tête aurait.
     private static func scrollView(in view: NSView?) -> NSScrollView? {
-        guard let view else { return nil }
-        if let scroll = view as? NSScrollView { return scroll }
-        for subview in view.subviews {
-            if let found = scrollView(in: subview) { return found }
-        }
-        return nil
+        scrollViews(in: view).max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }
     }
 
-    /// La ligne de `frises.txt` pour une image : sa taille en points, et si la frise y est entière.
-    static func reportLine(image: String, size: CGSize, fit: Fit) -> String {
+    private static func scrollViews(in view: NSView?) -> [NSScrollView] {
+        guard let view else { return [] }
+        if let scroll = view as? NSScrollView { return [scroll] }
+        return view.subviews.flatMap { scrollViews(in: $0) }
+    }
+
+    /// La ligne de `frises.txt` pour une image : la taille de la fenêtre en points, et si la frise est entière dans
+    /// l'image écrite (`written`, en points ; nil si rien n'a été écrit).
+    static func reportLine(image: String, size: CGSize, fit: Fit, written: CGSize?) -> String {
         let frame = "\(image) : \(Int(size.width.rounded())) × \(Int(size.height.rounded())) points"
+        guard let written else { return "\(frame), image non écrite" }
+        if written.height + 1 < size.height { return "\(frame), image coupée à \(Int(written.height.rounded())) points" }
         switch fit {
         case .whole:
             return "\(frame), frise entière"
@@ -122,17 +131,20 @@ enum DebugCapture {
         }
     }
 
-    private static func write(_ window: NSWindow, to path: String) {
+    /// Écrit l'image de la fenêtre ; rend sa taille en points (pixels divisés par l'échelle de la fenêtre), ou nil si
+    /// rien n'a été écrit.
+    private static func write(_ window: NSWindow, to path: String) -> CGSize? {
+        let scale = window.backingScaleFactor
         if let image = composited(window), let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) {
-            try? data.write(to: URL(fileURLWithPath: path))
-            return
+            guard (try? data.write(to: URL(fileURLWithPath: path))) != nil else { return nil }
+            return CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
         }
         guard let view = window.contentView?.superview ?? window.contentView,
-              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
         view.cacheDisplay(in: view.bounds, to: bitmap)
-        if let data = bitmap.representation(using: .png, properties: [:]) {
-            try? data.write(to: URL(fileURLWithPath: path))
-        }
+        guard let data = bitmap.representation(using: .png, properties: [:]),
+              (try? data.write(to: URL(fileURLWithPath: path))) != nil else { return nil }
+        return CGSize(width: CGFloat(bitmap.pixelsWide) / scale, height: CGFloat(bitmap.pixelsHigh) / scale)
     }
 
     /// L'icône sur le fond de fenêtre de l'apparence en cours, au double de sa taille.
