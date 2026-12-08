@@ -40,13 +40,13 @@ public enum Suivi {
         }
         let courante = plan.tasks.firstIndex { $0.state != .done && $0.state != .deferred }
         let taches = plan.tasks.count
-        let rang = taches == 0 ? 0 : (courante.map { $0 + 1 } ?? taches)
         let titreTache = courante.map { index -> String in
             let label = plan.tasks[index].label.replacing(#/^Tâche \d+(?: : )?/#, with: "")
             return titre(Wording.plainText(label))
         } ?? ""
         let etape: EtatSuivi.Etape = !plan.waits.isEmpty ? .attend
             : (plan.checked == plan.total && plan.total + plan.deferred > 0) ? .fini : .enCours
+        let rang = taches == 0 ? 0 : (etape == .fini ? taches : (courante.map { $0 + 1 } ?? taches))
         return EtatSuivi(etape: etape, phase: phase, plan: lettre(de: nom), tache: rang, taches: taches,
                          titreTache: titreTache, cochees: plan.checked, cases: plan.total, calculeLe: instant)
     }
@@ -61,7 +61,7 @@ public enum Suivi {
     public static func ligne(_ etat: EtatSuivi) -> String {
         var parties = ["Phase \(etat.phase)"]
         if let plan = etat.plan { parties.append("plan \(etat.phase)\(plan)") }
-        parties.append(etat.taches > 0 ? "tâche \(etat.tache) sur \(etat.taches)" : "\(etat.cochees) cases sur \(etat.cases)")
+        parties.append(etat.taches > 0 ? "tâche \(etat.tache) sur \(etat.taches)" : "\(etat.cochees) \(etat.cochees <= 1 ? "case" : "cases") sur \(etat.cases)")
         return parties.joined(separator: " · ")
     }
 
@@ -80,6 +80,7 @@ public enum Suivi {
             caracteres += 1
             octets += taille
         }
+        while coupe.last?.isWhitespace == true { coupe.removeLast() }
         return coupe + points
     }
 

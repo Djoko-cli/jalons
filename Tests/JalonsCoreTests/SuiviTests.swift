@@ -194,7 +194,6 @@ import Testing
         let corps = String(coupe.dropLast())
         // Aucun graphème n'est coupé : le corps est un préfixe de graphèmes de l'entrée.
         #expect(entree.hasPrefix(corps))
-        #expect(corps.unicodeScalars.count == corps.count || corps.contains { $0.unicodeScalars.count > 1 })
         #expect(Array(entree).prefix(corps.count).map(String.init).joined() == corps)
         // Et il garde tout ce que la borne permet : le graphème suivant ne tenait plus.
         let suivant = String(Array(entree)[corps.count])
