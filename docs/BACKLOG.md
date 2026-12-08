@@ -20,9 +20,15 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
   décrits en puces, sans case. Les passages faits ne sont notés que dans le `progress.md` de l'espace du plan
   (`.superpowers/sdd/<plan>/`, ignoré par git), une ligne libre par passage (« E2, passage 3 (conditions) : … »).
   Jalons ne voit donc ni les passages faits ni ceux qui restent.
-- **Les canaux déjà pris** (spec de l'iPhone, § 2) : vert = fait, couleur d'accent = en cours, orange =
-  avertissements, gris = à venir ou reporté. Le violet, dernier canal libre, marque depuis la phase 2 une session qui
-  attend Djoko. Le marqueur des bancs passera donc plutôt par un glyphe, une forme ou un trait.
+- **Les canaux déjà pris** (spec de l'iPhone, § 2, et `Sources/JalonsSignes/Signes.swift`, commun au Mac et à
+  l'iPhone) : vert = fait, couleur d'accent = en cours (le bleu du système : ni le Mac ni les apps ne la changent),
+  orange = avertissements, violet = une session attend Djoko (depuis la phase 2), gris = à venir ou reporté.
+- **La piste de Djoko (08/12)** : rester dans la continuité de la frise. Elle déplie déjà une phase (son chevron) et
+  une tâche (« Afficher les étapes », `Sources/Jalons/TimelineView.swift`). Une étape de banc à plusieurs passages
+  aurait son propre chevron, qui déplierait ses passages, avec un code couleur propre aux bancs. Teintes encore
+  libres dans le code : jaune, rouge, rose, sarcelle, cyan, menthe, indigo, brun. Le jaune frôle l'orange des
+  avertissements, le rouge dit une erreur, le cyan et l'indigo frôlent le bleu de l'accent et le violet : le rose est
+  la candidate la plus nette.
 - **À trancher à la conception** :
   1. le niveau où la frise le montre : phase, plan, tâche ou étape ;
   2. la convention d'écriture qui marque, dans un plan, une étape faite avec Djoko, et sa reprise dans les règles de
@@ -31,12 +37,16 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
      étape se fera avec toi » ;
   4. l'iPhone : l'instantané publié dans iCloud (phase 3) devra porter le marqueur, et la liste des bancs, pour que
      l'app iOS les montre aussi ;
-  5. la liste : une vue à part (une fenêtre « Bancs » sur le Mac, un onglet dans l'app iOS), un dépli de l'étape sur
-     la frise, ou les deux : la frise dit où tombe un banc, la liste dit lesquels restent et où en sont leurs passages ;
+  5. la liste : la piste de Djoko est un troisième dépli dans la frise (la phase, la tâche, puis les passages de
+     l'étape) ; reste à voir si une liste transversale, tous les bancs du chantier d'un coup, s'y ajoute pour les voir
+     sans tout déplier ;
   6. la source des passages : ceux que le plan prévoit peuvent y devenir des cases sous l'étape du banc ; ceux qui
      s'ajoutent en route (une reprise après un correctif) demandent un relevé à forme fixe (numéro, conditions,
      verdict), que Jalons sait lire, à la place des lignes libres de `progress.md` ;
-  7. la portée : les bancs d'un chantier (une spec et ses plans), ou ceux de tous les dépôts suivis.
+  7. la portée : les bancs d'un chantier (une spec et ses plans), ou ceux de tous les dépôts suivis ;
+  8. la teinte des bancs : une sixième `Teinte` dans `JalonsSignes`, donc la même sur le Mac et l'iPhone, et ce
+     qu'elle colore (glyphe, chevron, fond de la ligne). L'étape garde ses teintes d'état (vert fait, accent en cours,
+     gris à venir) : la couleur du banc dit « avec toi », pas « où on en est ».
 
 ## Une frise par backlog, à côté des feuilles de route (idée de Djoko, 07/12/2026)
 
