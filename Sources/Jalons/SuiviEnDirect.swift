@@ -22,6 +22,7 @@ final class SuiviEnDirect {
     }
 
     private static let prefixeMenu = "Activité en direct : "
+    private static let texteRefusDefinitif = "Apple refuse l'envoi"
     /// Au-delà, des échecs de transport répétés se disent dans le menu (strict).
     private static let delaiEchec: TimeInterval = 300
 
@@ -50,6 +51,8 @@ final class SuiviEnDirect {
     @ObservationIgnored private var cleCourante: SignatureCle?
     @ObservationIgnored private var cleRefusee = false
     @ObservationIgnored private var refuseeAvec: Date?
+    /// Le jeton dont APNs a refusé l'envoi pour toujours : la ligne du menu dure autant que l'arrêt de ce jeton.
+    @ObservationIgnored private var refusDefinitifPour: String?
     @ObservationIgnored private var transportDepuis: Date?
     @ObservationIgnored private var problemeMenu: String?
     @ObservationIgnored private var echecMenu: String?
@@ -195,6 +198,7 @@ final class SuiviEnDirect {
         memoire = nil
         jetonConnu = nil
         transportDepuis = nil
+        refusDefinitifPour = nil
         problemeMenu = nil
         echecMenu = nil
         dit["cle"] = nil
@@ -242,7 +246,7 @@ final class SuiviEnDirect {
             }
             cleRefusee = false
         }
-        problemeMenu = nil
+        problemeMenu = refusDefinitifPour == demande.jeton ? Self.prefixeMenu + Self.texteRefusDefinitif : nil
         majMenu()
         let fourni = fournisseur ?? JetonFournisseur(cle: chargee, equipe: equipe)
         fournisseur = fourni
@@ -305,6 +309,9 @@ final class SuiviEnDirect {
             cleRefusee = true
             refuseeAvec = cleCourante?.date
             problemeMenu = Self.prefixeMenu + "Apple refuse la clé"
+        case .definitive:
+            refusDefinitifPour = demande.jeton
+            problemeMenu = Self.prefixeMenu + Self.texteRefusDefinitif
         default:
             break
         }
@@ -312,7 +319,7 @@ final class SuiviEnDirect {
             let depuis = transportDepuis ?? apres
             transportDepuis = depuis
             echecMenu = apres.timeIntervalSince(depuis) > Self.delaiEchec
-                ? Self.prefixeMenu + "envoi en échec depuis \(Self.heure(depuis))" : nil
+                ? Self.prefixeMenu + "envoi en échec depuis \(Wording.heureDatee(depuis, maintenant: apres, fuseau: fuseau))" : nil
         } else {
             transportDepuis = nil
             echecMenu = nil
@@ -367,13 +374,5 @@ final class SuiviEnDirect {
 
     private static func secondes(_ duree: Duration) -> Int {
         Int(duree.components.seconds)
-    }
-
-    private static func heure(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
     }
 }

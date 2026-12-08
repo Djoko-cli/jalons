@@ -84,6 +84,12 @@ public enum Wording {
 
     /// « 16:05 » le jour même, « 4 déc. à 16:05 » un autre jour, en fr_FR, dans le fuseau reçu.
     public static func heureDatee(_ date: Date, maintenant: Date, fuseau: TimeZone = .current) -> String {
-        ""
+        var calendrier = Calendar(identifier: .gregorian)
+        calendrier.timeZone = fuseau
+        let fr = Locale(identifier: "fr_FR")
+        let heure = date.formatted(Date.FormatStyle(locale: fr, timeZone: fuseau).hour().minute())
+        if calendrier.isDate(date, inSameDayAs: maintenant) { return heure }
+        let jour = date.formatted(Date.FormatStyle(locale: fr, timeZone: fuseau).day().month(.abbreviated))
+        return "\(jour) à \(heure)"
     }
 }

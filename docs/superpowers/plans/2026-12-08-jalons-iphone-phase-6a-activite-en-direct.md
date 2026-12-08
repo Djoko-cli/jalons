@@ -164,7 +164,9 @@ L'existant (conception-djoko, règle 1) :
 - **V6, le Mac.** Le menu de la Jalons du Mac porte une ligne « Activité en direct : … » seulement quand une demande
   existe et que l'envoi est empêché : « clé APNs absente », « clé APNs aux droits trop ouverts (600 ou 400 attendus) »,
   « clé APNs illisible », « plusieurs clés APNs, une seule attendue », « Jalons n'est pas signée », « Apple refuse la
-  clé », « envoi en échec depuis 16:05 ». Pas de triangle dans la barre des menus.
+  clé », « Apple refuse l'envoi » (un refus définitif d'APNs : la ligne dure autant que l'arrêt de ce jeton, un jeton
+  mort n'en pose pas), « envoi en échec depuis 16:05 » (un autre jour que celui de l'échec : « depuis 4 déc. à 16:05 »).
+  Pas de triangle dans la barre des menus.
 - **V7, les noms.** L'Activité s'appelle « Jalons » ; le journal de l'app et celui du Mac écrivent `activite`.
 
 ### Ce que Djoko ne voit pas (pris par le constructeur, observation 0281)
