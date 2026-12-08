@@ -991,7 +991,7 @@ règle 18).
   - deux Mac : le petit et le moyen montrent deux triangles pour la même cause (centre et principale) ;
   - m-2 : l'âge des attentes du moyen se fige entre deux rechargements ;
   - le libellé « Mis à jour à » des widgets.
-- [ ] **Étape 8 : mesures de 24 h.** Depuis le départ noté à la Tâche 1 : nombre de lignes `timeline` par jour (cadence
+- [x] **Étape 8 : mesures de 24 h.** Depuis le départ noté à la Tâche 1 : nombre de lignes `timeline` par jour (cadence
   des widgets), et de lignes `reveil` (réveils de l'app en arrière-plan). Les deux s'écrivent dans « Risques », la
   première avec la réserve des jours d'apprentissage d'iOS.
 - [ ] **Étape 9 : registre et verdict.** Chaque critère avec sa mesure et sa source :
