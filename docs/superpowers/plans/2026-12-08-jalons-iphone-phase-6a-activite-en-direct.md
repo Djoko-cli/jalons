@@ -407,7 +407,7 @@ refont au moment du changement (observation 0355).
   Copier `iPhone/Config/Local.xcconfig` de la copie principale par `cp -n`, sans afficher son contenu ;
   `git check-ignore` le confirme. Suite de départ dans la copie : six bilans (636 tests, ou le compte de la tête si elle
   a bougé, noté au registre), 102 tests Python, `verifier.sh` au code 0.
-- [ ] **Étape 2 (Djoko) : la clé APNs (D1).** Sur le portail développeur : *Certificates, Identifiers & Profiles* →
+- [x] **Étape 2 (Djoko) : la clé APNs (D1).** Sur le portail développeur : *Certificates, Identifiers & Profiles* →
   *Keys* → *+*. Nom « Jalons iPhone » ; cocher *Apple Push Notifications service (APNs)* et le configurer :
   - environnement *Sandbox* ;
   - restriction au sujet (*topic specific*), sujet `io.github.djoko-cli.jalons.iphone`.
@@ -416,7 +416,7 @@ refont au moment du changement (observation 0355).
   `~/Downloads`. Si le portail ne propose pas la restriction au sujet, une clé d'équipe limitée au bac à sable fait
   l'affaire : le noter au registre. Où garder la copie du dossier Téléchargements (gestionnaire de mots de passe, puis
   corbeille), Djoko le décide ; aucune session ne l'efface.
-- [ ] **Étape 3 : l'installation de la clé (contrôleur, onglet du Terminal).** `outils/installer-cle-apns.sh` :
+- [x] **Étape 3 : l'installation de la clé (contrôleur, onglet du Terminal).** `outils/installer-cle-apns.sh` :
   - exactement un `~/Downloads/AuthKey_*.p8`, sinon arrêt ; ni `set -x` ni `ls` dans le script ;
   - destination `~/Library/Application Support/Jalons/APNs/`, créée en 700 ;
   - fichier créé vide, passé en 600, puis rempli par `cat` ;
@@ -425,7 +425,7 @@ refont au moment du changement (observation 0355).
     l'identifiant.
 
   `/bin/bash -n` avant le lancement, puis le script dans un onglet que Djoko voit.
-- [ ] **Étape 4 : l'outil d'essai.** `outils/essai-activite.swift` reprend `outils/sondes-apns.swift` :
+- [x] **Étape 4 : l'outil d'essai.** `outils/essai-activite.swift` reprend `outils/sondes-apns.swift` :
   - clé lue dans le dossier de l'étape 3, droits contrôlés comme `CleAPNs`, jamais affichée ;
   - équipe lue dans la signature de `~/Applications/Jalons.app` ;
   - jeton de l'Activité lu dans un fichier de l'espace du plan, droits 600 relus, jamais affiché ;
@@ -443,12 +443,12 @@ refont au moment du changement (observation 0355).
   Témoin de l'outil : `fauxjeton --hote https://127.0.0.1:1` (port fermé) rend un code de transport, et la recherche des
   64 zéros dans sa sortie ne trouve rien ; la même recherche trouve une chaîne de 64 zéros plantée dans une copie de la
   sortie (observations 0284 et 0395).
-- [ ] **Étape 5 : E0, la clé, en essai de fumée.** `essai-activite fauxjeton`. Trois issues :
+- [x] **Étape 5 : E0, la clé, en essai de fumée.** `essai-activite fauxjeton`. Trois issues :
   - **400 `BadDeviceToken` :** l'authentification passe ; la couverture du sujet `liveactivity` reste à constater en E2 ;
   - **403 ou `TopicDisallowed` :** la clé ou sa restriction est refusée ; retour à Djoko, portail en main
     (`InvalidProviderToken`, `BadEnvironmentKeyIdInToken`, `TopicDisallowed`) ;
   - **autre réponse ou erreur de transport :** diagnostic (debogage-djoko) avant toute suite.
-- [ ] **Étape 6 : instruments essayés à blanc (observations 0323, 0353, 0383).**
+- [x] **Étape 6 : instruments essayés à blanc (observations 0323, 0353, 0383).**
   - `outils/syslog-iphone.sh` et `outils/filtre-syslog.py`. Liste blanche des processus `liveactivitiesd`, `apsd`,
     `chronod`, `JalonsiPhone`, `JalonsWidgets` ; jamais un nom d'appareil, une adresse ni une chaîne hexadécimale de
     plus de 16 caractères. Le filtre s'essaie sur trois lignes inventées, puis sur une ligne réelle de chacun des cinq
@@ -471,7 +471,7 @@ refont au moment du changement (observation 0355).
   - `ActiviteTemoin.swift` : un `ActivityConfiguration` qui dessine en texte la ligne, l'heure de `calculeLe` (lue comme
     secondes depuis 1970), « ANCIENNE » quand `isStale`, et les mêmes textes dans la Dynamic Island.
   - `verifier.sh` : `** BUILD SUCCEEDED **`, code 0. Commit des squelettes sur `activite-en-direct`.
-- [ ] **Étape 8 (Djoko) : E1, l'Activité et son jeton.**
+- [x] **Étape 8 (Djoko) : E1, l'Activité et son jeton.**
   - `construire.sh --development`, puis lancement par `devicectl device process launch --terminate-existing` avec
     `-temoinActivite`.
   - Question à Djoko : « L'Activité est-elle là ? a) sur l'écran verrouillé et dans la Dynamic Island ; b) sur un seul
@@ -479,7 +479,7 @@ refont au moment du changement (observation 0355).
   - `essai-activite jeton` : le fichier est copié, droits 600 relus ; le registre note sa longueur, qui fixe le seuil des
     recherches de la Tâche 9. Le journal porte `suivi etat=enregistre` en Development : le type `Suivi` est né.
   - Relevé des plantages.
-- [ ] **Étape 9 (Djoko) : E2, les push.** iPhone verrouillé, app fermée (fermée d'abord par Djoko), puis app en
+- [x] **Étape 9 (Djoko) : E2, les push.** iPhone verrouillé, app fermée (fermée d'abord par Djoko), puis app en
   arrière-plan, puis au premier plan (observation 0383). Le journal système tourne ; l'heure de chaque envoi est notée
   par `date`, la réception se lit dans les lignes de `liveactivitiesd` et `chronod`.
   - `update` en priorité 10 : la ligne change. Question : « La ligne a-t-elle changé ? a) oui, en moins d'une minute ;
@@ -493,14 +493,14 @@ refont au moment du changement (observation 0355).
   - Le relevé des plantages clôt l'étape. Le `content-state` envoyé s'enregistre dans
     `verifications/etat-suivi-e2.json` (valeurs inventées, sans jeton) : c'est le témoin du test de décodage de la
     Tâche 2.
-- [ ] **Étape 10 (Djoko) : E3, le schéma.** Console CloudKit, conteneur de Jalons : *Deploy Schema Changes*. Le type
+- [x] **Étape 10 (Djoko) : E3, le schéma.** Console CloudKit, conteneur de Jalons : *Deploy Schema Changes*. Le type
   `Suivi` et ses champs passent en Production. Puis `construire.sh` (Production) et `-temoinActivite` : le journal
   porte `suivi etat=enregistre` en Production. Deux issues :
   - accepté ;
   - refus avec un code : on regarde la console avec Djoko, journal système en main (observation 0353).
 
   Relevé des plantages.
-- [ ] **Étape 11 : fin de l'essai et registre.**
+- [x] **Étape 11 : fin de l'essai et registre.**
   - `-temoinActiviteFin` sur l'iPhone, en Production puis en Development : le journal dit les deux effacements.
   - La copie du jeton dans l'espace du plan se supprime dans un appel à part, avec l'accord de Djoko, et l'absence se
     relit.
