@@ -36,14 +36,18 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 - **À trancher à la conception** :
   1. le niveau où la frise le montre : phase, plan, tâche ou étape ;
   2. la convention d'écriture qui marque, dans un plan, une étape faite avec Djoko, et sa reprise dans les règles de
-     rédaction des plans ;
+     rédaction des plans. Le marqueur « (Djoko) » d'aujourd'hui couvre aussi des gestes (la clé APNs, le portail
+     développeur) et des décisions (le tri des mineurs, la publication) : le compte dira « N avec toi », ou la
+     convention distinguera le banc du geste ;
   3. la différence avec le violet des attentes : le violet dit « on t'attend maintenant », le marqueur dira « cette
      étape se fera avec toi » ;
   4. l'iPhone : l'instantané publié dans iCloud (phase 3) devra porter le marqueur, et la liste des bancs, pour que
      l'app iOS les montre aussi ;
-  5. la liste : la piste de Djoko est un troisième dépli dans la frise (la phase, la tâche, puis les passages de
-     l'étape), avec le compte des bancs sur chaque tâche ; reste à voir si ce compte remonte aussi sur la phase, et
-     si une liste transversale (tous les bancs du chantier sur une seule liste, à côté de la frise) sert encore ;
+  5. la liste, **tranché par Djoko le 08/12** : sa piste, un troisième dépli dans la frise (la phase, la tâche, puis
+     les passages de l'étape), avec le compte des bancs sur chaque tâche, remonté aussi sur la phase (par exemple
+     « 18 avec toi » pour la phase 6). Pas de liste transversale (tous les bancs du chantier sur une seule liste, à
+     côté de la frise) : elle ne reviendrait que pour un « prochain banc » en tête de liste, sur le Mac comme sur
+     l'iPhone ;
   6. la source des passages : ceux que le plan prévoit peuvent y devenir des cases sous l'étape du banc ; ceux qui
      s'ajoutent en route (une reprise après un correctif) demandent un relevé à forme fixe (numéro, conditions,
      verdict), que Jalons sait lire, à la place des lignes libres de `progress.md` ;
