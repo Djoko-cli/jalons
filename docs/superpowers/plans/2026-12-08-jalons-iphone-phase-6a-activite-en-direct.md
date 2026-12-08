@@ -695,7 +695,7 @@ Forme du corps : `{"aps":{"content-state":…,"dismissal-date":…,"event":…,"
 En-têtes : `authorization` (`bearer <jeton>`), `apns-push-type` (`liveactivity`), `apns-topic` (`sujet`),
 `apns-priority` (« 10 » ou « 5 »), `apns-expiration` (`expireLe` en secondes), `content-type` (`application/json`).
 
-- [ ] **Étape 1 : écrire les tests, rouges.** Dans `DecideurSuiviTests` :
+- [x] **Étape 1 : écrire les tests, rouges.** Dans `DecideurSuiviTests` :
   - `aNewDemandeSendsTheStateAtOnceInHighPriority` ;
   - `anUnchangedStateWaitsForTheHeartbeat` : rien à 1 199 s, priorité 5 à 1 200 s ;
   - `aTaskChangeIsSentInHighPriority` ;
@@ -735,8 +735,8 @@ En-têtes : `authorization` (`bearer <jeton>`), `apns-push-type` (`liveactivity`
   - `theHostFollowsTheEnvironment`.
 
   Commit des tests, bilan rouge à six cibles.
-- [ ] **Étape 2 : implémenter**, puis la suite verte.
-- [ ] **Étape 3 : mutations**, une ligne par règle numérotée et par classe de réponse. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte.
+- [x] **Étape 3 : mutations**, une ligne par règle numérotée et par classe de réponse. Au moins :
   - `>=` changé en `>` aux bornes de 1 200, 120, 28 200 et 28 800 ;
   - `>` changé en `>=` sur `reprendreLe` ;
   - priorité 5 au lieu de 10 pour une fin ou un changement de tâche ;
@@ -745,7 +745,7 @@ En-têtes : `authorization` (`bearer <jeton>`), `apns-push-type` (`liveactivity`
   - `expireLe` d'une fin égal à `perimeLe` ;
   - 410 classé passager ; `ExpiredProviderToken` classé `cle` ;
   - `dismissal-date` sur un `update` ; stratégie de date posée sur l'encodeur ; limite à 4 097.
-- [ ] **Étape 4 : commit.**
+- [x] **Étape 4 : commit.**
 
 ### Tâche 4 : la clé, le jeton d'authentification et l'envoi (`Sources/Jalons`)
 
