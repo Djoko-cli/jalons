@@ -1097,11 +1097,11 @@ Règles :
 
 ### Tâche 8 : relecture finale de la branche (Opus)
 
-- [ ] **Étape 1 : préparer.** Le contrôleur pointe chaque mineur des relectures de tâche contre la tête et ne transmet que
+- [x] **Étape 1 : préparer.** Le contrôleur pointe chaque mineur des relectures de tâche contre la tête et ne transmet que
   ceux qui restent (plans-djoko, règle 7). La fiche nomme en tête la révision figée (`git rev-parse activite-en-direct`).
   Le relecteur lit une copie détachée à ce commit (`.superpowers/wt-relecture-finale-6a`) ; la fiche nomme les gestes
   interdits : checkout, switch, stash, reset, clean. Le coût du relecteur s'annonce à Djoko au lancement.
-- [ ] **Étape 2 : la fiche demande** :
+- [x] **Étape 2 : la fiche demande** :
   - les cinq points de relecture, et les anti-buts de la spec un à un ;
   - toutes les sorties de `Suivi.etat`, `DecideurSuivi.decider`, `prochainInstant` et `apres`, `ReponseAPNs.classer`,
     `ReconciliationSuivi.actions` et `surFin`, et `CleAPNs.charger` (verification-djoko, règle 3) ;
@@ -1112,9 +1112,9 @@ Règles :
   - le balayage d'anonymat de chaque commit (`git log -p main..activite-en-direct`), par les formes du garde plus
     `AuthKey_[A-Z0-9]{10}`, `eyJ[A-Za-z0-9_-]{10,}` et les chaînes hexadécimales de la longueur du jeton relevée en E1 ;
   - la lecture des captures des Tâches 6 et 7, celles du simulateur comprises.
-- [ ] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan. Les corrections partent à un agent neuf, du
+- [x] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan. Les corrections partent à un agent neuf, du
   plus petit modèle qui convient (plans-djoko, règle 5), et se relisent.
-- [ ] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
+- [x] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
 
 ### Tâche 9 : banc avec Djoko, sur l'iPhone
 
