@@ -1,4 +1,5 @@
 import Foundation
+import JalonsCore
 import JalonsSnapshot
 
 /// Une Activité en cours, vue par la réconciliation.
@@ -24,10 +25,41 @@ public enum ActionSuivi: Sendable, Equatable {
     case terminer(id: String, immediate: Bool), deposer(id: String), retirer
 }
 
+/// L'accord de ce qui tourne sur l'iPhone (les Activités) avec le réglage et la demande déposée. Fonctions pures : l'app
+/// les applique. L'iPhone ne décide rien de l'état : la fin locale lit l'état publié par le Mac.
 public enum ReconciliationSuivi {
-    public static func reglageActif(_ valeur: Any?) -> Bool { true }
+    /// Le réglage « Suivre un plan en direct » : absent ou d'un autre type, il est coupé.
+    public static func reglageActif(_ valeur: Any?) -> Bool { valeur as? Bool ?? false }
 
-    public static func actions(reglage: Bool, activites: [ActiviteVue], depot: String?, maintenant: Date) -> [ActionSuivi] { [] }
+    /// Les actions, dans l'ordre : réglage coupé, puis toutes les Activités sauf la plus récente, puis la fin ou le dépôt de
+    /// la dernière, puis le retrait d'une demande sans Activité.
+    public static func actions(reglage: Bool, activites: [ActiviteVue], depot: String?, maintenant: Date) -> [ActionSuivi] {
+        guard reglage else {
+            let fins = activites.map { ActionSuivi.terminer(id: $0.id, immediate: true) }
+            return depot == nil ? fins : fins + [.retirer]
+        }
+        guard let recente = activites.enumerated().max(by: { $0.element.debut < $1.element.debut })?.element else {
+            return depot == nil ? [] : [.retirer]
+        }
+        var actions = activites.filter { $0.id != recente.id }.map { ActionSuivi.terminer(id: $0.id, immediate: true) }
+        if estFinie(recente, maintenant: maintenant) {
+            actions += [.terminer(id: recente.id, immediate: false), .retirer]
+        } else if recente.aUnJeton {
+            actions.append(.deposer(id: recente.id))
+        }
+        return actions
+    }
 
-    public static func surFin(_ finie: String, enCours: [ActiviteVue]) -> ActionSuivi? { nil }
+    /// La fin d'une Activité : la demande ne se retire que si aucune autre ne tourne (la fin de l'ancienne n'efface jamais
+    /// la demande de la nouvelle).
+    public static func surFin(_ finie: String, enCours: [ActiviteVue]) -> ActionSuivi? {
+        enCours.contains { $0.id != finie } ? nil : .retirer
+    }
+
+    private static func estFinie(_ activite: ActiviteVue, maintenant: Date) -> Bool {
+        switch activite.etatPublie?.etape {
+        case .fini?, .introuvable?, .arrete?: return true
+        default: return maintenant >= activite.debut.addingTimeInterval(Suivi.dureeMaximale)
+        }
+    }
 }

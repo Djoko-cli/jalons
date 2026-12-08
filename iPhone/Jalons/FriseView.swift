@@ -3,6 +3,7 @@ import JalonsLecture
 import JalonsSignes
 import JalonsSnapshot
 import SwiftUI
+import UIKit
 
 /// La frise d'une feuille, sur le modèle de celle du Mac : l'en-tête, les phases sur leur rail, les plans, les tâches et
 /// leurs étapes ; les avis, les avertissements et le pied restent épinglés en bas, comme celui de la liste. La phase en
@@ -15,6 +16,8 @@ struct FriseView: View {
     /// Les phases et les tâches dépliées ou repliées à la main ; sinon ce que dit la frise.
     @State private var phases: [Int: Bool] = [:]
     @State private var taches: [String: Bool] = [:]
+    @State private var suivreActif = Composition.reglageActivite
+    @Environment(\.openURL) private var ouvrirURL
 
     var body: some View {
         if let frise = modele.frise(nom: nom) {
@@ -60,6 +63,12 @@ struct FriseView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { suivreActif = Composition.reglageActivite }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if suivreActif { menuSuivi(frise) }
+                }
+            }
         } else {
             Text("Cette feuille n'est plus publiée par le Mac")
                 .foregroundStyle(Color.secondary)
@@ -67,6 +76,37 @@ struct FriseView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+}
+
+// MARK: - Le suivi en direct (V2)
+
+extension FriseView {
+    /// Un élément par plan non fini, dans l'ordre des phases ; « Arrêter le suivi » quand un suivi court sur cette feuille.
+    /// Activités refusées : un seul élément, qui ouvre les Réglages.
+    @ViewBuilder
+    fileprivate func menuSuivi(_ frise: Frise) -> some View {
+        let activite = Composition.activite
+        Menu {
+            if !activite.autorisees {
+                Button("Activités en direct refusées") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { ouvrirURL(url) }
+                }
+            } else {
+                ForEach(frise.plansSuivables) { plan in
+                    Button(plan.libelle) {
+                        Task { await activite.suivre(nom: nom, titreFeuille: frise.titre, plan: plan.nom) }
+                    }
+                }
+                if frise.plansSuivables.isEmpty { Button("Aucun plan à suivre") {}.disabled(true) }
+                if activite.enCours?.feuille == nom {
+                    Button("Arrêter le suivi", role: .destructive) { Task { await activite.arreter() } }
+                }
+            }
+        } label: {
+            Image(systemName: "dot.radiowaves.left.and.right")
+        }
+        .accessibilityLabel("Suivre en direct")
     }
 }
 

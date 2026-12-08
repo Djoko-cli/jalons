@@ -1,4 +1,5 @@
 import Foundation
+import JalonsCore
 import JalonsSnapshot
 import Observation
 
@@ -113,10 +114,15 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     }
 
     /// L'état initial de l'Activité d'un plan : celui du Mac à l'heure de la publication de la feuille.
-    public func etatSuivi(nom: String, plan: String) -> EtatSuivi? { nil }
+    public func etatSuivi(nom: String, plan: String) -> EtatSuivi? {
+        guard let feuille = etatCourant.feuilles[nom],
+              case .success(let instantane) = RoadmapSnapshot.decode(feuille.instantane, recordFormat: feuille.format)
+        else { return nil }
+        return Suivi.etat(instantane, plan: plan, calculeLe: feuille.publieLe)
+    }
 
     /// Le Mac qui publie la feuille.
-    public func macDeFeuille(nom: String) -> String? { nil }
+    public func macDeFeuille(nom: String) -> String? { etatCourant.feuilles[nom]?.mac }
 
     // Pour les tests.
     var jetonCourant: Data? { jeton }

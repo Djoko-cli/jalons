@@ -97,23 +97,23 @@ import Testing
     }
 
     @Test func theLongestStateAndAttributesStayUnderFourKilobytes() throws {
-        // les attributs statiques d'une Activité (un double de l'app, écrit pour la mesure) comptent avec le `content-state`
+        // les attributs statiques d'une Activité (un double de `AttributsSuivi`, mêmes champs et mêmes types, écrit pour la
+        // mesure : le vrai type vit dans la cible de l'app) comptent avec le `content-state`
         struct Attributs: Encodable {
+            var titreFeuille: String
             var feuille: String
             var plan: String
-            var titreFeuille: String
             var mac: String
-            var debut: Double
-            var activite: String
+            var debut: Date
         }
         let titre = Suivi.titre(String(repeating: "€", count: 100))
         #expect(titre.utf8.count == 240)
         let etat = EtatSuivi(etape: .attend, phase: 999, plan: "z", tache: 999, taches: 999, titreTache: titre,
                              cochees: 99_999, cases: 99_999, calculeLe: 1_796_750_116.9)
-        let attributs = Attributs(feuille: "feuille-" + String(repeating: "f", count: 192),
-                                  plan: String(repeating: "p", count: 197) + ".md",
-                                  titreFeuille: String(repeating: "€", count: 80), mac: String(repeating: "m", count: 100),
-                                  debut: 1_796_750_116.9, activite: String(repeating: "a", count: 100))
+        let attributs = Attributs(titreFeuille: String(repeating: "€", count: 80),
+                                  feuille: "feuille-" + String(repeating: "f", count: 192),
+                                  plan: String(repeating: "p", count: 197) + ".md", mac: String(repeating: "m", count: 100),
+                                  debut: Date(timeIntervalSince1970: 1_796_750_116.9))
         let encodeur = JSONEncoder()
         encodeur.outputFormatting = [.sortedKeys]
         let octetsAttributs = try encodeur.encode(attributs).count

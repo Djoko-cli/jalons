@@ -86,7 +86,14 @@ public struct Frise: Sendable, Equatable {
     public var pied: Pied
 
     /// Les plans à suivre en direct.
-    public var plansSuivables: [PlanSuivable] { [] }
+    public var plansSuivables: [PlanSuivable] {
+        phases.flatMap { phase in
+            phase.plans.filter(\.suivable).map { plan in
+                let libelle = Suivi.libellePlan(plan.nom).map { "Plan \($0) — \(plan.titre)" } ?? "Phase \(phase.id) — \(plan.titre)"
+                return PlanSuivable(nom: plan.nom, libelle: libelle, phase: phase.id)
+            }
+        }
+    }
 }
 
 extension Lecture {

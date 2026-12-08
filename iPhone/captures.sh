@@ -61,7 +61,7 @@ attendus() {
     galerie:vide-rien) echo "Galerie des widgets|Rien de publié par le Mac" ;;
     complet/atelier/pied) echo "PHASE 3|Couverture|PHASE 4|Finitions|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
     complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte" ;;
-    complet/reglages) echo "Réglages|Me prévenir quand un|plan m'attend" ;;
+    complet/reglages) echo "Réglages|Suivre un plan|Le plan choisi|Dynamic Island|Me prévenir quand un|plan m'attend" ;;
     complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
     complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;
     *) echo "" ;;

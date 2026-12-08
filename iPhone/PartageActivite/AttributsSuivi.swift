@@ -1,24 +1,16 @@
-// Témoin de la Tâche 1 du plan 6a, remplacé à la Tâche 6.
 import ActivityKit
 import Foundation
+import JalonsSnapshot
 
-/// Les attributs de l'Activité « suivre un plan », fixes pour toute sa vie. L'état provisoire porte exactement les clés
-/// JSON d'`EtatSuivi` (Tâche 2) : un état poussé par le Mac s'y décode sans stratégie de clé ni de date, l'heure du
-/// calcul étant un `Double` de secondes depuis 1970.
+/// Les attributs de l'Activité « suivre un plan », fixes pour toute sa vie. L'état de contenu est celui que le Mac calcule
+/// et envoie par push (`EtatSuivi`, décodé sans stratégie de clé ni de date). Le Mac et le début restent dans les attributs :
+/// après un relancement, l'app y relit de quoi redéposer sa demande, sans rien garder dans le groupe d'apps.
 struct AttributsSuivi: ActivityAttributes, Sendable {
-    struct ContentState: Codable, Hashable, Sendable {
-        var etape: String
-        var phase: Int
-        var plan: String?
-        var tache: Int
-        var taches: Int
-        var titreTache: String
-        var cochees: Int
-        var cases: Int
-        var calculeLe: Double
-    }
+    typealias ContentState = EtatSuivi
 
     var titreFeuille: String
     var feuille: String
     var plan: String
+    var mac: String
+    var debut: Date
 }

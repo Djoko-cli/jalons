@@ -278,7 +278,48 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
 // MARK: - DepotZone
 
 extension CloudKitSourceZone: DepotZone {
-    public static func enregistrementSuivi(_ demande: DemandeSuivi) -> CKRecord { CKRecord(recordType: "Vide") }
-    public func deposerSuivi(_ demande: DemandeSuivi) async throws {}
-    public func retirerSuivi() async throws {}
+    private static var idSuivi: CKRecord.ID { CKRecord.ID(recordName: CloudSchema.Suivi.nom, zoneID: zoneID) }
+
+    /// L'enregistrement `suivi` aux sept champs du schéma, ni plus ni moins.
+    public static func enregistrementSuivi(_ demande: DemandeSuivi) -> CKRecord {
+        let enregistrement = CKRecord(recordType: CloudSchema.Suivi.type, recordID: idSuivi)
+        enregistrement[CloudSchema.Suivi.jeton] = demande.jeton as NSString
+        enregistrement[CloudSchema.Suivi.feuille] = demande.feuille as NSString
+        enregistrement[CloudSchema.Suivi.mac] = demande.mac as NSString
+        enregistrement[CloudSchema.Suivi.plan] = demande.plan as NSString
+        enregistrement[CloudSchema.Suivi.debut] = demande.debut as NSDate
+        enregistrement[CloudSchema.Suivi.environnement] = demande.environnement.rawValue as NSString
+        enregistrement[CloudSchema.Suivi.activite] = demande.activite as NSString
+        return enregistrement
+    }
+
+    /// Une écriture de tous les champs : idempotente. Une erreur se réduit à son code (`erreur`), jamais au texte qui
+    /// pourrait citer le jeton.
+    public func deposerSuivi(_ demande: DemandeSuivi) async throws {
+        do {
+            let resultat = try await base.modifyRecords(saving: [Self.enregistrementSuivi(demande)], deleting: [],
+                                                        savePolicy: .allKeys)
+            guard let sauvegarde = resultat.saveResults[Self.idSuivi] else { throw ErreurLecture.definitive("depot=sans_reponse") }
+            if case .failure(let erreur) = sauvegarde { throw Self.erreur(erreur) }
+        } catch let erreur as ErreurLecture {
+            throw erreur
+        } catch {
+            throw Self.erreur(error)
+        }
+    }
+
+    /// Une demande déjà absente (`unknownItem`) est un retrait réussi.
+    public func retirerSuivi() async throws {
+        do {
+            let resultat = try await base.modifyRecords(saving: [], deleting: [Self.idSuivi])
+            guard let retrait = resultat.deleteResults[Self.idSuivi] else { throw ErreurLecture.definitive("depot=sans_reponse") }
+            if case .failure(let erreur) = retrait, (erreur as? CKError)?.code != .unknownItem { throw Self.erreur(erreur) }
+        } catch let erreur as ErreurLecture {
+            throw erreur
+        } catch let ck as CKError where ck.code == .unknownItem {
+            return
+        } catch {
+            throw Self.erreur(error)
+        }
+    }
 }

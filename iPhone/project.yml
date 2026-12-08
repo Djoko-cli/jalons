@@ -50,6 +50,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
+        # Le réseau de push de l'Activité : le jeton n'est valable que là (`EnvironnementAPNs`). Absent : production.
+        JalonsEnvironnementAPNs: development
         UIBackgroundModes:
           - remote-notification
         CFBundleURLTypes:

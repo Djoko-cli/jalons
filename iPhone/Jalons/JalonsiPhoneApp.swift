@@ -21,7 +21,6 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Journal.partage.ecrire("lancement", "mode=\(Composition.arguments.fixture == nil ? "normal" : "fixture")")
-        TemoinActivite.lancerSiDemande() // Témoin de la Tâche 1 du plan 6a, retiré à la Tâche 6.
         UNUserNotificationCenter.current().delegate = DelegueNotifications.partage
         application.registerForRemoteNotifications()
         Task {
@@ -33,6 +32,8 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
                 Journal.partage.ecrire("notifications", "autorisation=\(DelegueNotifications.nom(etat))")
             }
             await Composition.modele.demarrer(notifications: actives)
+            // Jamais en mode -fixture : l'Activité des captures est celle de la Tâche 7, sans dépôt.
+            if Composition.arguments.fixture == nil { await Composition.activite.reconcilier() }
         }
         return true
     }
@@ -143,7 +144,10 @@ struct Racine: View {
                 if nouvelle == .background { Journal.partage.ecrire("arriere-plan", "scene=background") }
                 guard nouvelle == .active else { return }
                 Journal.partage.ecrire("premier-plan", "ouvrir=\(Composition.arguments.ouvrir == nil ? "non" : "oui")")
-                Task { _ = await modele.rafraichir(.premierPlan) }
+                Task {
+                    _ = await modele.rafraichir(.premierPlan)
+                    if Composition.arguments.fixture == nil { await Composition.activite.reconcilier() }
+                }
             }
             .task(id: phase == .active) {
                 guard phase == .active else { return }

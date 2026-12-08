@@ -9,5 +9,7 @@ public enum Liens {
     }
 
     /// La valeur de `source` dans la requête.
-    public static func source(_ url: URL) -> String? { nil }
+    public static func source(_ url: URL) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "source" }?.value
+    }
 }

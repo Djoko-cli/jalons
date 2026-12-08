@@ -43,10 +43,26 @@ enum Composition {
     }()
     /// Les ouvertures de frise demandées par un lien ou une notification.
     static let ouverture = DemandesOuverture()
+    /// La zone CloudKit : seulement en marche normale, jamais en mode `-fixture` (un `CKContainer` sans droits fait planter).
+    private static let cloud: CloudKitSourceZone? = arguments.fixture == nil ? CloudKitSourceZone() : nil
+    /// L'Activité en direct : sans dépôt en mode `-fixture`.
+    static let activite = ModeleActivite(modele: modele, depot: cloud, environnement: ModeleActivite.environnementDuBuild,
+                                         reglage: { reglageActivite })
 
-    /// Un lien `jalons://feuille/<nom>` : la même fonction pour un lien touché et pour `-lien` (captures).
+    /// Un lien `jalons://feuille/<nom>` : la même fonction pour un lien touché et pour `-lien` (captures). Un lien de
+    /// l'Activité (`?source=activite`) date le regard de Djoko : il s'écrit au journal, ceux des widgets non.
     static func ouvrirLien(_ url: URL) {
-        if let nom = Liens.feuille(url) { ouverture.demander(nom: nom) }
+        guard let nom = Liens.feuille(url) else { return }
+        if Liens.source(url) == "activite" { Journal.partage.ecrire("lien", "source=activite") }
+        ouverture.demander(nom: nom)
+    }
+
+    private static let cleActivite = "activiteEnDirect"
+    /// Le réglage « Suivre un plan en direct » (V1) : dans le conteneur du groupe, clé absente = coupé. En mode `-fixture`,
+    /// actif d'office (captures).
+    static var reglageActivite: Bool {
+        get { arguments.fixture != nil ? true : ReconciliationSuivi.reglageActif(reglages.object(forKey: cleActivite)) }
+        set { reglages.set(newValue, forKey: cleActivite) }
     }
 
     private static let cleReglage = "notificationsAttente"
@@ -78,7 +94,7 @@ enum Composition {
     static func creer(_ arguments: ArgumentsLancement) -> ModeleZone {
         let journal: @Sendable (String, String) -> Void = { Journal.partage.ecrire($0, $1) }
         guard let nom = arguments.fixture else {
-            return ModeleZone(source: CloudKitSourceZone(), fichierCache: cacheDeLApp(), journal: journal)
+            return ModeleZone(source: cloud ?? CloudKitSourceZone(), fichierCache: cacheDeLApp(), journal: journal)
         }
         guard let scenario = Fixtures.scenario(nom, maintenant: Date()) else { fatalError("fixture inconnue") }
         // Un cache neuf, au nom propre au lancement : un scénario ne lit jamais l'état d'un autre.
