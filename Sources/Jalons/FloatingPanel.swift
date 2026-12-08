@@ -93,8 +93,13 @@ final class TimelinePanel: NSPanel {
         return placed
     }
 
+    /// Posé par une capture de mise au point seulement (`DebugCapture.fitToContent`) : la frise garde la hauteur que la
+    /// capture lui donne, même plus haute que l'écran, que le système raccourcirait. Jamais posé pour la vraie frise.
+    var ignoresScreenBounds = false
+
     /// Le premier passage d'écran d'un glissement propose son cadre ici : il est corrigé avant d'être appliqué.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        if ignoresScreenBounds { return frameRect }
         let proposed = super.constrainFrameRect(frameRect, to: screen)
         guard let offset = heldOffset(for: proposed.size) else { return proposed }
         return underCursor(proposed, offset: offset, screen: screen)
