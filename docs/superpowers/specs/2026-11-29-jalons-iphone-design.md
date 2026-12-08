@@ -252,7 +252,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   défaut. Il dit quand l'autorisation des notifications est refusée, et quand l'abonnement attend iCloud.
   *(validé avec le plan de la phase 5, 07/12/2026)*
 - La notification sonne (son des notifications) et se montre aussi app au premier plan. La toucher ouvre la frise de la
-  feuille de son attente. *(idem)*
+  feuille de son attente. *(idem)* Le toucher rend sa réponse à iOS depuis le fil principal : rendue d'ailleurs, elle a
+  arrêté l'app touchée au premier plan (banc de la phase 5, plantage du 07/12/2026, corrigé le 08/12).
 - Une extension de notification passe à chaque attente notifiée : elle relit la zone, retire les notifications
   résolues et recharge les widgets. *(choix du constructeur, phase 5)*
 - L'effacement d'une notification d'attente résolue (propriétés perçues) suppose que l'app voie les notifications
@@ -263,7 +264,10 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   créer directement en Production (« attempting to create a subscription in a production container » ; page `CKSubscription` d'Apple). Constaté en
   phase 1 (02/12/2026) : accepté en Production après sa création en Development, sans que le déploiement suivant ait
   porté de changement (cause non départagée : création préalable, ou délai après le premier déploiement). La phase 5
-  crée l'abonnement en Development, puis vérifie sa création en Production. **Pour l'abonnement de zone de l'app iOS**
+  crée l'abonnement en Development, puis vérifie sa création en Production. Constaté en phase 5 (07/12/2026) : refusé en
+  Production (« Syntax error in request », code 12) encore 20 min après sa création en Development, accepté une minute
+  après un déploiement à vide (« Deploy Schema Changes ») ; la cause est donc la création en Development **suivie** d'un
+  déploiement. **Pour l'abonnement de zone de l'app iOS**
   (phase 4), le banc l'a créé en Production du premier coup (voir « Risques »).
 
 ### 5. Les widgets
@@ -276,13 +280,15 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Écran d'accueil : petit et moyen formats.
   - Le petit montre l'anneau, le titre, le résumé du Mac, les attentes et l'heure.
   - Le moyen montre à gauche l'anneau de la principale. À droite viennent deux attentes au plus (feuille, âge, question,
-    main ou lunettes), ou, sans attente, les autres feuilles. *(choix de Djoko, 07/12/2026)*
+    main ou lunettes), ou, sans attente, les autres feuilles. *(choix de Djoko, 07/12/2026)* L'âge s'écrit « 15 minutes »,
+    « 1 heure », « 1 jour », sans « il y a », en texte vivant qu'iOS fait avancer seul ; sa place est réservée par la forme
+    la plus large, et l'extension déclare la région `fr`. *(choix de Djoko au banc, 07/12/2026)*
 - Mêmes règles que l'app :
   - « Rien ne t'attend » seulement quand chaque feuille dit ses sessions lues, sinon « Sessions : état inconnu » ;
   - une publication de plus de 1 h passe en orange, avec le triangle ;
   - une lecture d'iCloud en échec, ou un compte absent, met aussi le triangle, l'état et son heure gardés *(arbitrage
-    d'exécution du 07/12/2026, d'après la contrainte « iCloud injoignable est un avertissement » ; à valider par
-    Djoko)* ;
+    d'exécution du 07/12/2026, d'après la contrainte « iCloud injoignable est un avertissement » ; gardé par Djoko au
+    banc du 07/12/2026)* ;
   - rien à montrer : quatre textes, chacun sa raison.
 
   Sur l'écran verrouillé, monochrome, l'attente passe par la main et l'avertissement par le triangle.
@@ -360,10 +366,21 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   seconde, 3 sur 3 app fermée et téléphone verrouillé, texte localisé rempli par les champs de l'enregistrement.
 - **Constaté** (Apple, forum DTS et guide de conception) : une Activité en direct reste active 8 h au plus, puis 4 h au
   plus sur l'écran verrouillé après sa fin ; elle quitte la Dynamic Island dès sa fin.
-- **Supposé** : le rythme de rafraîchissement des widgets accordé par iOS sur l'iPhone de Djoko. Publié par Apple
-  (« Keeping a widget up to date », lu le 07/12/2026) : 40 à 70 rafraîchissements par jour pour un widget souvent vu,
-  soit toutes les 15 à 60 min. Un rechargement demandé app au premier plan ne compte pas, et les entrées d'une frise de
-  widget sont espacées d'environ 5 min au moins. Mesure : phase 5, sur 24 h.
+- **Constaté** (banc de la phase 5, 24 h du 07 au 08/12/2026, journaux de l'iPhone) : le rythme de rafraîchissement des
+  widgets accordé par iOS sur l'iPhone de Djoko. 179 frises (quatre familles) en 70 salves, espacées de 15 min en
+  médiane ; quatre par heure le matin sans aucun réveil de l'app, le widget relisant alors iCloud lui-même ; 5 h 30 sans
+  frise la nuit. Sur 218 rechargements demandés par l'app et l'extension, 44 sont suivis d'une frise sous 2 min et 126
+  sous 15 min. C'est une mesure d'un premier jour : iOS en accorde davantage pendant ses jours d'apprentissage, elle est
+  donc optimiste. Publié par Apple (« Keeping a widget up to date », lu le 07/12/2026) : 40 à 70 rafraîchissements par
+  jour pour un widget souvent vu.
+- **Constaté** (même banc) : 127 réveils de l'app en arrière-plan en 24 h, de 9 à 18 par heure l'après-midi, puis aucun
+  pendant 14 h la nuit et le matin, alors que le Mac publiait au moins 8 fois par heure : iOS rationne les réveils quand
+  le téléphone dort. Notification d'attente : sous 1 min cinq fois sur cinq (au pire 0,107 s après la publication), une
+  seule par attente (91 livraisons pour 91 attentes). Attente résolue : retirée du centre de notifications 1,2 s après la
+  publication, de l'app au premier plan en 13,3 s, des widgets au rafraîchissement suivant (57 min au plus en journée).
+- **Constaté** (banc de la phase 5, 07/12/2026) : le moteur de rendu des widgets n'est pas la galerie de l'app. Un texte
+  vivant posé avec `.fixedSize()` y rend tout le widget blanc, sans erreur ; sans borne, il prend la ligne entière. Une
+  extension sans région déclarée y écrit en anglais. Un widget se met donc au banc posé sur l'écran d'accueil.
 - **Constaté** (Apple, « Pushing background updates to your App », lu le 07/12/2026) : une notification silencieuse est
   de basse priorité, sans garantie de livraison, rationnée au-delà de deux ou trois par heure ; iOS garde la plus
   récente et la livre au lancement de l'app. Cela rejoint la mesure du banc de la phase 4, puisque Jalons republie bien
@@ -422,7 +439,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - [x] Phase 2 : attentes des sessions sur le Mac
 - [x] Phase 3 : publication de l'état dans iCloud
 - [x] Phase 4 : app iOS, liste et frises
-- [ ] Phase 5 : notifications et widgets
+- [x] Phase 5 : notifications et widgets
 - [ ] Phase 6 : Activité en direct, en option
 
 La phase 1 est un essai témoin, avec des critères de sortie chiffrés :

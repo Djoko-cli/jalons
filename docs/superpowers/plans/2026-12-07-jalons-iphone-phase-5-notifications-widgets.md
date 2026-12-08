@@ -1005,7 +1005,7 @@ règle 18).
 
 ### Tâche 9 : report sur `main`, spec, backlog et clôture
 
-- [ ] **Étape 1 : spec et backlog, dans la copie.**
+- [x] **Étape 1 : spec et backlog, dans la copie.**
   - Spec : case « Phase 5 » cochée. Dans « Risques », les mesures du banc (délai de notification, cadence des widgets,
     réveils) ; la ligne « Supposé : le rythme de rafraîchissement des widgets » devient « constaté », avec sa mesure et
     la réserve d'apprentissage. Aux § 4 et 5, ce que N1 à N4 et V1 à V7 ont donné au banc.

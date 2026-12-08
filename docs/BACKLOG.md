@@ -145,10 +145,13 @@ la prochaine version du Mac (décision D1 : aucune version du Mac dans la phase 
 **Statut :** à reprendre avec la prochaine version du Mac, ou la phase 5 pour L1 et m11b. Aucun ne change ce que
 l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, gardé hors du dépôt.
 
-- **L1 (phase 5).** L'abonnement de zone n'est pas retenté si la zone manque au lancement. Au banc la zone existait.
-  Piste : réessayer après une lecture qui trouve la zone, avec les notifications.
-- **Pas de réveil en arrière-plan (phase 5).** Mesure du banc : aucune notification délivrée à l'app suspendue en 40 s,
-  elle arrive à la réouverture. À prendre en compte pour les widgets et l'effacement d'une notification résolue.
+- **L1 (phase 5) — fait (07/12/2026).** L'abonnement de zone n'est pas retenté si la zone manque au lancement. Au banc la
+  zone existait. Fait en phase 5 : chaque abonnement (zone, attentes) garde un drapeau « à refaire », levé par une
+  lecture qui trouve la zone (test `aZoneSubscriptionThatFailedIsRetriedAfterAReadThatFindsTheZone`).
+- **Pas de réveil en arrière-plan (phase 5) — fait (08/12/2026).** Mesure du banc : aucune notification délivrée à l'app
+  suspendue en 40 s, elle arrive à la réouverture. Pris en compte en phase 5 : le widget relit iCloud lui-même, et
+  l'extension de notification retire les notifications résolues. Mesuré sur 24 h : 127 réveils l'après-midi, aucun
+  pendant 14 h la nuit et le matin (rationnement d'iOS), compensés par les lectures du widget (spec, « Risques »).
 - **m2 (app du Mac).** AppKit relit la place retenue d'une frise sur un autre écran de même taille : défaut possible de
   l'app du Mac, hors du code de la phase 4.
 - **m1.** `FloatingPanel` : un tracker nil donnerait un pointeur nil (repli sur l'écran principal), sans effet hors tests.
@@ -163,8 +166,9 @@ l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, g
 - **m9.** Seuil de 3 600 s non testé à la limite : un mutant `>=` survit (une seconde d'écart).
 - **m10.** Départage des groupes par nom du Mac, à publication égale, non testé (deux Mac : cas rare).
 - **m11a.** `aWakeDuring…` synchronisé par une boucle de `Task.yield` bornée (30 passages verts sous charge).
-- **m11b (phase 5).** Chargement et écriture du cache synchrones sur l'acteur principal ; coût couvert par la mesure de
-  fraîcheur (0,06 s), à revoir avec les widgets.
+- **m11b (phase 5) — fait (07/12/2026).** Chargement et écriture du cache synchrones sur l'acteur principal ; coût
+  couvert par la mesure de fraîcheur (0,06 s), à revoir avec les widgets. Fait en phase 5 : le fichier passe par un
+  acteur `DisqueCache`, hors de l'acteur principal.
 - **m12.** Limites de longueur du filtre du journal (24, 48, 8 mots) sans test ni mutant.
 - **m15.** Ordre de `modifies` non déterministe (dictionnaire), sans effet sur l'état.
 - **m16.** Aucun test d'un nom de type de plus de 48 caractères ; le plafond est tenu par `reduire`.
@@ -174,4 +178,23 @@ l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, g
 - **m22.** La ligne de liste ne lit pas le libellé d'avertissement de `Signes` (le résumé lu porte déjà le texte d'échec).
 - **m23.** Titre et avancement de phase non testés ; clé de dépliage des tâches positionnelle.
 - **m24.** Noms d'enregistrement en dur dans `captures.sh` ; une dérive de `RecordNaming` le ferait échouer bruyamment.
+
+## Phase 5 de l'iPhone : reste du banc et mineurs reportés (08/12/2026)
+
+**Statut :** à reprendre avec la phase 6 ou la prochaine version. Aucun ne change ce que l'iPhone affiche ou notifie.
+
+- **Volume des notifications.** Djoko a coupé les notifications de l'app le 07/12, après 85 notifications en quatre
+  heures, dont 22 dans la dernière demi-heure (une par attente, de toutes les sessions). Raison à recueillir ; pistes :
+  regrouper, ou ne notifier qu'au-delà d'une attente de quelques minutes.
+- **Abonnement de l'essai de la phase 1.** Un abonnement `attentes:requete` reste dans l'environnement Development : à
+  retirer depuis la console CloudKit.
+- **Journal.** `refus=production` ne reconnaît pas le refus « Syntax error in request » (code 12) d'un abonnement de
+  requête non déployé ; avertissement de compilation `try?` inutilisé dans `JournalFichier.swift:42`.
+- **Widgets.** `texteAccessible` ne dit pas l'âge des attentes ; la ligne d'attente du moyen n'est pas regroupée en un
+  élément d'accessibilité, ni éprouvée à l'exécution ; la réserve « 00 minutes » dépend de la région `fr` de l'extension
+  sans commentaire qui les relie ; aucune assertion automatique sur la forme de l'âge (tenue par les captures).
+- **Extension de notification.** Pas de région déclarée, sans effet connu.
+- **Captures.** L'attendu OCR du scénario `ancienne` lit une phrase qui porte l'heure du passage, et sa lecture varie.
+- **Toucher d'une notification.** L'appel unique de la complétion tient par convention (`FinDeToucher`), pas par le type ;
+  le réveil de fond n'a pas de sonde de fil (son isolation se lit dans le code).
 - **m25.** Captures deux-mac et injoignable sans le cas « finie » (fixture seule).
