@@ -2,15 +2,24 @@
 
 Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune donnée réelle ici.
 
-## Repérer les bancs sur la frise, les étapes faites avec Djoko (idée de Djoko, 04/12/2026)
+## Bancs d'essai : les repérer sur la frise et les lister tous (idée de Djoko, 04/12/2026, complétée le 08/12/2026)
 
 **Statut :** à concevoir.
 
 - **Le besoin** : certaines étapes d'un plan demandent toujours la présence de Djoko : un banc, un geste dans un
   portail ou sur un appareil, une décision. Il veut les voir mises en valeur sur la frise, pour savoir d'un coup d'œil
   qu'une étape se fera avec lui.
-- **Aujourd'hui** : les plans marquent parfois ces étapes dans leur titre, par exemple « **Étape 2 (Djoko) : …** »
-  dans le plan de la phase 1 de l'iPhone. Aucune convention n'est fixée.
+- **Le besoin, ajout du 08/12** : voir dans Jalons la liste exhaustive des bancs d'un chantier, ceux qui sont faits et
+  ceux que le plan prévoit encore, passage par passage, pour savoir où on en est. Exemple : l'essai E2 de la phase 6a
+  de l'iPhone compte déjà cinq passages le 08/12 (app fermée, en arrière-plan, au premier plan, écran verrouillé ou
+  non). Djoko se demande s'il faut une interface exprès pour cette liste.
+- **Aujourd'hui, le marqueur** : les plans écrivent ces étapes « **Étape N (Djoko) : …** », par exemple « Étape 9
+  (Djoko) : E2, les push. » dans le plan 6a. La forme revient dans cinq plans de l'iPhone (phases 1, 3, 5, 6a et 6b),
+  mais aucune règle des plans ne la fixe.
+- **Aujourd'hui, les passages** : dans le plan, un banc est une étape à une seule case, et les passages prévus y sont
+  décrits en puces, sans case. Les passages faits ne sont notés que dans le `progress.md` de l'espace du plan
+  (`.superpowers/sdd/<plan>/`, ignoré par git), une ligne libre par passage (« E2, passage 3 (conditions) : … »).
+  Jalons ne voit donc ni les passages faits ni ceux qui restent.
 - **Les canaux déjà pris** (spec de l'iPhone, § 2) : vert = fait, couleur d'accent = en cours, orange =
   avertissements, gris = à venir ou reporté. Le violet, dernier canal libre, marque depuis la phase 2 une session qui
   attend Djoko. Le marqueur des bancs passera donc plutôt par un glyphe, une forme ou un trait.
@@ -20,7 +29,14 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
      rédaction des plans ;
   3. la différence avec le violet des attentes : le violet dit « on t'attend maintenant », le marqueur dira « cette
      étape se fera avec toi » ;
-  4. l'iPhone : l'instantané publié dans iCloud (phase 3) devra porter le marqueur pour que l'app iOS le montre aussi.
+  4. l'iPhone : l'instantané publié dans iCloud (phase 3) devra porter le marqueur, et la liste des bancs, pour que
+     l'app iOS les montre aussi ;
+  5. la liste : une vue à part (une fenêtre « Bancs » sur le Mac, un onglet dans l'app iOS), un dépli de l'étape sur
+     la frise, ou les deux : la frise dit où tombe un banc, la liste dit lesquels restent et où en sont leurs passages ;
+  6. la source des passages : ceux que le plan prévoit peuvent y devenir des cases sous l'étape du banc ; ceux qui
+     s'ajoutent en route (une reprise après un correctif) demandent un relevé à forme fixe (numéro, conditions,
+     verdict), que Jalons sait lire, à la place des lignes libres de `progress.md` ;
+  7. la portée : les bancs d'un chantier (une spec et ses plans), ou ceux de tous les dépôts suivis.
 
 ## Une frise par backlog, à côté des feuilles de route (idée de Djoko, 07/12/2026)
 
