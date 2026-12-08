@@ -96,7 +96,7 @@ public enum DecideurSuivi {
     }
 
     /// Le plus proche des instants où la décision change sans que rien d'autre ne bouge : fin d'une attente, 7 h 50,
-    /// battement. Nil après une fin ou un arrêt, et quand tout est passé.
+    /// battement, reprise après un refus passager. Nil après une fin ou un arrêt, et quand tout est passé.
     public static func prochainInstant(_ demande: DemandeSuivi, etat: EtatSuivi, attenteDepuis: Date?,
                                        memoire: MemoireSuivi?, maintenant: Date) -> Date? {
         let memoire = memoire.flatMap { $0.jeton == demande.jeton ? $0 : nil }
@@ -107,6 +107,7 @@ public enum DecideurSuivi {
             candidats.append(depuis.addingTimeInterval(Suivi.attenteMaximale))
         }
         if let envoye = memoire?.envoyeLe { candidats.append(envoye.addingTimeInterval(Suivi.battement)) }
+        if let reprendreLe = memoire?.reprendreLe { candidats.append(reprendreLe) }
         return candidats.filter { $0 > maintenant }.min()
     }
 
