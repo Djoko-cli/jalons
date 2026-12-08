@@ -145,7 +145,7 @@ This repository may become public, so `.githooks/` holds a guard that refuses a 
 ### Debugging options
 
 - `-specPath <path>`: follows only this spec, and shows its timeline, without changing the followed list.
-- `-snapshotDir <folder>`: writes `frise.png` (the main timeline, then `frise-2.png`, `frise-3.png`… for the others) and `barre-des-menus.png` (the menu bar icon), without screen recording permission, and `attentes.txt` (what the reading of the session files found: counts and reasons, never a question, a title or a folder).
+- `-snapshotDir <folder>`: writes `frise.png` (the main timeline, then `frise-2.png`, `frise-3.png`… for the others) and `barre-des-menus.png` (the menu bar icon), without screen recording permission, and `attentes.txt` (what the reading of the session files found: counts and reasons, never a question, a title or a folder). Each timeline is captured whole: its window keeps its width and its top, and grows down to the end of the timeline (phases unfolded as on opening), even beyond the height of the screen, never below its usual 660 points. `frises.txt` gives each image's size in points and says whether its timeline is whole, cut, or of unknown height. A capture never changes the remembered size and place of a timeline.
 - `-quitAfterSnapshot`: quits once the images are written.
 - `-appearance light|dark`: forces the appearance of the snapshots (with `-snapshotDir`).
 - `-settingsSuite <name>`: reads and writes the settings in this `UserDefaults` suite.
@@ -318,7 +318,7 @@ Ce dépôt peut devenir public. Son dossier `.githooks/` contient un garde qui r
 ### Options de mise au point
 
 - `-specPath <chemin>` : suit cette seule spec, et affiche sa frise, sans changer la liste suivie.
-- `-snapshotDir <dossier>` : écrit `frise.png` (la frise principale, puis `frise-2.png`, `frise-3.png`… pour les autres) et `barre-des-menus.png` (l'icône de la barre des menus), sans autorisation d'enregistrement d'écran, et `attentes.txt` (ce que la lecture des fiches de session a trouvé : des comptes et des raisons, jamais une question, un titre ou un dossier).
+- `-snapshotDir <dossier>` : écrit `frise.png` (la frise principale, puis `frise-2.png`, `frise-3.png`… pour les autres) et `barre-des-menus.png` (l'icône de la barre des menus), sans autorisation d'enregistrement d'écran, et `attentes.txt` (ce que la lecture des fiches de session a trouvé : des comptes et des raisons, jamais une question, un titre ou un dossier). Chaque frise est capturée entière : sa fenêtre garde sa largeur et son haut, et s'allonge jusqu'au bas de la frise (phases dépliées comme à l'ouverture), même au-delà de la hauteur de l'écran, jamais sous ses 660 points habituels. `frises.txt` donne la taille de chaque image en points et dit si sa frise y est entière, coupée ou de hauteur inconnue. Une capture ne change jamais la taille ni la place retenues d'une frise.
 - `-quitAfterSnapshot` : quitte une fois les images écrites.
 - `-appearance light|dark` : force l'apparence des images (avec `-snapshotDir`).
 - `-settingsSuite <nom>` : lit et écrit les réglages dans cette suite de `UserDefaults`.
