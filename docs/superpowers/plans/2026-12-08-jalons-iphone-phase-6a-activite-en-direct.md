@@ -899,7 +899,7 @@ Règles :
 - **`PublicationSetup.make`** crée le suivi après l'éditeur, avec le même magasin, et le démarre ; aucun refus n'en crée
   un.
 
-- [ ] **Étape 1 : écrire les tests, rouges.** Avec un lecteur, un envoyeur, une clé et une horloge factices, et l'entrée
+- [x] **Étape 1 : écrire les tests, rouges.** Avec un lecteur, un envoyeur, une clé et une horloge factices, et l'entrée
   d'une feuille inventée :
   - `withoutADemandeNothingIsSent` ;
   - `aNewDemandeIsSentAtTheFirstEvaluation` : `update`, priorité 10, en-tête `apns-topic`, `content-state` égal à
@@ -938,8 +938,8 @@ Règles :
   - `theSuiviStartsOnlyAfterEveryGuard` : un refus de droits, d'identité ou de verrou ne crée ni magasin ni suivi.
 
   Commit des tests, bilan rouge.
-- [ ] **Étape 2 : implémenter**, puis la suite verte.
-- [ ] **Étape 3 : mutations**, une ligne par règle. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte.
+- [x] **Étape 3 : mutations**, une ligne par règle. Au moins :
   - menu dit sans demande ;
   - évaluation concurrente permise ;
   - clé non relue à la relecture ;
@@ -947,7 +947,7 @@ Règles :
   - suivi créé avant le verrou ;
   - jeton écrit au journal ;
   - borne des 300 s en `>=`.
-- [ ] **Étape 4 : commit.**
+- [x] **Étape 4 : commit.**
 
 ### Tâche 6 : l'iPhone — réglage, démarrage, jeton, fin (`JalonsLecture`, `iPhone/`)
 
