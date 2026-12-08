@@ -122,10 +122,27 @@ import Testing
         #expect(try parse(["turnWrapUp": wrapUp()]).wait == nil)
     }
 
-    @Test func aFailedSummaryWaitsForNothingEvenWithAWrapUpQuestion() throws {
-        #expect(try parse(["postTurnSummary": SessionFixtures.summary("failed")]).wait == nil)
-        #expect(try parse(["postTurnSummary": SessionFixtures.summary("failed"), "turnWrapUp": wrapUp("Une question ?")])
-                .wait == nil)
+    /// Un tour en échec est pour Djoko, comme l'app le juge (choix de Djoko, 08/12/2026) : sa question s'il en pose une,
+    /// celle de la boîte d'abord, puis celle du résumé ; sinon une relecture.
+    @Test func aFailedTurnAsksItsWrapUpQuestionFirst() throws {
+        let record = try parse(["postTurnSummary": SessionFixtures.summary("failed", question: "Question du résumé ?"),
+                                "turnWrapUp": wrapUp("Revenir en arrière ?")])
+        #expect(record.wait == .question("Revenir en arrière ?"))
+    }
+
+    @Test func aFailedTurnAsksItsSummaryQuestionWithoutWrapUpQuestion() throws {
+        #expect(try parse(["postTurnSummary": SessionFixtures.summary("failed", question: "Réessayer ?")]).wait
+                == .question("Réessayer ?"))
+        #expect(try parse(["postTurnSummary": SessionFixtures.summary("failed", question: "Réessayer ?"),
+                           "turnWrapUp": wrapUp()]).wait == .question("Réessayer ?"))
+    }
+
+    @Test func aFailedTurnWithoutQuestionIsToReviewUntilSeen() throws {
+        #expect(try parse(["postTurnSummary": SessionFixtures.summary("failed")]).wait == .review)
+        #expect(try parse(["postTurnSummary": SessionFixtures.summary("failed"), "turnWrapUp": wrapUp("  ")]).wait == .review)
+        let seen = try parse(["postTurnSummary": SessionFixtures.summary("failed"), "lastActivityAt": end,
+                              "lastTurnEdgeAt": end, "lastFocusedAt": end + 1])
+        #expect(seen.silenced == .seen)
     }
 
     @Test func needInputIsAQuestion() throws {

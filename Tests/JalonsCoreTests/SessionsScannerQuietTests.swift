@@ -133,6 +133,31 @@ import Testing
         #expect(try record(idle: 60, category: "blocked")?.wait == .question("Une question ?"))
     }
 
+    /// Le scanner garde la lecture d'une transcription d'une lecture des fiches à l'autre : une transcription de même taille
+    /// et de même date n'est pas relue (16 Mo au plus par transcription, relus seulement quand elle change).
+    @Test func aTranscriptUnchangedInSizeAndDateIsNotReadAgain() throws {
+        let folder = try SessionsFolder()
+        defer { folder.remove() }
+        let transcripts = try TranscriptsFolder()
+        defer { transcripts.remove() }
+        try folder.write(fiche("review_ready"), name: "local_mere.json")
+        let start = TranscriptsFolder.preamble("conv-mere") + [TranscriptsFolder.user("Le brief")]
+        let path = SessionBriefs.encodedFolder("/essai/depot")
+        // Une date ronde, posée après chaque écriture : une date relue au-delà de la microseconde ne revient pas à l'identique.
+        let date = Date(timeIntervalSince1970: 1_796_000_000)
+        let url = try transcripts.write(conversation: "conv-mere", folder: path,
+                                        lines: start + [AgentLines.launch("agent-1"), AgentLines.queued("agent-2")])
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        var scanner = SessionsScanner(directory: folder.root, agents: SessionAgents(directory: transcripts.root))
+        let first = scanner.scan(now: now).records.first { $0.id == "local_mere" }
+        #expect(first?.silenced == .working)
+        try transcripts.write(conversation: "conv-mere", folder: path,
+                              lines: start + [AgentLines.launch("agent-1"), AgentLines.queued("agent-1")])
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        let second = scanner.scan(now: now).records.first { $0.id == "local_mere" }
+        #expect(second?.silenced == .working)
+    }
+
     @Test func theReportCountsTheSilencedReviews() throws {
         let folder = try SessionsFolder()
         defer { folder.remove() }

@@ -124,10 +124,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   comme l'app Claude les montre (règle relevée dans son code le 08/12/2026) :
   - `postTurnSummary.status_category` = `blocked` ou `need_input` : **t'attend**, avec la question `needs_action` ;
   - `review_ready` : **à relire** ;
-  - `completed`, `failed`, `waiting`, ou absent : rien ;
+  - `completed`, `waiting`, ou absent : rien ;
+  - `failed`, un tour en échec que l'app juge digne d'une notification : **t'attend** avec sa question s'il en pose une
+    (celle de la boîte de fin de tour d'abord, comme dans l'app, sinon `needs_action`), sinon **à relire** *(choix de
+    Djoko, 08/12/2026, après la relecture finale)* ;
   - quand la session a posé sa boîte de fin de tour (`turnWrapUp`), sa question (`needsUser`) l'emporte : **t'attend**
-    avec cette question ; une boîte sans question change `blocked` ou `need_input` en **à relire** ; un échec reste un
-    échec. *(constaté le 08/12/2026 : 8 sessions non archivées sur 110 changent ainsi de catégorie)*
+    avec cette question ; une boîte sans question change `blocked` ou `need_input` en **à relire**. *(constaté le 08/12/2026 : 8 sessions non archivées sur 110 changent ainsi de catégorie)*
 - « À relire » veut dire qu'une session a rendu à Djoko un compte rendu qu'il n'a pas encore vu. Il se tait *(choix de
   Djoko, 08/12/2026, après des « à relire » nombreux pour des sessions qui attendaient la relecture de leur propre
   agent)* :
@@ -151,6 +153,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     peut tourner des jours.
   - « T'attend » ne change pas : une question attend sa réponse, vue ou non, travail ou non *(choix de Djoko,
     08/12/2026)*.
+  - Limites connues *(relecture finale, 08/12/2026)* : une vraie question que l'app classe `review_ready` (posée en
+    texte, hors de la boîte de fin de tour ; constaté au banc de la phase 2) suit la règle des relectures et disparaît
+    une fois la session ouverte, aucun champ de la fiche ne la distinguant ; une session annexe qui attend Djoko en plein
+    tour (une autorisation, une question posée en cours de tour) garde `turnOpenAt` et compte comme au travail, si bien
+    que sa mère se tait jusqu'à 4 h après sa dernière activité ; un agent arrêté parce que l'app a quitté tait sa
+    session jusqu'à 4 h après son lancement (piste au backlog : la date de lancement de l'app).
 - Rattachement par les dossiers de la session : ceux où elle a déplacé son shell (`shellFolders`, le dernier ajouté en
   tête : constaté le 03/12), puis son `cwd`, où elle a commencé, car le `cwd` d'une fiche ne suit pas un `cd`
   (constaté le 02/12 : une session lancée depuis `~/Dev` garde ce dossier). Pour chaque feuille, le plus récent de ces
@@ -387,8 +395,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   question peut être classée « à relire ».
 - **Constaté** (fiches de session et code de l'app Claude, 08/12) : l'app met `lastFocusedAt` à l'heure quand la vue
   d'une session devient visible (et quand elle la désarchive ou la copie), jamais à la fin d'un tour ; sur 110 sessions
-  non archivées, 9 des 12 « à relire » et 30 des 33 « t'attend » avaient été ouvertes après la fin de leur tour, et les
-  7 autres peu avant (jusqu'à 6 sans autre session ouverte entre-temps : Djoko les regardait sans doute finir). Le
+  non archivées (12 h 59), 9 des 12 « à relire » et 30 des 33 « t'attend » avaient été ouvertes après la fin de leur
+  tour ; à 13 h 04, les 7 attentes non vues l'avaient toutes été peu avant leur fin (jusqu'à 6 sans autre session
+  ouverte entre-temps : Djoko les regardait sans doute finir). Le
   statut que montre l'app tient compte de la boîte de fin de tour (§ 2) ; le résumé porte un champ `asks_user` (3
   fiches sur 98), que Jalons ne lit pas.
 - **Supposé** : l'ordre de `shellFolders`, le dernier dossier ajouté en tête et un dossier revu sans remonter (constaté

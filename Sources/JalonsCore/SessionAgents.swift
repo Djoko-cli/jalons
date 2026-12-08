@@ -106,10 +106,11 @@ public struct SessionAgents: Sendable {
         return out
     }
 
-    /// Les tâches dont un texte est la notification de fin.
+    /// Les tâches dont un texte est la notification de fin. L'identifiant ne sert qu'à apparier un lancement et son retour,
+    /// jamais à former un chemin : il est pris tel quel, comme celui du lancement.
     static func notifiedTasks(in text: String) -> Set<String> {
         guard text.contains("<task-notification>") else { return [] }
-        return Set(text.matches(of: #/<task-id>([A-Za-z0-9_\-]+)</task-id>/#).map { String($0.output.1) })
+        return Set(text.matches(of: #/<task-id>([^<]+)</task-id>/#).map { String($0.output.1) })
     }
 
     /// Une heure ISO 8601 des transcriptions, avec ou sans fraction de seconde.

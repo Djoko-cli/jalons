@@ -37,7 +37,8 @@ public struct SessionRecord: Sendable, Equatable {
     public var citations: Set<String>?
     /// Pourquoi une relecture n'est pas montrée ; nil si rien ne la tait.
     public var silenced: WaitSilence?
-    /// Son tour est ouvert (`turnOpenAt`) : elle travaille.
+    /// Son tour est ouvert (`turnOpenAt`) : elle travaille, ou attend Djoko en plein tour (une autorisation, une question
+    /// posée en cours de tour), ce que la fiche ne distingue pas.
     public var isRunning: Bool
     /// Elle a été lancée par une autre session (`spawnedFrom`), pas copiée par Djoko (`userFork`).
     public var isSideSession: Bool
@@ -88,18 +89,24 @@ public enum SessionReadError: Error, Sendable, Equatable {
 /// « rien ne t'attend ». Une fiche archivée est lue sans juger son résumé, puisque Jalons l'ignore.
 public enum SessionFile {
     /// Les statuts connus du résumé du dernier tour : relevés sur le disque le 29/11 et le 02/12/2026 (`completed`, `blocked`,
-    /// `review_ready`), et dans le code de l'app le 08/12/2026 (`need_input`, une question ; `failed` et `waiting`, rien
-    /// pour Djoko).
+    /// `review_ready`), et dans le code de l'app le 08/12/2026 (`need_input`, une question ; `failed`, un échec, pour Djoko
+    /// comme pour l'app ; `waiting`, rien pour Djoko).
     static let knownStatuses: Set<String> = ["completed", "blocked", "review_ready", "need_input", "failed", "waiting"]
 
     /// Ce que la session attend, comme l'app le montre (règle relevée dans son code le 08/12/2026) : quand la session a posé
     /// sa boîte de fin de tour (`turnWrapUp`), la question de la boîte (`needsUser`) fait attendre Djoko, et une boîte sans
-    /// question change en relecture une question du résumé ; un échec reste un échec.
+    /// question change en relecture une question du résumé. Un tour en échec, que l'app juge digne d'une notification, est
+    /// pour Djoko (choix de Djoko, 08/12/2026) : sa question s'il en pose une, celle de la boîte d'abord comme dans l'app,
+    /// sinon une relecture.
     static func shownWait(status: String?, summaryQuestion: String?, wrapUpQuestion: String?,
                           hasWrapUp: Bool) -> SessionWaitKind? {
+        if status == "failed" {
+            let question = wrapUpQuestion ?? summaryQuestion ?? ""
+            return question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .review : .question(question)
+        }
         var shown = status
         var question = summaryQuestion ?? ""
-        if hasWrapUp, status != "failed" {
+        if hasWrapUp {
             if let wrapUpQuestion {
                 shown = "blocked"
                 question = wrapUpQuestion

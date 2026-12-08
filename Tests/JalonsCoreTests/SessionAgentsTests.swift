@@ -172,6 +172,11 @@ enum AgentLines {
                          AgentLines.launch("agent-1", at: "2026-12-08T09:02:00.000Z")]))
     }
 
+    /// L'identifiant d'un agent sert seulement à apparier son lancement et son retour : n'importe quel caractère.
+    @Test func anAgentIdentifierOfAnyFormComesBack() throws {
+        #expect(try !out([AgentLines.launch("agent.1@essai"), AgentLines.queued("agent.1@essai")]))
+    }
+
     @Test func withoutTranscriptNoAgentIsOut() throws {
         let transcripts = try TranscriptsFolder()
         defer { transcripts.remove() }
