@@ -45,7 +45,7 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 
 ## Dépôts à plusieurs specs : alerte permanente, attentes sur la mauvaise frise (retour de Djoko, 07/12/2026)
 
-**Statut :** à corriger.
+**Statut :** fait (08/12/2026), banc tenu avec Djoko sur ses vraies feuilles.
 
 Constaté sur un dépôt qui porte deux specs, dont les plans partagent le même `docs/superpowers/plans/`.
 
@@ -61,6 +61,22 @@ Constaté sur un dépôt qui porte deux specs, dont les plans partagent le même
   celle de la session qui l'a lancée.
 - **Cartes sans contexte.** La carte d'attente montre la question seule ; le titre de la session n'apparaît qu'au
   survol (`TimelineView.swift`, `.help`). Piste : le titre de la session au-dessus de la question.
+
+Décisions de Djoko (07/12/2026), d'après un relevé des dépôts qui portent plusieurs specs :
+
+- **Un plan va à sa spec par le sujet des noms.** Le sujet d'un plan est ce qui suit sa date, avant `phase-N` ; celui
+  d'une spec, son nom sans date ni `-design` ; le plus long l'emporte. Sans sujet reconnu (les plans nommés par leur
+  phase seule, comme ceux des dépôts dont les autres specs sont des specs de phase), le plan va à la seule spec du
+  dossier qui a une feuille de route ; entre deux feuilles de route, il est « à rattacher », jamais compté. Les plans
+  des autres specs ne sont ni comptés ni signalés.
+- **Une attente va à la frise de la spec pour laquelle travaille sa session** : celle que cite son premier message
+  (son brief, lu dans la transcription locale de Claude Code, dont Jalons ne garde que les noms de fichiers `.md`),
+  sinon celle de sa session mère (`spawnedFrom` de la fiche), en remontant ; la copie d'un plan l'emporte, comme
+  avant. Une spec que Jalons ne suit pas ne montre ses attentes nulle part. Sans spec nommée, la règle d'avant.
+- **La carte d'une question porte le titre de sa session** au-dessus de la question, sur le Mac et l'iPhone.
+- **Une spec suivie dans plusieurs copies** (constaté au banc du 08/12/2026, une spec suivie dans une ancienne
+  copie et dans la copie principale) : la frise de la copie où travaille la session porte l'attente, les autres y
+  renvoient.
 
 ## Widgets de l'iPhone : choisir la feuille affichée (idée de Djoko, 07/12/2026)
 
