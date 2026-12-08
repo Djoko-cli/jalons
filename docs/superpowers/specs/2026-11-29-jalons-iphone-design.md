@@ -48,16 +48,22 @@ indiquée.
 | Tâche cochée sur le Mac | Visible sur l'iPhone, app au premier plan, en moins de 30 s | Phase 4, au banc |
 | Plan qui se met à attendre | Notification sur l'iPhone en moins de 1 min, Mac réveillé | Phase 1 (iCloud seul : constaté, moins de 1 s), phase 5 (de bout en bout) |
 | Une notification par attente | Jamais deux pour la même attente, même si le Mac republie ou redémarre | Phase 5, au banc |
+| Volume des notifications (remplace les deux lignes précédentes à la version 0.7.0) | Rien sur l'iPhone quand Djoko est devant le Mac (activité il y a moins de 5 min, session ouverte) ; absent, une attente qui dure 2 min se notifie, une seule fois ; au plus une alerte sonore toutes les 15 min, entre deux une mise à jour silencieuse, jamais de rappel ; une seule notification de Jalons dans le centre, qui compte les attentes de 2 min ou plus, baisse en silence quand l'une se règle, et part quand il n'en reste plus | Phase 6b, au banc |
 | Attente résolue | Disparaît de l'app en moins de 30 s au premier plan, et dès son ouverture sinon ; des widgets à leur prochain rafraîchissement accordé par iOS (15 à 60 min), aussitôt à l'ouverture de l'app ou à l'arrivée d'une autre attente ; sa notification s'efface du centre de notifications à la lecture suivante de l'app ou de l'extension de notification | Phase 5, au banc |
 | Heure des widgets | Chaque widget montre l'heure de ses données, en orange avec le triangle au-delà de 1 h | Phase 5, au banc |
 | Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
 | Mêmes signes qu'au Mac | Mêmes glyphes et mêmes couleurs pour un même état | Phase 4, captures côte à côte |
-| Activité en direct | N'apparaît que si Djoko la demande ; finit d'elle-même | Phase 6 |
+| Activité en direct | N'apparaît que si Djoko la demande ; dit « t'attend » dès qu'une attente du plan naît, reprend si elle se règle en moins de 2 min, finit sinon ; finit aussi d'elle-même au plan fini et à 7 h 50 ; reste 15 min sur l'écran verrouillé après sa fin ; son heure passe à l'orange 1 h après le dernier envoi du Mac | Phase 6a, au banc |
 
 La disparition de la notification d'une attente résolue est un choix perçu, confirmé par Djoko à la validation (29/11).
 Le délai des widgets pour une attente résolue est le choix de Djoko du 07/12/2026 (N1 du plan de la phase 5). La spec
 disait « en moins de 1 min ». Le banc de la phase 4 et la documentation d'Apple ont montré qu'aucun réveil n'est
 garanti en arrière-plan (« Risques »).
+
+Le volume des notifications est le choix de Djoko du 08/12/2026 (D5 du plan 6b). Il avait coupé les notifications le
+07/12, après 85 en quatre heures, pour quatre raisons à la fois : des « à relire » inutiles, des attentes brèves, sa
+présence devant le Mac, trop de sessions en même temps. Les durées et la disparition de l'Activité sont ses choix du même
+jour (D1 à D3 du plan 6a).
 
 ## Contraintes
 
@@ -309,6 +315,23 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   déploiement. **Pour l'abonnement de zone de l'app iOS**
   (phase 4), le banc l'a créé en Production du premier coup (voir « Risques »).
 
+- **Volume** *(choix de Djoko, 08/12/2026 ; plan 6b, D5, D10 et D11)*. Le Mac décide des alertes, l'iPhone les montre :
+  - devant le Mac (session ouverte, entrée il y a moins de 5 min, lus comme macstatusd : inactivité du système et verrou
+    de session), rien sur l'iPhone ;
+  - absent, une attente qui dure 2 min et n'a pas été annoncée se notifie ; en quittant le Mac, ce qui attend depuis
+    2 min part en une alerte ; une attente annoncée ne sonne plus, et rien ne sonne sans attente nouvelle (pas de
+    rappel) ;
+  - au plus une alerte sonore toutes les 15 min ; entre deux, une mise à jour silencieuse (niveau passif posé par
+    l'extension) ; le texte compte les attentes de 2 min ou plus : « 3 plans t'attendent — <feuille> : <question> »,
+    celles de la plus récente ; une attente plus jeune n'est ni comptée ni nommée ;
+  - absent, quand une attente annoncée se règle et que d'autres attendent encore, une mise à jour silencieuse donne le
+    bon compte ; devant le Mac, rien ne s'écrit, et la mise à jour attend son départ ;
+  - la notification quitte le centre quand plus aucune attente n'a 2 min, à la lecture suivante et passé 60 s ;
+    l'iPhone n'en garde qu'une, la plus récente ; la mémoire des alertes survit à un redémarrage de Jalons ;
+  - le Mac écrit un enregistrement `Alerte` par alerte (création = notification) et efface la précédente ; l'abonnement
+    `jalons-alertes` remplace `jalons-attentes`, que la nouvelle app retire ; une alerte reste sur une lecture
+    incomplète des fiches, comme une attente.
+
 ### 5. Les widgets
 
 - Écran verrouillé : un widget rond, l'anneau de la principale comme dans la barre des menus ; un widget rectangulaire,
@@ -346,6 +369,25 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - Fin d'elle-même : plan fini, plan qui attend Djoko (la notification prend le relais), ou limite d'iOS (8 h).
 - Le jeton de push de l'Activité va de l'iPhone au Mac par iCloud : l'iPhone dépose ce jeton, rien d'autre, et le Mac
   reste seul à décider de l'état. Clé APNs de l'équipe : celle du relais de Platine ou une neuve, à trancher en phase 6.
+- **Tranché le 08/12/2026** *(choix de Djoko, plan 6a)* :
+  - la clé est neuve, limitée au bac à sable et au sujet de l'app de l'iPhone, rangée en
+    `~/Library/Application Support/Jalons/APNs/AuthKey_<identifiant>.p8` (dossier 700, fichier 600 ou 400, contrôlés
+    par Jalons, qui refuse toute autre forme et le dit dans son menu) ; l'équipe se lit dans la signature de Jalons ;
+  - seules les attentes du plan suivi comptent : l'Activité dit « t'attend » dès qu'une naît, reprend si elle se règle
+    en moins de 2 min, et finit à 2 min sinon, quand la notification peut prendre le relais *(D9)* ; à sa fin, elle
+    quitte la Dynamic Island aussitôt et reste 15 min sur l'écran verrouillé ; le Mac la termine lui-même à 7 h 50, au
+    lieu des 4 h qu'iOS laisse après 8 h ;
+  - un réglage « Suivre un plan en direct », coupé par défaut ; un bouton « Suivre en direct » dans la frise, qui liste
+    les plans non finis ; une seule Activité à la fois ;
+  - contenu : l'anneau du plan, « Phase 6 · plan 6a · tâche 5 sur 9 », le titre de la tâche, « Mac à 16:05 », en
+    orange avec le triangle une heure après le dernier envoi ; pendant une attente, « Plan 6a t'attend » et la main
+    violette ; fins « Plan 6a fini », « Plan 6a t'attend », « Plan introuvable sur le Mac », « Suivi arrêté après
+    7 h 50 », et sans lettre de plan « Phase 1 : plan fini », « Phase 1 : le plan t'attend » ;
+  - un enregistrement `Suivi` (nom `suivi`, zone `Jalons`) porte jeton, feuille, Mac de la feuille, plan, début,
+    environnement et identifiant de l'Activité ; le Mac le lit toutes les 60 s, et ignore une demande qui vise un autre
+    Mac ; il envoie en priorité 10 au changement de tâche, de phase ou d'étape et à chaque fin, en priorité 5 quand seules
+    les cases changent et toutes les 20 min sans changement *(D8)* ; l'état initial vient de l'instantané publié, par la
+    même fonction que celle du Mac.
 
 ### 7. Signature et publication
 
@@ -471,6 +513,27 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - **Constaté** (06/12/2026, témoins du plan de la phase 4) : `JalonsCore` et `JalonsSnapshot` compilent pour iOS,
   dans un projet XcodeGen qui référence le paquet par chemin local ; une app iOS non signée s'installe, se lance et se
   capture dans le simulateur iOS 27.0.
+- **Constaté** (Apple, pages d'ActivityKit et d'APNs, lues le 08/12/2026) :
+  - en-têtes et clés d'une push d'Activité : `liveactivity`, sujet `<identifiant>.push-type.liveactivity`, `timestamp`,
+    `event`, `content-state`, `stale-date`, `dismissal-date` ;
+  - le système décode `content-state` sans stratégie particulière, d'où un état sans date (`calculeLe` en secondes) ;
+  - la priorité 10 compte dans un budget horaire, la priorité 5 non ;
+  - 4 Ko de données au plus ;
+  - JWT ES256 renouvelé entre 20 et 60 min ;
+  - clés APNs limitables à un environnement ou à un sujet.
+- **Constaté** (sondes du 08/12/2026, plan 6a) :
+  - l'équipe se lit dans la signature de la Jalons installée ;
+  - CryptoKit lit une clé P-256 au format `.p8` et signe en ES256 ;
+  - APNs répond en HTTP/2 à URLSession (statut 403 et `{"reason":"InvalidProviderToken"}` pour une clé inventée) ;
+  - l'inactivité du Mac et le verrou de session se lisent sans autorisation.
+- **Supposé** : une extension de service qui pose `interruptionLevel = .passive` rend la notification silencieuse ; à
+  constater à la Tâche 1 du plan 6b, avant la règle du volume.
+- **Supposé** : la case cochée sur le Mac paraît sur l'écran verrouillé en moins d'une minute, par une push de priorité
+  10 ; à mesurer au banc du plan 6a.
+- **Constaté** (Apple, « Displaying live data with Live Activities », lu le 08/12/2026) : une Activité vit 8 h au plus,
+  puis reste jusqu'à 4 h de plus sur l'écran verrouillé. Si le Mac dort à 7 h 50 et que l'app ne tourne pas, la fin
+  vient donc d'iOS à 8 h, et l'Activité peut rester jusqu'à 4 h à son dernier état, son heure en orange ; l'app la
+  termine à son prochain lancement ou retour au premier plan (plan 6a, I4).
 
 ## Laissé au constructeur
 
@@ -486,7 +549,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - [x] Phase 3 : publication de l'état dans iCloud
 - [x] Phase 4 : app iOS, liste et frises
 - [x] Phase 5 : notifications et widgets
-- [ ] Phase 6 : Activité en direct, en option
+- [ ] Phase 6 : Activité en direct en option, volume des notifications et version
 
 La phase 1 est un essai témoin, avec des critères de sortie chiffrés :
 
