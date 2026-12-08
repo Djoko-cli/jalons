@@ -797,7 +797,7 @@ Règles :
   - `renouvelerConnexion()` remplace la session : une clé neuve ne réemploie jamais une connexion ouverte avec
     l'ancienne.
 
-- [ ] **Étape 1 : écrire les tests, rouges.** Dans `CleAPNsTests`, avec une clé créée par `P256.Signing.PrivateKey()`,
+- [x] **Étape 1 : écrire les tests, rouges.** Dans `CleAPNsTests`, avec une clé créée par `P256.Signing.PrivateKey()`,
   écrite en `pemRepresentation` dans un dossier temporaire :
   - `aSingleKeyWithMode600Loads` ;
   - `aKeyWithMode400Loads` ;
@@ -829,8 +829,8 @@ Règles :
     recherche trouve le jeton dans une chaîne qui le contient (observation 0284).
 
   Commit des tests, bilan rouge.
-- [ ] **Étape 2 : implémenter**, puis la suite verte.
-- [ ] **Étape 3 : mutations**, une ligne par règle. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte.
+- [x] **Étape 3 : mutations**, une ligne par règle. Au moins :
   - droits testés par `& 0o007` seulement ;
   - fichier sans identifiant accepté ;
   - 3 000 changé en 3 600 ;
@@ -838,7 +838,7 @@ Règles :
   - `localizedDescription` dans le transport ;
   - contrôle hexadécimal retiré ;
   - miroir par défaut rétabli.
-- [ ] **Étape 4 : commit.**
+- [x] **Étape 4 : commit.**
 
 ### Tâche 5 : le suivi sur le Mac (`Sources/Jalons`)
 
