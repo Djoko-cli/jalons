@@ -132,6 +132,23 @@ private func loaded(_ result: Result<CleAPNs, ProblemeCle>) -> CleAPNs? {
         }
     }
 
+    @Test func aSymbolicLinkWithTheModeOfAKeyIsRefused() throws {
+        try withFolder { dehors in
+            let cible = try writeKey(in: dehors, named: "cible.p8", mode: 0o600)
+            try withFolder { folder in
+                let lien = folder.appendingPathComponent("AuthKey_\(keyID).p8")
+                try FileManager.default.createSymbolicLink(at: lien, withDestinationURL: cible)
+                // le lien lui-même passe en 600 : les droits ne le refusent plus, seul le contrôle du type le refuse
+                #expect(lchmod(lien.path, 0o600) == 0)
+                var infos = stat()
+                #expect(lstat(lien.path, &infos) == 0)
+                #expect(infos.st_mode & S_IFMT == S_IFLNK)
+                #expect(Int(infos.st_mode & 0o777) == 0o600)
+                #expect(problem(CleAPNs.charger(dossier: folder)) == .droits)
+            }
+        }
+    }
+
     @Test func aFolderOpenToOthersIsRefused() throws {
         for mode in [0o755, 0o750, 0o705] {
             try withFolder(mode: mode) { folder in
