@@ -111,6 +111,27 @@ private func loaded(_ result: Result<CleAPNs, ProblemeCle>) -> CleAPNs? {
         }
     }
 
+    @Test func aKeyThatIsASymbolicLinkIsRefused() throws {
+        try withFolder { dehors in
+            let cible = try writeKey(in: dehors, named: "cible.p8", mode: 0o600)
+            try withFolder { folder in
+                let lien = folder.appendingPathComponent("AuthKey_\(keyID).p8")
+                try FileManager.default.createSymbolicLink(at: lien, withDestinationURL: cible)
+                // le lien mène bien à un fichier en 600 : seul le lien explique le refus
+                var infos = stat()
+                #expect(stat(lien.path, &infos) == 0)
+                #expect(Int(infos.st_mode & 0o777) == 0o600)
+                #expect(problem(CleAPNs.charger(dossier: folder)) == .droits)
+            }
+            // le témoin : le même fichier, posé en vrai fichier en 600 dans le dossier, se charge
+            try withFolder { folder in
+                let original = try Data(contentsOf: cible)
+                try write(String(decoding: original, as: UTF8.self), in: folder, mode: 0o600)
+                #expect(loaded(CleAPNs.charger(dossier: folder)) != nil)
+            }
+        }
+    }
+
     @Test func aFolderOpenToOthersIsRefused() throws {
         for mode in [0o755, 0o750, 0o705] {
             try withFolder(mode: mode) { folder in
