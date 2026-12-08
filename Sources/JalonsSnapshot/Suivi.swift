@@ -35,7 +35,7 @@ public struct EtatSuivi: Codable, Hashable, Sendable {
 }
 
 /// La demande d'Activité déposée par l'iPhone : jeton, feuille, Mac, plan, début, environnement et identifiant.
-public struct DemandeSuivi: Sendable, Equatable {
+public struct DemandeSuivi: Sendable, Equatable, CustomStringConvertible, CustomReflectable {
     public var jeton: String
     public var feuille: String
     public var mac: String
@@ -54,6 +54,10 @@ public struct DemandeSuivi: Sendable, Equatable {
         self.environnement = environnement
         self.activite = activite
     }
+
+    /// Le jeton ne sort ni par `print`, ni par l'interpolation, ni par `dump`.
+    public var description: String { "DemandeSuivi" }
+    public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .struct) }
 
     /// La demande lue dans un enregistrement, ou nil si un champ manque ou est mal formé : jeton hexadécimal minuscule de
     /// longueur paire (16 à 400), feuille préfixée `feuille-`, plan `.md` sans barre, bornes de longueur, environnement connu.

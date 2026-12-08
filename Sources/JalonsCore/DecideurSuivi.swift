@@ -3,13 +3,17 @@ import JalonsSnapshot
 
 /// Ce que le Mac sait du suivi d'un jeton : le dernier état accepté par APNs (`calculeLe` à 0), l'heure de l'envoi, la
 /// reprise après un refus passager, et si le suivi est clos.
-public struct MemoireSuivi: Sendable, Equatable {
+public struct MemoireSuivi: Sendable, Equatable, CustomStringConvertible, CustomReflectable {
     public var jeton: String
     public var dernierEtat: EtatSuivi?
     public var envoyeLe: Date?
     public var reprendreLe: Date?
     public var finie: Bool
     public var arretee: Bool
+
+    /// Le jeton ne sort ni par `print`, ni par l'interpolation, ni par `dump`.
+    public var description: String { "MemoireSuivi" }
+    public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .struct) }
 
     public init(jeton: String, dernierEtat: EtatSuivi? = nil, envoyeLe: Date? = nil, reprendreLe: Date? = nil,
                 finie: Bool = false, arretee: Bool = false) {
