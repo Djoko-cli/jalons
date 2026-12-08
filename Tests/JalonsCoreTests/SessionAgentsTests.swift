@@ -160,6 +160,18 @@ enum AgentLines {
         #expect(try out([AgentLines.launch("agent-1")] + filler, window: 40_000))
     }
 
+    /// Une fin relue qui commence pile au début d'une ligne la garde entière.
+    @Test func aLineStartingExactlyAtTheReadEndIsKept() throws {
+        let launch = AgentLines.launch("agent-1")
+        #expect(try out([TranscriptsFolder.user("Un message plus ancien"), launch], window: launch.utf8.count + 1))
+    }
+
+    /// Un agent relancé après son retour (le même identifiant) est de nouveau dehors : l'ordre des lignes décide.
+    @Test func anAgentLaunchedAgainAfterItsReturnIsOutAgain() throws {
+        #expect(try out([AgentLines.launch("agent-1"), AgentLines.queued("agent-1", at: "2026-12-08T09:01:00.000Z"),
+                         AgentLines.launch("agent-1", at: "2026-12-08T09:02:00.000Z")]))
+    }
+
     @Test func withoutTranscriptNoAgentIsOut() throws {
         let transcripts = try TranscriptsFolder()
         defer { transcripts.remove() }

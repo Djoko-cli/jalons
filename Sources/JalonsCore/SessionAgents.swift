@@ -26,8 +26,8 @@ public struct SessionAgents: Sendable {
     private struct Reading: Sendable {
         var size: Int?
         var date: Date?
-        var launched: [String: Date]
-        var back: Set<String>
+        /// Les agents dehors à la fin de la lecture, avec l'heure de leur dernier lancement.
+        var out: [String: Date]
     }
 
     public init(directory: URL, window: Int = SessionAgents.window) {
@@ -47,14 +47,10 @@ public struct SessionAgents: Sendable {
             reading = known
         } else {
             guard let data = Self.tail(of: url, bytes: window) else { return false }
-            let found = Self.read(data)
-            reading = Reading(size: values?.fileSize, date: values?.contentModificationDate, launched: found.launched,
-                              back: found.back)
+            reading = Reading(size: values?.fileSize, date: values?.contentModificationDate, out: Self.read(data))
             readings[url.path] = reading
         }
-        return reading.launched.contains { agent, launch in
-            !reading.back.contains(agent) && now.timeIntervalSince(launch) < Self.patience
-        }
+        return reading.out.values.contains { now.timeIntervalSince($0) < Self.patience }
     }
 
     /// Les `bytes` derniers octets d'un fichier, à partir du début d'une ligne.
@@ -63,17 +59,18 @@ public struct SessionAgents: Sendable {
         defer { try? handle.close() }
         guard let size = try? handle.seekToEnd() else { return nil }
         let start = size > UInt64(bytes) ? size - UInt64(bytes) : 0
-        guard (try? handle.seek(toOffset: start)) != nil, let data = try? handle.readToEnd() else { return nil }
+        // Un octet de plus, celui d'avant la fenêtre : un saut de ligne dit qu'elle commence au début d'une ligne.
+        let from = start > 0 ? start - 1 : 0
+        guard (try? handle.seek(toOffset: from)) != nil, let data = try? handle.readToEnd() else { return nil }
         guard start > 0 else { return data }
-        // Une lecture qui commence au milieu d'une ligne en laisse le début.
         guard let newline = data.firstIndex(of: UInt8(ascii: "\n")) else { return Data() }
         return Data(data[data.index(after: newline)...])
     }
 
-    /// Les agents lancés, avec l'heure de leur lancement, et ceux revenus ou arrêtés, lus ligne à ligne.
-    static func read(_ data: Data) -> (launched: [String: Date], back: Set<String>) {
-        var launched: [String: Date] = [:]
-        var back = Set<String>()
+    /// Les agents dehors à la fin des lignes, avec l'heure de leur dernier lancement : lus dans l'ordre, un retour ou un
+    /// arrêt fait rentrer un agent, un nouveau lancement (un agent relancé) le fait ressortir.
+    static func read(_ data: Data) -> [String: Date] {
+        var out: [String: Date] = [:]
         let markers = ["async_launched", "<task-notification>", "task_id"].map { Data($0.utf8) }
         for line in data.split(separator: UInt8(ascii: "\n")) {
             // La plupart des lignes ne parlent pas de tâches : on ne décode que celles qui en nomment une.
@@ -85,24 +82,28 @@ public struct SessionAgents: Sendable {
                     if result["isAsync"] as? Bool == true, result["status"] as? String == "async_launched",
                        let agent = result["agentId"] as? String,
                        let launch = (record["timestamp"] as? String).flatMap(Self.date) {
-                        launched[agent] = launch
+                        out[agent] = launch
                     }
-                    if let task = result["task_id"] as? String, result["task_type"] is String { back.insert(task) }
+                    if let task = result["task_id"] as? String, result["task_type"] is String {
+                        out.removeValue(forKey: task)
+                    }
                 }
                 if let text = (record["message"] as? [String: Any])?["content"] as? String {
-                    back.formUnion(Self.notifiedTasks(in: text))
+                    Self.notifiedTasks(in: text).forEach { out.removeValue(forKey: $0) }
                 }
             case "queue-operation":
-                if let text = record["content"] as? String { back.formUnion(Self.notifiedTasks(in: text)) }
+                if let text = record["content"] as? String {
+                    Self.notifiedTasks(in: text).forEach { out.removeValue(forKey: $0) }
+                }
             case "attachment":
                 if let text = (record["attachment"] as? [String: Any])?["prompt"] as? String {
-                    back.formUnion(Self.notifiedTasks(in: text))
+                    Self.notifiedTasks(in: text).forEach { out.removeValue(forKey: $0) }
                 }
             default:
                 break
             }
         }
-        return (launched, back)
+        return out
     }
 
     /// Les tâches dont un texte est la notification de fin.

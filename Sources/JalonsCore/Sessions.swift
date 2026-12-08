@@ -505,13 +505,15 @@ public struct SessionsScanner: Sendable {
         return SessionsSnapshot(records: records.sorted { $0.id < $1.id }, problem: problem, briefs: count)
     }
 
-    /// Tait la relecture d'une session qui attend encore son propre travail (choix de Djoko, 08/12/2026) : une session
-    /// annexe qu'elle a lancée et dont le tour est ouvert, ou un agent qu'elle a lancé en tâche de fond et qui n'est pas
-    /// revenu (`SessionAgents`). Une annexe qui attend Djoko ne tait pas sa mère : abandonnée, elle la tairait pour toujours.
+    /// Tait la relecture d'une session qui attend encore son propre travail (choix de Djoko, 08/12/2026) : son propre tour
+    /// ouvert (si l'app gardait le résumé du tour précédent), une session annexe qu'elle a lancée et qui travaille, ou un
+    /// agent qu'elle a lancé en tâche de fond et qui n'est pas revenu (`SessionAgents`). Une annexe qui attend Djoko ne tait
+    /// pas sa mère : abandonnée, elle la tairait pour toujours.
     private mutating func silenceWork(_ records: inout [SessionRecord], now: Date, fileManager: FileManager) {
-        let busy = Set(records.filter { !$0.isArchived && $0.isSideSession && $0.isRunning }.compactMap(\.mother))
+        let busy = Set(records.filter { !$0.isArchived && $0.isSideSession && Self.isWorking($0, now: now) }
+            .compactMap(\.mother))
         for index in records.indices where !records[index].isArchived && records[index].wait == .review {
-            var working = busy.contains(records[index].id)
+            var working = Self.isWorking(records[index], now: now) || busy.contains(records[index].id)
             if !working, var reader = agents {
                 working = reader.hasAgentOut(records[index], now: now, fileManager: fileManager)
                 agents = reader
@@ -521,6 +523,13 @@ public struct SessionsScanner: Sendable {
                 records[index].silenced = .working
             }
         }
+    }
+
+    /// Une session au travail : son tour est ouvert (`turnOpenAt`), et elle a agi depuis moins de `SessionAgents.patience`.
+    /// Au-delà, un tour resté ouvert (l'app quittée ou arrêtée en plein tour garde `turnOpenAt` jusqu'à son prochain
+    /// lancement) ne fait plus rien taire.
+    static func isWorking(_ record: SessionRecord, now: Date) -> Bool {
+        record.isRunning && now.timeIntervalSince(record.since) < SessionAgents.patience
     }
 
     /// Lit le brief des sessions qui attendent et de leurs mères (`SessionBriefs.ancestry` au plus), et seulement le

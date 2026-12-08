@@ -15,13 +15,23 @@ import Testing
         return SessionFixtures.data(overrides)
     }
 
-    /// Une session annexe de `local_mere` : au travail (tour ouvert) ou arrêtée, avec un résumé ou sans.
-    private func sideSession(working: Bool, category: String? = nil, forkedByDjoko: Bool = false) -> Data {
+    /// En millisecondes : `seconds` avant `now`.
+    private func millis(before seconds: TimeInterval) -> Double {
+        (now.timeIntervalSince1970 - seconds) * 1000
+    }
+
+    /// Une session annexe de `local_mere` : au travail (tour ouvert, dernière activité `idle` secondes avant `now`) ou
+    /// arrêtée, avec un résumé ou sans.
+    private func sideSession(working: Bool, idle: TimeInterval = 60, category: String? = nil,
+                             forkedByDjoko: Bool = false) -> Data {
         var spawned: [String: Any] = ["sessionId": "local_mere", "taskId": "task_essai", "title": "Session mère",
                                       "sideSession": true]
         if forkedByDjoko { spawned["userFork"] = true }
         var overrides: [String: Any] = ["cliSessionId": "conv-fille", "spawnedFrom": spawned]
-        if working { overrides["turnOpenAt"] = 1_765_184_000_000 }
+        if working {
+            overrides["turnOpenAt"] = millis(before: idle + 600)
+            overrides["lastActivityAt"] = millis(before: idle)
+        }
         if let category { overrides["postTurnSummary"] = SessionFixtures.summary(category, question: "Une question ?") }
         return SessionFixtures.data(overrides)
     }
@@ -99,6 +109,28 @@ import Testing
                                                                                  AgentLines.launch("agent-1")])
         let records = try scan(["local_mere.json": fiche("review_ready")])
         #expect(records["local_mere"]?.wait == .review)
+    }
+
+    /// Un tour resté ouvert sans activité depuis 4 h (l'app quittée ou arrêtée en plein tour) ne fait plus taire la mère.
+    @Test func aSideSessionIdleForFourHoursNoLongerSilencesItsMother() throws {
+        let busy = try scan(["local_mere.json": fiche("review_ready"),
+                             "local_fille.json": sideSession(working: true, idle: SessionAgents.patience - 1)])
+        #expect(busy["local_mere"]?.silenced == .working)
+        let idle = try scan(["local_mere.json": fiche("review_ready"),
+                             "local_fille.json": sideSession(working: true, idle: SessionAgents.patience)])
+        #expect(idle["local_mere"]?.wait == .review)
+    }
+
+    /// Une session au travail sur un nouveau tour tait sa propre relecture, si l'app gardait encore le résumé du tour
+    /// précédent ; bornée comme ses annexes.
+    @Test func aRunningSessionSilencesItsOwnReview() throws {
+        func record(idle: TimeInterval, category: String = "review_ready") throws -> SessionRecord? {
+            try scan(["local_mere.json": fiche(category, extra: ["turnOpenAt": millis(before: idle + 600),
+                                                                 "lastActivityAt": millis(before: idle)])])["local_mere"]
+        }
+        #expect(try record(idle: 60)?.silenced == .working)
+        #expect(try record(idle: SessionAgents.patience)?.wait == .review)
+        #expect(try record(idle: 60, category: "blocked")?.wait == .question("Une question ?"))
     }
 
     @Test func theReportCountsTheSilencedReviews() throws {
