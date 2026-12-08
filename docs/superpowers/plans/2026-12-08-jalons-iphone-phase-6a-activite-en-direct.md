@@ -1021,7 +1021,7 @@ Règles :
   `areActivitiesEnabled` est faux, le menu n'a qu'un élément, « Activités en direct refusées », qui ouvre les Réglages.
 - **Réconciliation** au lancement (`DelegueApp`) et à chaque passage au premier plan (`Racine`), après la lecture.
 
-- [ ] **Étape 1 : écrire les tests, rouges** (`SuiviIPhoneTests`) :
+- [x] **Étape 1 : écrire les tests, rouges** (`SuiviIPhoneTests`) :
   - `theSettingIsOffByDefault` : `reglageActif(nil)` faux, `reglageActif(true)` vrai ;
   - `aCheckedPlanIsNotFollowable` ;
   - `followablePlansKeepThePhaseOrderAndTheirLabels` ;
@@ -1038,11 +1038,11 @@ Règles :
   - `theDemandeRecordCarriesTheSchemaFieldsOnly` : type `Suivi`, nom `suivi`, sept champs exactement.
 
   Commit, bilan rouge.
-- [ ] **Étape 2 : implémenter**, `TemoinActivite.swift` retiré, puis la suite verte et `verifier.sh` (code 0).
-- [ ] **Étape 3 : captures.** Mode `-fixture complet -reglages`, réglage actif dans le scénario : la section « Activité en
+- [x] **Étape 2 : implémenter**, `TemoinActivite.swift` retiré, puis la suite verte et `verifier.sh` (code 0).
+- [x] **Étape 3 : captures.** Mode `-fixture complet -reglages`, réglage actif dans le scénario : la section « Activité en
   direct ». Mode `-fixture complet -ouvrir <feuille inventée>` : la frise avec son bouton « Suivre en direct ». En clair et
   en sombre, lues contre V1 et V2 ; captures dans l'espace du plan.
-- [ ] **Étape 4 : mutations**, une ligne par règle d'`actions`, de `surFin` et de `plansSuivables`, puis commit.
+- [x] **Étape 4 : mutations**, une ligne par règle d'`actions`, de `surFin` et de `plansSuivables`, puis commit.
 
 ### Tâche 7 : les vues de l'Activité (`iPhone/PartageActivite`, extension des widgets)
 
