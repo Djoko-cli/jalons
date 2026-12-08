@@ -49,6 +49,15 @@ import Testing
 
     // MARK: - etat
 
+    @Test func aFinishedPlanCountsAllItsTasks() {
+        let taches = [tache(1, .done), tache(2, .todo), tache(3, .done)]  // la tâche 2, sans case, reste todo
+        let etat = Suivi.etat(feuille([plan(cochees: 8, total: 8, taches: taches)]),
+                              plan: "2026-12-08-phase-6a-essai.md", calculeLe: maintenant)
+        #expect(etat.etape == .fini)
+        #expect(etat.tache == 3)
+        #expect(etat.taches == 3)
+    }
+
     @Test func aPlanInProgressGivesItsCurrentTaskAmongItsTasks() {
         let taches = [tache(1, .done), tache(2, .done), tache(3, .inProgress, titre: "Brancher `Hue` sur **le pont**"),
                       tache(4, .todo)]
@@ -194,6 +203,14 @@ import Testing
         #expect(Suivi.titre("Brancher le pont") == "Brancher le pont")
     }
 
+    @Test func aCutTitleHasNoSpaceBeforeTheEllipsis() {
+        let resultat = Suivi.titre(String(repeating: "a", count: 78) + " " + String(repeating: "b", count: 10))
+        #expect(!resultat.contains(" …"))
+        #expect(resultat.hasSuffix("…"))
+        #expect(resultat.count <= 80)
+        #expect(resultat.utf8.count <= 240)
+    }
+
     // MARK: - ligne
 
     @Test func theLineSaysPhasePlanAndTask() {
@@ -207,6 +224,16 @@ import Testing
         sansTache.tache = 0
         sansTache.taches = 0
         #expect(Suivi.ligne(sansTache) == "Phase 6 · plan 6a · 12 cases sur 40")
+    }
+
+    @Test func theBoxCountAgreesInNumber() {
+        var etat = EtatSuivi(etape: .enCours, phase: 6, plan: "a", tache: 0, taches: 0, titreTache: "", cochees: 0,
+                             cases: 40, calculeLe: 0)
+        #expect(Suivi.ligne(etat) == "Phase 6 · plan 6a · 0 case sur 40")
+        etat.cochees = 1
+        #expect(Suivi.ligne(etat) == "Phase 6 · plan 6a · 1 case sur 40")
+        etat.cochees = 2
+        #expect(Suivi.ligne(etat) == "Phase 6 · plan 6a · 2 cases sur 40")
     }
 
     // MARK: - feuille
