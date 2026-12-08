@@ -25,6 +25,41 @@ private func outcome(_ result: Result<Void, StoreFailure>?) -> String {
 }
 
 @Suite struct CloudKitStoreTests {
+    private func demandeRecord(jeton: String? = "0123456789abcdef0123456789abcdef",
+                               environnement: String? = "development") -> CKRecord {
+        let record = CKRecord(recordType: CloudSchema.Suivi.type,
+                              recordID: CKRecord.ID(recordName: CloudSchema.Suivi.nom, zoneID: CloudKitStore.zoneID))
+        record[CloudSchema.Suivi.jeton] = jeton
+        record[CloudSchema.Suivi.feuille] = "feuille-0000000000000001"
+        record[CloudSchema.Suivi.mac] = macOne
+        record[CloudSchema.Suivi.plan] = "phase-2-inventaire.md"
+        record[CloudSchema.Suivi.debut] = since
+        record[CloudSchema.Suivi.environnement] = environnement
+        record[CloudSchema.Suivi.activite] = "activite-fictive"
+        return record
+    }
+
+    @Test func aDemandeRecordReadsAsLue() {
+        let expected = DemandeSuivi(jeton: "0123456789abcdef0123456789abcdef", feuille: "feuille-0000000000000001",
+                                    mac: macOne, plan: "phase-2-inventaire.md", debut: since, environnement: .development,
+                                    activite: "activite-fictive")
+        #expect(CloudKitStore.lecture(demandeRecord()) == .lue(expected))
+        #expect(CloudKitStore.lecture(demandeRecord(environnement: "production")) != .lue(expected))
+    }
+
+    @Test func aMalformedDemandeIsUnreadable() {
+        #expect(CloudKitStore.lecture(demandeRecord(jeton: "pas-hexadecimal")) == .illisible)
+        #expect(CloudKitStore.lecture(demandeRecord(jeton: nil)) == .illisible)
+        #expect(CloudKitStore.lecture(demandeRecord(environnement: "autre")) == .illisible)
+        let sansDebut = demandeRecord()
+        sansDebut[CloudSchema.Suivi.debut] = nil
+        #expect(CloudKitStore.lecture(sansDebut) == .illisible)
+    }
+
+    @Test func noRecordIsAbsent() {
+        #expect(CloudKitStore.lecture(nil) == .absente)
+    }
+
     @Test func recordsCarryExactlyTheDeployedFields() throws {
         let payload = Data("instantane-fictif".utf8)
         let sheet = DesiredRecord(name: "feuille-0000000000000001",

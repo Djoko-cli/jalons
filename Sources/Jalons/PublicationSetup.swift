@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import JalonsSnapshot
 
 /// Le branchement de la publication iCloud dans l'app : droits, identité, verrou, magasin, éditeur.
 @MainActor
@@ -10,11 +11,14 @@ enum PublicationSetup {
                      lock: () -> PublicationLock? = { PublicationLock.acquire(at: PublicationLock.defaultURL) },
                      store: () -> any PublicationStore = { CloudKitStore() },
                      journal: PublicationJournal? = PublicationJournal.standard,
-                     window: Duration = ICloudPublisher.defaultWindow)
-        -> (publisher: ICloudPublisher?, offLine: String?) {
+                     window: Duration = ICloudPublisher.defaultWindow,
+                     cle: @escaping () -> Result<CleAPNs, ProblemeCle> = { CleAPNs.charger(dossier: CleAPNs.dossierStandard) },
+                     equipe: @escaping () -> String? = { EquipeSignature.lire() },
+                     envoyeur: () -> any EnvoyeurAPNs = { ClientAPNs() })
+        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?) {
         // Ordre fixe : aucun refus n'appelle `store()`, qui crée un `CKContainer` et ferait planter un processus sans droits.
         guard options.publishes else {
-            return (nil, "Publication iCloud coupée : option de mise au point")
+            return (nil, "Publication iCloud coupée : option de mise au point", nil)
         }
         if let reason = entitlements() {
             return refuse(journal, "iCloud indisponible, rien n'est publié : \(reason)", reason)
@@ -35,12 +39,12 @@ enum PublicationSetup {
             MainActor.assumeIsolated { publisher?.accountChanged() }
         }
         publisher.start()
-        return (publisher, nil)
+        return (publisher, nil, nil)
     }
 
     private static func refuse(_ journal: PublicationJournal?, _ line: String, _ reason: String)
-        -> (publisher: ICloudPublisher?, offLine: String?) {
+        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?) {
         journal?.write("refus", "raison=\(reason)")
-        return (nil, line)
+        return (nil, line, nil)
     }
 }

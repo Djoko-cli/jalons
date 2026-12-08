@@ -18,6 +18,7 @@ private final class Calls {
     var store = 0
     let fake = FakePublicationStore()
     var heldLock: PublicationLock?
+    let envoyeur = FakeEnvoyeurAPNs()
 }
 
 @MainActor
@@ -29,6 +30,7 @@ private final class Bench {
     let model: AppModel
     let calls = Calls()
     private(set) var publishers: [ICloudPublisher] = []
+    private(set) var suivis: [SuiviEnDirect] = []
 
     init() throws {
         _ = NSApplication.shared
@@ -48,7 +50,7 @@ private final class Bench {
     /// valeur sur laquelle ces tests sont calés, indépendante de la fenêtre de production.
     func make(arguments: [String] = ["Jalons"], entitlements: String? = nil, identity: String? = "mac-0000000000000001",
               lockHeldElsewhere: Bool = false, window: Duration = .seconds(3))
-        -> (publisher: ICloudPublisher?, offLine: String?) {
+        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?) {
         let calls = self.calls
         let lockURL = self.lockURL
         let result = PublicationSetup.make(
@@ -57,8 +59,10 @@ private final class Bench {
             identity: { calls.identity += 1; return identity },
             lock: { calls.lock += 1; return lockHeldElsewhere ? nil : PublicationLock.acquire(at: lockURL) },
             store: { calls.store += 1; return calls.fake },
-            journal: journal, window: window)
+            journal: journal, window: window, cle: { .failure(.absente) }, equipe: { nil },
+            envoyeur: { calls.envoyeur })
         if let publisher = result.publisher { publishers.append(publisher) }
+        if let suivi = result.suivi { suivis.append(suivi) }
         return result
     }
 
@@ -76,6 +80,7 @@ private final class Bench {
 
     func tearDown() {
         publishers.forEach { $0.stop() }
+        suivis.forEach { $0.stop() }
         try? FileManager.default.removeItem(at: folder)
     }
 }
@@ -123,6 +128,25 @@ private func input(notices: [String] = []) -> PublicationInput {
         #expect(bench.calls.identity == 0)
         #expect(bench.calls.lock == 0)
         #expect(bench.calls.store == 0)
+    }
+
+    /// Le suivi naît après tous les gardes, avec le magasin de l'éditeur : un refus de droits, d'identité ou de verrou
+    /// n'en crée aucun, et ne crée pas le magasin.
+    @Test func theSuiviStartsOnlyAfterEveryGuard() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        #expect(bench.make(entitlements: "droits fictifs absents").suivi == nil)
+        #expect(bench.make(identity: nil).suivi == nil)
+        #expect(bench.make(lockHeldElsewhere: true).suivi == nil)
+        #expect(bench.make(arguments: ["Jalons", "-noWatch"]).suivi == nil)
+        #expect(bench.calls.store == 0)
+        #expect(bench.suivis.isEmpty)
+        // Le témoin : sans refus, le suivi existe, avec un seul magasin créé.
+        let result = bench.make()
+        #expect(result.publisher != nil)
+        #expect(result.suivi != nil)
+        #expect(bench.calls.store == 1)
+        #expect(bench.journalLines.contains { $0.contains(" | activite | depart relecture_s=60") })
     }
 
     @Test func aMissingEntitlementNeverBuildsTheStore() throws {

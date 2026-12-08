@@ -63,6 +63,12 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
                             deleteResults: answer.deleteResults)
     }
 
+    // MARK: - LecteurSuivi
+
+    func lireSuivi() async throws -> LectureSuivi { .absente }
+
+    static func lecture(_ record: CKRecord?) -> LectureSuivi { .absente }
+
     /// Les réponses par enregistrement de `modifyRecords`, traduites : un résultat par nom écrit ou effacé.
     /// Un effacement d'un enregistrement déjà absent (`unknownItem`) est une réussite ; un résultat manquant est un échec.
     static func results(saves: [String], deletes: [String], saveResults: [CKRecord.ID: Result<CKRecord, Error>],

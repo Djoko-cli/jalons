@@ -1,5 +1,6 @@
 import Foundation
 import JalonsCore
+import JalonsSnapshot
 @testable import Jalons
 
 /// Une zone iCloud simulée : un dictionnaire, des compteurs, une file d'échecs et deux portes, l'une qui suspend
@@ -43,6 +44,9 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var fetchGateClosed = false
     private var fetchWaiters: [CheckedContinuation<Void, Never>] = []
+    private var demandeLue: LectureSuivi = .absente
+    private var lectureEchoue = false
+    private var lecturesFaites = 0
 
     // MARK: - Ce que les tests règlent
 
@@ -104,7 +108,19 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
         for waiter in toResume { waiter.resume() }
     }
 
+    /// Ce que `lireSuivi` rend.
+    func setDemande(_ lecture: LectureSuivi) {
+        lock.withLock { demandeLue = lecture }
+    }
+
+    /// `lireSuivi` lève une erreur de réseau tant que c'est vrai.
+    func setLectureEchoue(_ echoue: Bool) {
+        lock.withLock { lectureEchoue = echoue }
+    }
+
     // MARK: - Ce que les tests lisent
+
+    var lectureCount: Int { lock.withLock { lecturesFaites } }
 
     var records: [String: StoredRecord] { lock.withLock { zone } }
     var prepareCount: Int { lock.withLock { prepares } }
@@ -121,6 +137,14 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
     var creations: [String] { lock.withLock { created } }
 
     // MARK: - Le protocole
+
+    func lireSuivi() async throws -> LectureSuivi {
+        try lock.withLock {
+            lecturesFaites += 1
+            if lectureEchoue { throw StoreFailure.transient(retryAfter: nil, code: nil) }
+            return demandeLue
+        }
+    }
 
     func prepare() async throws {
         try lock.withLock {

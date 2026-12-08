@@ -1,5 +1,6 @@
 import Foundation
 import JalonsCore
+import JalonsSnapshot
 
 /// Pourquoi une écriture ou une lecture de la zone iCloud a échoué. Le magasin CloudKit (Tâche 5) traduit les `CKError`
 /// en ces cas ; l'éditeur ne connaît pas CloudKit.
@@ -28,8 +29,21 @@ struct StoredRecord: Sendable, Equatable {
     var instantane: Data?
 }
 
+/// Ce que la lecture de l'enregistrement `suivi` rend : rien, un enregistrement qui ne passe pas la validation, ou la demande.
+enum LectureSuivi: Sendable, Equatable {
+    case absente
+    case illisible
+    case lue(DemandeSuivi)
+}
+
+/// La lecture de la demande d'Activité par le Mac. `absente` : enregistrement ou zone inexistants ; une erreur levée
+/// (réseau, compte) ne dit rien de la demande.
+protocol LecteurSuivi: Sendable {
+    func lireSuivi() async throws -> LectureSuivi
+}
+
 /// La zone iCloud de Jalons, vue par l'éditeur. Un faux la remplace dans les tests.
-protocol PublicationStore: Sendable {
+protocol PublicationStore: LecteurSuivi {
     /// Compte disponible et zone créée au besoin.
     func prepare() async throws
     /// Toute la zone, de tous les Mac.
