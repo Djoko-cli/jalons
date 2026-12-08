@@ -24,6 +24,10 @@ final class AppModel {
     var publicationOffLine: String?
     /// La ligne iCloud du menu ; nil quand tout va bien.
     var publicationLine: String? { publisher?.menuLine ?? publicationOffLine }
+    /// Le suivi en direct de l'Activité, quand la publication tourne ici.
+    var suiviEnDirect: SuiviEnDirect?
+    /// La ligne « Activité en direct : … » du menu ; nil quand rien n'empêche l'envoi.
+    var activiteLine: String? { suiviEnDirect?.menuLine }
 
     nonisolated static let followedKey = "feuillesDeRoute"
     /// Les réglages d'avant les frises multiples : repris une fois, puis laissés tels quels.

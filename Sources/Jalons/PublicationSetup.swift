@@ -31,15 +31,20 @@ enum PublicationSetup {
             return refuse(journal, "iCloud : une autre Jalons publie déjà, rien n'est publié ici",
                           "une autre Jalons publie déjà")
         }
-        let publisher = ICloudPublisher(store: store(), mac: mac,
-                                        home: FileManager.default.homeDirectoryForCurrentUser.path,
+        let magasin = store()
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let publisher = ICloudPublisher(store: magasin, mac: mac, home: home,
                                         input: { [weak model] in model?.publicationInput }, journal: journal,
                                         window: window, holding: held)
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak publisher] _ in
             MainActor.assumeIsolated { publisher?.accountChanged() }
         }
         publisher.start()
-        return (publisher, nil, nil)
+        // Le suivi naît après l'éditeur, avec le même magasin : aucun refus n'en crée un.
+        let suivi = SuiviEnDirect(lecteur: magasin, envoyeur: envoyeur(), cle: cle, equipe: equipe, mac: mac, home: home,
+                                  input: { [weak model] in model?.publicationInput }, journal: journal)
+        suivi.start()
+        return (publisher, nil, suivi)
     }
 
     private static func refuse(_ journal: PublicationJournal?, _ line: String, _ reason: String)

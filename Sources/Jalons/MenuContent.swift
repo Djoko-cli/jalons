@@ -41,6 +41,7 @@ struct MenuContent: View {
             Text(notice)
         }
         if let line = model.publicationLine { Text(line) }
+        if let line = model.activiteLine { Text(line) }
         Divider()
         if !model.trackers.isEmpty {
             Section("Feuilles de route suivies") {

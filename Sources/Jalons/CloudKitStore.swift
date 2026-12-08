@@ -65,9 +65,29 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
 
     // MARK: - LecteurSuivi
 
-    func lireSuivi() async throws -> LectureSuivi { .absente }
+    func lireSuivi() async throws -> LectureSuivi {
+        let id = CKRecord.ID(recordName: CloudSchema.Suivi.nom, zoneID: Self.zoneID)
+        do {
+            return Self.lecture(try await database.record(for: id))
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+            return .absente
+        } catch {
+            throw Self.failure(for: error)
+        }
+    }
 
-    static func lecture(_ record: CKRecord?) -> LectureSuivi { .absente }
+    /// L'enregistrement `suivi` lu : `illisible` s'il ne passe pas la validation de `DemandeSuivi`.
+    static func lecture(_ record: CKRecord?) -> LectureSuivi {
+        guard let record else { return .absente }
+        guard record.recordType == CloudSchema.Suivi.type,
+              let demande = DemandeSuivi.valide(
+                jeton: record[CloudSchema.Suivi.jeton] as? String, feuille: record[CloudSchema.Suivi.feuille] as? String,
+                mac: record[CloudSchema.Suivi.mac] as? String, plan: record[CloudSchema.Suivi.plan] as? String,
+                debut: record[CloudSchema.Suivi.debut] as? Date,
+                environnement: record[CloudSchema.Suivi.environnement] as? String,
+                activite: record[CloudSchema.Suivi.activite] as? String) else { return .illisible }
+        return .lue(demande)
+    }
 
     /// Les réponses par enregistrement de `modifyRecords`, traduites : un résultat par nom écrit ou effacé.
     /// Un effacement d'un enregistrement déjà absent (`unknownItem`) est une réussite ; un résultat manquant est un échec.
