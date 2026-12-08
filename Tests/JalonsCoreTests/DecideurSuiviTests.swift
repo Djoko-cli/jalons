@@ -258,6 +258,30 @@ import Testing
         #expect(prochain(28_200, etat(), nil) == nil)
     }
 
+    private func prochainAvec(_ suivi: MemoireSuivi?) -> Date? {
+        DecideurSuivi.prochainInstant(demande(), etat: etat(), attenteDepuis: nil, memoire: suivi, maintenant: maintenant)
+    }
+
+    @Test func aPendingRetryWakesAtItsResumeTime() {
+        // premier envoi refusé : pas d'envoi réussi, la reprise est le seul réveil avant 7 h 50
+        let sansEnvoi = MemoireSuivi(jeton: jeton, envoyeLe: nil, reprendreLe: maintenant.addingTimeInterval(30))
+        #expect(prochainAvec(sansEnvoi) == maintenant.addingTimeInterval(30))
+        // le battement tombe plus tard que la reprise : la reprise reste la plus proche
+        #expect(prochainAvec(memoire(etat(), envoyeIl: 10, reprendreDans: 30)) == maintenant.addingTimeInterval(30))
+    }
+
+    @Test func aResumeTimeNotInTheFutureIsNotACandidate() {
+        let sans = prochainAvec(memoire(etat(), envoyeIl: 10))
+        #expect(sans == maintenant.addingTimeInterval(1_190))
+        #expect(prochainAvec(memoire(etat(), envoyeIl: 10, reprendreDans: 0)) == sans)
+        #expect(prochainAvec(memoire(etat(), envoyeIl: 10, reprendreDans: -1)) == sans)
+    }
+
+    @Test func aFinishedOrStoppedFollowIgnoresItsResumeTime() {
+        #expect(prochainAvec(memoire(etat(), reprendreDans: 30, finie: true)) == nil)
+        #expect(prochainAvec(memoire(etat(), reprendreDans: 30, arretee: true)) == nil)
+    }
+
     // MARK: - après la réponse d'APNs
 
     @Test func transientRefusalsHoldForFifteenMinutes() throws {
