@@ -28,17 +28,19 @@ public enum Wording {
         task.title.isEmpty ? "Tâche \(task.number)" : "Tâche \(task.number) : \(task.title)"
     }
 
-    /// Le texte d'une case sans ses marques Markdown de gras, de code et de lien : « **Étape 2 :** lancer `swift test` »
+    /// Un texte sans ses marques Markdown de gras, de code et de lien : « **Étape 2 :** lancer `swift test` »
     /// → « Étape 2 : lancer swift test » ; « [la spec](a.md) » → « la spec ».
-    public static func stepLabel(_ step: ParsedStep) -> String {
-        let text = step.text.replacing(#/\[([^\]]*)\]\([^)]*\)/#) { String($0.1) }
+    public static func plainText(_ text: String) -> String {
+        text.replacing(#/\[([^\]]*)\]\([^)]*\)/#) { String($0.1) }
             .replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
             .trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? "Étape sans texte" : text
     }
 
-    /// Le texte sans marques Markdown de gras, de code ni de lien (signature seule : la suite l'implémente).
-    public static func plainText(_ text: String) -> String { text }
+    /// Le texte d'une case sans ses marques Markdown (`plainText`), ou « Étape sans texte ».
+    public static func stepLabel(_ step: ParsedStep) -> String {
+        let text = plainText(step.text)
+        return text.isEmpty ? "Étape sans texte" : text
+    }
 
     /// Le compteur d'une tâche : « 3/5 », « 3/5 · 1 reportée » quand des cases sont reportées, « 2 reportées » quand il
     /// n'y a que des cases reportées.

@@ -55,9 +55,19 @@ public struct DemandeSuivi: Sendable, Equatable {
         self.activite = activite
     }
 
-    /// La demande lue dans un enregistrement, ou nil si un champ manque ou est mal formé.
+    /// La demande lue dans un enregistrement, ou nil si un champ manque ou est mal formé : jeton hexadécimal minuscule de
+    /// longueur paire (16 à 400), feuille préfixée `feuille-`, plan `.md` sans barre, bornes de longueur, environnement connu.
     public static func valide(jeton: String?, feuille: String?, mac: String?, plan: String?, debut: Date?,
                               environnement: String?, activite: String?) -> DemandeSuivi? {
-        nil
+        guard let jeton, let feuille, let mac, let plan, let debut, let environnement, let activite,
+              let reseau = EnvironnementAPNs(rawValue: environnement),
+              jeton.utf8.count >= 16, jeton.utf8.count <= 400, jeton.utf8.count.isMultiple(of: 2),
+              jeton.utf8.allSatisfy({ ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x61 && $0 <= 0x66) }),
+              feuille.hasPrefix("feuille-"), feuille.count <= 200,
+              !mac.isEmpty, mac.count <= 100,
+              plan.hasSuffix(".md"), !plan.contains("/"), plan.count <= 200,
+              !activite.isEmpty, activite.count <= 100 else { return nil }
+        return DemandeSuivi(jeton: jeton, feuille: feuille, mac: mac, plan: plan, debut: debut, environnement: reseau,
+                            activite: activite)
     }
 }
