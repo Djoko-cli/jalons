@@ -34,6 +34,8 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
             await Composition.modele.demarrer(notifications: actives)
             // Jamais en mode -fixture : l'Activité des captures est celle de la Tâche 7, sans dépôt.
             if Composition.arguments.fixture == nil { await Composition.activite.reconcilier() }
+            else if let scenario = Composition.arguments.fixture, !Composition.arguments.galerie,
+                    Fixtures.nomsActivite.contains(scenario) { FixtureActivite.demarrer(scenario: scenario) }
         }
         return true
     }

@@ -103,6 +103,6 @@ struct WidgetJalons: Widget {
 struct WidgetsJalons: WidgetBundle {
     var body: some Widget {
         WidgetJalons()
-        ActiviteTemoin()
+        ActiviteJalons()
     }
 }

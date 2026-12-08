@@ -26,12 +26,19 @@ for scenario in $tous; do galeries="$galeries galerie:$scenario"; done
 # ne doit pas être à l'écran, sinon il satisferait l'attendu à la place du rectangulaire.
 galeries="$galeries galerie:titre-long@@rectangle@@famille=rectangle"
 
+# L'Activité en direct : un scénario par état, l'écran verrouillé, la Dynamic Island compacte et la dépliée
+# (`-galerie -famille activite-*`). Les fixtures `activite-*` démarrent aussi une vraie Activité hors galerie (banc d'hôte).
+activites=""
+for etat in en-cours attend ancien fini fin-attente introuvable arrete sans-tache sans-lettre titre-80; do
+  for f in ecran compacte depliee; do activites="$activites galerie:activite-$etat@@$f@@famille=activite-$f"; done
+done
+
 sombre=0
 if [ "${1:-}" = "--sombre" ]; then sombre=1; shift; fi
 [ $# -ge 1 ] || { echo "usage : captures.sh [--sombre] <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
 case "$1" in /*) dossier=$1 ;; *) dossier=$PWD/$1 ;; esac
 shift
-if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises $liens $galeries); fi
+if [ $# -gt 0 ]; then scenarios=("$@"); else scenarios=($tous $frises $liens $galeries $activites); fi
 cd "$(dirname "$0")" || exit 1
 
 [ ! -e "$dossier" ] || { echo "le dossier existe déjà : il doit être neuf" >&2; exit 2; }
@@ -64,6 +71,26 @@ attendus() {
     complet/reglages) echo "Réglages|Suivre un plan|Le plan choisi|Dynamic Island|Me prévenir quand un|plan m'attend" ;;
     complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
     complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;
+    galerie:activite-en-cours/ecran) echo "Galerie de l'Activité|Ancienne : non|Atelier fictif|Phase 6|plan 6a|tâche 5 sur 9|chevrons|Mac à" ;;
+    galerie:activite-attend/ecran|galerie:activite-fin-attente/ecran) echo "Ancienne : non|Atelier fictif|Plan 6a t'attend|chevrons|Mac à" ;;
+    galerie:activite-ancien/ecran) echo "Ancienne : oui|Atelier fictif|Phase 6|tâche 5 sur 9|Mac à" ;;
+    galerie:activite-fini/ecran) echo "Ancienne : non|Atelier fictif|Plan 6a fini|Mac à" ;;
+    galerie:activite-introuvable/ecran) echo "Ancienne : non|Atelier fictif|Plan introuvable sur le Mac|Mac à" ;;
+    galerie:activite-arrete/ecran) echo "Ancienne : non|Atelier fictif|Suivi arrêté après 7 h 50|chevrons|Mac à" ;;
+    galerie:activite-sans-tache/ecran) echo "Atelier fictif|Phase 6|plan 6a|12 cases sur 40|Mac à" ;;
+    galerie:activite-sans-lettre/ecran) echo "Atelier fictif|Phase 1|tâche 2 sur 5|chevrons|Mac à" ;;
+    galerie:activite-titre-80/ecran) echo "Atelier fictif|tâche 5 sur 9|Poser les chevrons|Mac à" ;;
+    galerie:activite-en-cours/compacte|galerie:activite-ancien/compacte|galerie:activite-titre-80/compacte) echo "Compacte|Minimale|5/9" ;;
+    galerie:activite-sans-lettre/compacte) echo "Compacte|Minimale|2/5" ;;
+    galerie:activite-sans-tache/compacte) echo "Compacte|Minimale|12/40" ;;
+    galerie:activite-attend/compacte|galerie:activite-fin-attente/compacte|galerie:activite-fini/compacte|galerie:activite-introuvable/compacte|galerie:activite-arrete/compacte) echo "Compacte|Minimale" ;;
+    galerie:activite-en-cours/depliee|galerie:activite-ancien/depliee|galerie:activite-titre-80/depliee) echo "Galerie de l'Activité|6a|Phase 6|plan 6a|5/9|chevrons|Mac à" ;;
+    galerie:activite-attend/depliee|galerie:activite-fin-attente/depliee) echo "6a|Plan 6a t'attend|chevrons|Mac à" ;;
+    galerie:activite-fini/depliee) echo "6a|Plan 6a fini|Mac à" ;;
+    galerie:activite-introuvable/depliee) echo "Plan introuvable sur le Mac|Mac à" ;;
+    galerie:activite-arrete/depliee) echo "6a|Suivi arrêté après 7 h 50|chevrons|Mac à" ;;
+    galerie:activite-sans-tache/depliee) echo "6a|Phase 6|plan 6a|12/40|Mac à" ;;
+    galerie:activite-sans-lettre/depliee) echo "Phase 1|5|chevrons|Mac à" ;;
     *) echo "" ;;
   esac
 }
@@ -88,6 +115,15 @@ refuses() {
     galerie:vide-compte) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|iCloud injoignable|Rien de publié|plans t'attendent|Mis à jour|Avertissement : non" ;;
     galerie:vide-injoignable) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|Compte iCloud absent|Rien de publié|plans t'attendent|Mis à jour|Avertissement : non" ;;
     galerie:vide-rien) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|plans t'attendent|Mis à jour|Avertissement : oui" ;;
+    galerie:activite-en-cours/ecran|galerie:activite-ancien/ecran|galerie:activite-titre-80/ecran) echo "t'attend|introuvable|Suivi arrêté|plan 6a fini|iCloud injoignable|Rien de publié" ;;
+    galerie:activite-attend/ecran|galerie:activite-fin-attente/ecran) echo "tâche 5 sur 9|introuvable|Suivi arrêté|plan 6a fini|Ancienne : oui" ;;
+    galerie:activite-fini/ecran) echo "t'attend|tâche 5 sur 9|introuvable|chevrons|Suivi arrêté|Ancienne : oui" ;;
+    galerie:activite-introuvable/ecran) echo "t'attend|tâche 5 sur 9|plan 6a|chevrons|Suivi arrêté|Ancienne : oui" ;;
+    galerie:activite-arrete/ecran) echo "t'attend|tâche 5 sur 9|introuvable|plan 6a fini|Ancienne : oui" ;;
+    galerie:activite-sans-tache/ecran) echo "tâche|chevrons|t'attend|introuvable|Ancienne : oui" ;;
+    galerie:activite-sans-lettre/ecran) echo "plan 1|plan 6a|t'attend|introuvable|Ancienne : oui" ;;
+    galerie:activite-*/compacte) echo "Atelier fictif|Mac à|chevrons" ;;
+    galerie:activite-*/depliee) echo "Rien de publié|iCloud injoignable" ;;
     complet/verger) echo "T'attend|À relire|Lecture incomplète|Spec introuvable" ;;
     complet/phare) echo "PHASE|Avancement global" ;;
     complet/lien-atelier) echo "Deux Mac publient|Connecte-toi|Lecture d'iCloud" ;;
@@ -101,7 +137,7 @@ vide_attendu() {
     vide-premiere-lecture) echo premiereLecture ;;
     vide-compte) echo compteAbsent ;;
     vide-injoignable) echo injoignable ;;
-    vide-rien) echo rienPublie ;;
+    vide-rien|activite-*) echo rienPublie ;;
     *) echo "-" ;;
   esac
 }
@@ -123,6 +159,10 @@ mkdir -p "$dossier" build || exit 1
 echo "== lecteur de captures (Vision)"
 swiftc -O lire-capture.swift -o build/lire-capture > build/lire-capture.log 2>&1; c=$?
 [ "$c" -eq 0 ] || { echo "lire-capture.swift : code $c (build/lire-capture.log)" >&2; exit "$c"; }
+
+echo "== mesureur de zones"
+swiftc -O zone-capture.swift -o build/zone-capture > build/zone-capture.log 2>&1; c=$?
+[ "$c" -eq 0 ] || { echo "zone-capture.swift : code $c (build/zone-capture.log)" >&2; exit "$c"; }
 
 app=build/Build/Products/Debug-iphonesimulator/JalonsiPhone.app
 [ -d "$app" ] || { echo "app introuvable : $app" >&2; exit 1; }
@@ -163,6 +203,8 @@ chercher() {
   /usr/bin/python3 -I - "$1" "$2" "$3" <<'PY'
 import sys, unicodedata
 def norm(s):
+    # Vision lit parfois un a, c, m latin comme sa lettre cyrillique jumelle (« Мас » pour « Mac », 08/12/2026) : on les replie.
+    s = s.translate(str.maketrans("масеор", "maceop")).replace("ı", "i").replace("М", "M").replace("А", "A").replace("С", "C")
     s = unicodedata.normalize("NFD", s.replace("’", "'").replace("•", "·").replace("¡", "i"))
     # Les espaces d'une ligne ne comptent pas (Vision lit « 1 j » en « 1j » sur le fond teinté d'une phase en cours,
     # 08/12/2026) ; les fins de ligne restent, pour qu'un texte attendu ne se forme pas à cheval sur deux lignes.
@@ -237,6 +279,21 @@ for spec in "${scenarios[@]}"; do
   while IFS= read -r ligne; do
     case "$ligne" in "ok "*) ok "$cle" "témoin négatif, absent : ${ligne#ok }" ;; "ko "*) ko "$cle" "texte d'un autre état présent : ${ligne#ko }" ;; esac
   done < <(chercher "$sortie.txt" "$(refuses "$cle")" absent)
+
+  # L'heure du Mac (écran verrouillé) : image non vide, et orange seulement quand l'Activité est ancienne (témoin : « en cours »).
+  case "$cle" in
+    galerie:activite-*/ecran)
+      mesure=$("$PWD/build/zone-capture" "$sortie.png" maca 2>/dev/null); c=$?
+      echo "$mesure" > "$sortie.zone"
+      if [ "$c" -ne 0 ] || [ "$mesure" = introuvable ]; then ko "$cle" "zone de l'heure : $mesure (code $c)"; continue; fi
+      orange=${mesure#orange=}; orange=${orange%% *}; ecart=${mesure##*ecart=}
+      if [ "$ecart" -ge 100 ]; then ok "$cle" "zone de l'heure non vide ($ecart pixels)"; else ko "$cle" "zone de l'heure vide ($ecart pixels)"; fi
+      if [ "$base" = activite-ancien ]; then
+        if [ "$orange" -ge 150 ]; then ok "$cle" "heure en orange ($orange pixels)"; else ko "$cle" "heure ancienne sans orange ($orange pixels)"; fi
+      else
+        if [ "$orange" -eq 0 ]; then ok "$cle" "aucun orange dans l'heure (témoin)"; else ko "$cle" "orange dans l'heure d'un état non ancien ($orange pixels)"; fi
+      fi ;;
+  esac
 done
 
 echo "== bilan : $echecs échec(s) ; captures dans $dossier"

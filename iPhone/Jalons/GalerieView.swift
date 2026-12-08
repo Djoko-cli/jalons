@@ -17,8 +17,17 @@ struct GalerieView: View {
     }
 
     var body: some View {
+        if let famille, famille.hasPrefix("activite-"),
+           let inventee = Fixtures.activite(Composition.arguments.fixture ?? "", maintenant: Date()) {
+            GalerieActivite(inventee: inventee, famille: famille)
+        } else {
+            galerieDesWidgets
+        }
+    }
+
+    private var galerieDesWidgets: some View {
         let resume = resume
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Galerie des widgets").font(.headline)
                 // Le triangle ne se lit pas sur une capture : sa présence s'écrit.
@@ -52,4 +61,70 @@ struct GalerieView: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+}
+
+/// La galerie de l'Activité (`-galerie -famille activite-ecran|activite-compacte|activite-depliee`) : les vues de
+/// `VuesActivite` sur un état inventé. La Dynamic Island est toujours noire, donc rendue en sombre ; l'écran verrouillé suit
+/// l'apparence. Hors d'une vraie Dynamic Island, la galerie pose son fond et ses bords.
+struct GalerieActivite: View {
+    let inventee: Fixtures.ActiviteInventee
+    let famille: String
+    @Environment(\.colorScheme) private var apparence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Galerie de l'Activité").font(.headline)
+            Text(inventee.ancienne ? "Ancienne : oui" : "Ancienne : non").font(.caption)
+            switch famille {
+            case "activite-compacte": compacte
+            case "activite-depliee": depliee
+            default: ecran
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private var ecran: some View {
+        VueSuiviEcran(attributs: inventee.attributs, etat: inventee.etat, ancienne: inventee.ancienne)
+            .frame(width: 361)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    private var compacte: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Compacte").font(.caption2).foregroundStyle(.secondary)
+            HStack {
+                VueSuiviCompacteGauche(etat: inventee.etat)
+                Spacer()
+                VueSuiviCompacteDroite(etat: inventee.etat, ancienne: inventee.ancienne)
+            }
+            .padding(.horizontal, 14).frame(width: 240, height: 37)
+            .background(Capsule().fill(.black))
+            .environment(\.colorScheme, .dark)
+            Text("Minimale").font(.caption2).foregroundStyle(.secondary)
+            VueSuiviMinimale(etat: inventee.etat)
+                .frame(width: 37, height: 37).background(Circle().fill(.black))
+                .environment(\.colorScheme, .dark)
+        }
+    }
+
+    private var depliee: some View {
+        let region = { (r: RegionSuivi) in
+            VueSuiviDepliee(attributs: inventee.attributs, etat: inventee.etat, ancienne: inventee.ancienne, region: r)
+        }
+        return VStack(spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                region(.gauche)
+                region(.centre)
+                region(.droite)
+            }
+            region(.bas)
+        }
+        .padding(16).frame(width: 361)
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(.black))
+        .environment(\.colorScheme, .dark)
+    }
 }

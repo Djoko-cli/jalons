@@ -14,6 +14,46 @@ enum Fixtures {
     static let noms = ["complet", "deux-mac", "ancienne", "injoignable",
                        "vide-premiere-lecture", "vide-compte", "vide-injoignable", "vide-rien", "titre-long"]
 
+    /// Les scénarios de l'Activité en direct (`-fixture activite-…`) : la source n'a rien publié, l'état vient de `activite`.
+    static let nomsActivite = ["activite-en-cours", "activite-attend", "activite-ancien", "activite-fini", "activite-fin-attente",
+                               "activite-introuvable", "activite-arrete", "activite-sans-tache", "activite-sans-lettre",
+                               "activite-titre-80"]
+
+    /// Un état inventé de l'Activité : ses attributs, son état de contenu et s'il est ancien (`isStale`).
+    struct ActiviteInventee {
+        var attributs: AttributsSuivi
+        var etat: EtatSuivi
+        var ancienne: Bool
+    }
+
+    static func activite(_ nom: String, maintenant: Date) -> ActiviteInventee? {
+        guard nomsActivite.contains(nom) else { return nil }
+        let instant = maintenant.timeIntervalSince1970.rounded(.down)
+        let tache = "Poser les chevrons de l'atelier d'essai"
+        func etat(_ etape: EtatSuivi.Etape = .enCours, phase: Int = 6, plan: String? = "a", tache rang: Int = 5, taches: Int = 9,
+                  titre: String = tache, cochees: Int = 18, cases: Int = 40, il_y_a: Double = 0) -> EtatSuivi {
+            EtatSuivi(etape: etape, phase: phase, plan: plan, tache: rang, taches: taches, titreTache: titre, cochees: cochees,
+                      cases: cases, calculeLe: instant - il_y_a)
+        }
+        var ancienne = false
+        let contenu: EtatSuivi
+        switch nom {
+        case "activite-attend", "activite-fin-attente": contenu = etat(.attend)
+        case "activite-ancien": contenu = etat(il_y_a: 3_900); ancienne = true
+        case "activite-fini": contenu = etat(.fini, tache: 9, titre: "", cochees: 40)
+        case "activite-introuvable": contenu = etat(.introuvable, phase: 0, plan: nil, tache: 0, taches: 0, titre: "", cochees: 0, cases: 0)
+        case "activite-arrete": contenu = etat(.arrete)
+        case "activite-sans-tache": contenu = etat(tache: 0, taches: 0, titre: "", cochees: 12)
+        case "activite-sans-lettre": contenu = etat(phase: 1, plan: nil, tache: 2, taches: 5, cochees: 6, cases: 20)
+        case "activite-titre-80": contenu = etat(titre: Suivi.titre(String(repeating: "Poser les chevrons de l'atelier d'essai. ", count: 4)))
+        default: contenu = etat()
+        }
+        return ActiviteInventee(
+            attributs: AttributsSuivi(titreFeuille: "Atelier fictif", feuille: "feuille-fixture", plan: "2026-12-08-phase-6a-essai.md",
+                                      mac: macPrincipal, debut: maintenant.addingTimeInterval(-600)),
+            etat: contenu, ancienne: ancienne)
+    }
+
     static let macPrincipal = "Studio-T1"
     static let macSecond = "Portable-T2"
     private static let jeton = Data("jeton-fixture".utf8)
@@ -29,6 +69,7 @@ enum Fixtures {
             etat.appliquer(modifies: enregistrements, supprimes: [])
             return Scenario(source: SourceFixture(reponse: reponse), cache: CacheZone(etat: etat, jeton: jeton, luLe: lu))
         }
+        if nomsActivite.contains(nom) { return page([]) }
         switch nom {
         case "complet":
             return page(complet(maintenant))
