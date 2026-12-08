@@ -42,9 +42,9 @@ import Testing
 
     @Test func theJournalTextKeepsOnlySafeCharacters() {
         // la raison se réduit à [A-Za-z] au classement
-        let sale = ReponseAPNs.classer(statut: 400, raison: "Bad Device\nToken=1234 é/..")
+        let sale = ReponseAPNs.classer(statut: 418, raison: "Bad Device\nToken=1234 é/..")
         #expect(sale == .definitive("BadDeviceToken"))
-        let longue = ReponseAPNs.classer(statut: 400, raison: String(repeating: "x", count: 60))
+        let longue = ReponseAPNs.classer(statut: 418, raison: String(repeating: "x", count: 60))
         #expect(longue == .definitive(String(repeating: "x", count: 40)))
         // et le texte du journal la réduit encore, même pour un cas construit à la main
         #expect(ReponseAPNs.cle("a b\n=jwt.eyJ1").texteJournal == "classe=cle raison=abjwteyJ")
