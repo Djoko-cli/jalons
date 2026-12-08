@@ -22,4 +22,18 @@ public enum CloudSchema {
         public static let depuis = "depuis"
         public static let mac = "mac"
     }
+
+    /// La demande d'Activité que l'app iOS dépose et que le Mac lit. Né en Development, déployé en Production par Djoko.
+    public enum Suivi {
+        public static let type = "Suivi"
+        /// Le nom de l'enregistrement : un seul par iPhone.
+        public static let nom = "suivi"
+        public static let jeton = "jeton"
+        public static let feuille = "feuille"
+        public static let mac = "mac"
+        public static let plan = "plan"
+        public static let debut = "debut"
+        public static let environnement = "environnement"
+        public static let activite = "activite"
+    }
 }

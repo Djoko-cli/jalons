@@ -37,6 +37,9 @@ public enum Wording {
         return text.isEmpty ? "Étape sans texte" : text
     }
 
+    /// Le texte sans marques Markdown de gras, de code ni de lien (signature seule : la suite l'implémente).
+    public static func plainText(_ text: String) -> String { text }
+
     /// Le compteur d'une tâche : « 3/5 », « 3/5 · 1 reportée » quand des cases sont reportées, « 2 reportées » quand il
     /// n'y a que des cases reportées.
     public static func taskCount(_ task: ParsedTask) -> String {
