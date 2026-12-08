@@ -58,12 +58,26 @@ public enum ReconciliationSuivi {
 
     /// Ce que devient la mémoire du dépôt après l'exécution d'une action.
     public static func depotApres(_ action: ActionSuivi, reussie: Bool, depot: String?) -> String? {
-        depot
+        switch action {
+        case .deposer(let id): return reussie ? id : depot
+        case .retirer: return reussie ? nil : depot
+        case .terminer: return depot
+        }
     }
 
     /// L'état de fin d'une Activité terminée localement, ou nil si aucune fin locale ne s'impose.
     public static func etatDeFin(publie: EtatSuivi?, debut: Date, maintenant: Date) -> EtatSuivi? {
-        nil
+        switch publie?.etape {
+        case .fini?, .introuvable?, .arrete?: return publie
+        default: break
+        }
+        guard maintenant >= debut.addingTimeInterval(Suivi.dureeMaximale) else { return nil }
+        if var arrete = publie {
+            arrete.etape = .arrete
+            return arrete
+        }
+        return EtatSuivi(etape: .arrete, phase: 0, plan: nil, tache: 0, taches: 0, titreTache: "", cochees: 0, cases: 0,
+                         calculeLe: maintenant.timeIntervalSince1970)
     }
 
     private static func estFinie(_ activite: ActiviteVue, maintenant: Date) -> Bool {

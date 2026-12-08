@@ -102,7 +102,9 @@ final class ModeleActivite {
             switch action {
             case .terminer(let id, let immediate):
                 guard let activite = Activity<AttributsSuivi>.activities.first(where: { $0.id == id }) else { continue }
-                let fin = modele.etatSuivi(nom: activite.attributes.feuille, plan: activite.attributes.plan)
+                let publie = modele.etatSuivi(nom: activite.attributes.feuille, plan: activite.attributes.plan)
+                let fin = immediate ? publie : (ReconciliationSuivi.etatDeFin(publie: publie, debut: activite.attributes.debut,
+                                                                              maintenant: Date()) ?? publie)
                 let politique: ActivityUIDismissalPolicy = immediate ? .immediate : .after(Date().addingTimeInterval(Suivi.retrait))
                 await Self.terminer(id: id, contenu: fin.map { ActivityContent(state: $0, staleDate: nil) }, politique: politique)
             case .deposer(let id):
@@ -131,19 +133,30 @@ final class ModeleActivite {
         }
         do {
             try await depot.deposerSuivi(demande)
-            defauts.set(id, forKey: Self.cleDepot)
+            memoriser(.deposer(id: id), reussie: true)
             journal("jeton octets=\(jeton.utf8.count / 2) depot=ok")
         } catch {
+            memoriser(.deposer(id: id), reussie: false)
             journal("jeton octets=\(jeton.utf8.count / 2) depot=echec erreur=\(Self.code(error))")
         }
     }
 
+    /// La clé du dépôt ne s'écrit que par `depotApres`, après l'action.
+    private func memoriser(_ action: ActionSuivi, reussie: Bool) {
+        let apres = ReconciliationSuivi.depotApres(action, reussie: reussie, depot: defauts.string(forKey: Self.cleDepot))
+        if let apres { defauts.set(apres, forKey: Self.cleDepot) } else { defauts.removeObject(forKey: Self.cleDepot) }
+    }
+
     private func retirer() async {
-        defer { defauts.removeObject(forKey: Self.cleDepot) }
-        guard let depot else { return }
+        guard let depot else {
+            memoriser(.retirer, reussie: true)
+            return
+        }
         do {
             try await depot.retirerSuivi()
+            memoriser(.retirer, reussie: true)
         } catch {
+            memoriser(.retirer, reussie: false)
             journal("retrait=echec erreur=\(Self.code(error))")
         }
     }
