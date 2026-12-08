@@ -84,6 +84,18 @@ import Testing
         #expect(f.phases.map(\.sousTitreAvertit) == [false, true, false, false])
     }
 
+    @Test func everyPhaseInProgressUnfolds() {
+        // Le Mac publie « en cours » la courante et toute phase entamée après elle : chacune se déplie d'office.
+        let f = frise(instantane(phases: [
+            phase(1, .done, plans: [plan()]),
+            phase(2, .current, plans: [plan()]),
+            phase(3, .current, plans: [plan()]),
+            phase(4, .upcoming, plans: [plan()]),
+        ]))
+        #expect(f.phases.map(\.depliee) == [false, true, true, false])
+        #expect(f.phases.map(\.etat) == [.done, .current, .current, .upcoming])
+    }
+
     @Test func aPlanTitleShowsWhenThePhaseHasSeveralPlansOrACopy() throws {
         let seul = frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [tache("T")])])]))
         #expect(try premierePhase(seul).plans.map(\.montreTitre) == [false])

@@ -6,6 +6,8 @@ public enum TaskStatus: Sendable, Equatable {
     case done, inProgress, todo
 }
 
+/// L'état d'une phase dans la frise : finie (cochée), en cours (`Roadmap.status(of:)` : la courante et toute phase
+/// entamée, plusieurs à la fois), à venir.
 public enum PhaseStatus: Sendable, Equatable {
     case done, current, upcoming
 }
@@ -132,16 +134,21 @@ extension Roadmap {
         phases.isEmpty ? 0 : phases.reduce(0) { $0 + $1.progress } / Double(phases.count)
     }
 
-    /// La première phase non cochée, dans l'ordre de la feuille de route.
+    /// La phase courante : la première non cochée, dans l'ordre de la feuille de route. Le résumé, l'icône, le menu et le
+    /// widget rond la suivent, même quand une phase entamée plus loin est en cours avec elle.
     public var currentPhase: Phase? { phases.first { !$0.isChecked } }
 
     public var isFinished: Bool { !phases.isEmpty && currentPhase == nil }
 
     public var doneCount: Int { phases.filter(\.isChecked).count }
 
+    /// En cours : la courante, même à 0 %, et toute phase non cochée déjà entamée (une case cochée dans ses plans, ou
+    /// « à valider »), même quand une phase précédente n'est pas finie. Plusieurs phases peuvent être en cours à la fois ;
+    /// la première est toujours la courante. Choix de Djoko, 08/12/2026 : les phases en cours sont à égalité dans la
+    /// frise (anneau, cadre, titre en gras, dépliées d'office).
     public func status(of phase: Phase) -> PhaseStatus {
         if phase.isChecked { return .done }
-        return phase.number == currentPhase?.number ? .current : .upcoming
+        return phase.number == currentPhase?.number || phase.progress > 0 ? .current : .upcoming
     }
 
     /// Un dossier ou un plan n'a pas pu être lu : à signaler, l'avancement montré peut être faux.

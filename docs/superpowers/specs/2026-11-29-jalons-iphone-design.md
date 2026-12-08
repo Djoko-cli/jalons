@@ -225,8 +225,12 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     illisible « Instantané illisible ». Leurs attentes vont dans « Attentes sans frise », avec celles dont la feuille
     manque. *(choix de Djoko, 06/12/2026, plan de la phase 4)*
 - **Frise** : les mêmes sections que sur le Mac, avec les mêmes glyphes et les mêmes couleurs, tirés d'un module que la
-  frise du Mac emploie aussi. La phase en cours et celles qui portent une attente se déplient d'office ; le renvoi
+  frise du Mac emploie aussi. Les phases en cours et celles qui portent une attente se déplient d'office ; le renvoi
   violet ouvre la frise visée ; une attente se lit, elle ne s'ouvre pas.
+  - Les phases en cours sont la courante (la première non finie) et toute phase entamée après elle, même quand une phase
+    précédente n'est pas finie : le Mac les publie toutes `current`, et chacune a l'anneau rempli à sa part, le cadre et
+    le titre en gras. Le format de l'instantané ne change pas : une app qui précède la règle les dessine déjà ainsi.
+    *(choix de Djoko, 08/12/2026 : phases en cours à égalité, résumé et en-tête inchangés)*
 - En pied de chaque écran : « Mis à jour par le Mac à 16:05 », la forme de `Wording.updated`, ou « … le 4 déc. à 16:05 »
   un autre jour. Après plus de 1 h sans publication : « Le Mac n'a rien publié depuis 2 h, dernière publication à
   14:05 », en orange. Au premier plan, l'écran se recalcule chaque minute, sans lire iCloud. *(choix de Djoko,
@@ -309,7 +313,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - Écran verrouillé : un widget rond, l'anneau de la principale comme dans la barre des menus ; un widget rectangulaire,
   « 2 plans t'attendent ».
-  - Au centre du rond, la main et le nombre d'attentes quand un plan attend, sinon le numéro de la phase en cours. Un
+  - Au centre du rond, la main et le nombre d'attentes quand un plan attend, sinon le numéro de la phase courante. Un
     avertissement y met le triangle, et une feuille finie la coche. *(choix de Djoko, 07/12/2026)*
   - Le rectangulaire dit les attentes, puis la principale (« Atelier · Phase 3 · 42 % »), puis l'heure. *(idem)*
 - Écran d'accueil : petit et moyen formats.

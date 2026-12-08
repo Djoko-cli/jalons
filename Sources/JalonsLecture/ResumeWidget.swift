@@ -132,6 +132,8 @@ extension Lecture {
         } else if finie {
             centre = .finie
         } else if let phase = instantanePrincipale?.phases.first(where: { $0.state == .current }) {
+            // La première phase `current` est la courante, comme dans le résumé : le Mac publie les phases dans l'ordre de
+            // la feuille, et toutes celles qui précèdent la courante sont finies (`Roadmap.status(of:)`).
             centre = .phase(phase.number)
         } else {
             centre = .aucun

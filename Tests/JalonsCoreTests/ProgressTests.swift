@@ -162,6 +162,113 @@ import Testing
         #expect(roadmap.currentPhase?.number == 2)
     }
 
+    // MARK: - Plusieurs phases en cours
+
+    /// Quatre phases, la première cochée ; un plan se rattache à sa phase par son nom (`phase-N-….md`).
+    static let fourPhases = "# Projet inventé\n\n## Feuille de route\n\n- [x] Phase 1 : fondations\n- [ ] Phase 2 : murs\n"
+        + "- [ ] Phase 3 : toiture\n- [ ] Phase 4 : finitions\n"
+
+    func statuses(_ roadmap: Roadmap) -> [PhaseStatus] { roadmap.phases.map { roadmap.status(of: $0) } }
+
+    @Test func aStartedPhaseIsInProgressEvenBeforeThePreviousOneIsFinished() throws {
+        // La phase 2 est la courante, à 1/3 ; la phase 3 a commencé (1/4) sans attendre sa fin ; la phase 4, non.
+        let roadmap = try loaded(spec: Self.fourPhases, plans: [
+            "phase-2-murs.md": "### Task 1: Murs\n- [x] a\n- [ ] b\n- [ ] c\n",
+            "phase-3-toiture.md": "### Task 1: Toiture\n- [x] a\n- [ ] b\n- [ ] c\n- [ ] d\n",
+            "phase-4-finitions.md": "### Task 1: Finitions\n- [ ] a\n",
+        ])
+        #expect(statuses(roadmap) == [.done, .current, .current, .upcoming])
+        #expect(roadmap.currentPhase?.number == 2)
+    }
+
+    @Test func aStartedPhaseRightAfterAFinishedOneIsInProgress() throws {
+        let roadmap = try loaded(spec: Self.fourPhases, plans: [
+            "phase-2-murs.md": "### Task 1: Murs\n- [x] a\n- [ ] b\n",
+            "phase-3-toiture.md": "### Task 1: Toiture\n- [ ] a\n",
+        ])
+        #expect(statuses(roadmap) == [.done, .current, .upcoming, .upcoming])
+        #expect(roadmap.currentPhase?.number == 2)
+    }
+
+    @Test func withoutAnyStartedPhaseOnlyTheCurrentOneIsInProgress() throws {
+        // Aucune case cochée hors de la phase 1 : la phase 2 reste la seule en cours, à 0 %.
+        let roadmap = try loaded(spec: Self.fourPhases, plans: [
+            "phase-2-murs.md": "### Task 1: Murs\n- [ ] a\n",
+            "phase-3-toiture.md": "### Task 1: Toiture\n- [ ] a\n",
+        ])
+        #expect(statuses(roadmap) == [.done, .current, .upcoming, .upcoming])
+        #expect(roadmap.phases[1].progress == 0)
+    }
+
+    @Test func theCurrentPhaseStaysInProgressAtZeroWhenALaterOneHasStarted() throws {
+        // La phase 2 n'a pas encore de plan (« Plan à écrire ») ; la phase 3 a commencé.
+        let roadmap = try loaded(spec: Self.fourPhases, plans: ["phase-3-toiture.md": "### Task 1: Toiture\n- [x] a\n- [ ] b\n"])
+        #expect(statuses(roadmap) == [.done, .current, .current, .upcoming])
+        #expect(roadmap.currentPhase?.number == 2)
+    }
+
+    @Test func aLaterPhaseWhoseStepsAreAllCheckedIsInProgress() throws {
+        // Toutes les cases de la phase 3 sont cochées, pas sa case de la feuille de route : elle est « À valider ».
+        let roadmap = try loaded(spec: Self.fourPhases, plans: [
+            "phase-2-murs.md": "### Task 1: Murs\n- [x] a\n- [ ] b\n",
+            "phase-3-toiture.md": "### Task 1: Toiture\n- [x] a\n- [x] b\n",
+        ])
+        #expect(roadmap.phases[2].awaitsSignOff)
+        #expect(statuses(roadmap) == [.done, .current, .current, .upcoming])
+    }
+
+    @Test func aLaterPhaseWithOnlyDeferredStepsIsInProgressToo() throws {
+        // Toutes les cases de la phase 3 sont reportées, aucune cochée : elle est « À valider » (progression 1), comme
+        // la courante le serait, et se montre en cours.
+        let roadmap = try loaded(spec: Self.fourPhases, plans: [
+            "phase-2-murs.md": "### Task 1: Murs\n- [x] a\n- [ ] b\n",
+            "phase-3-toiture.md": "### Task 1: Toiture\n- [-] a\n- [-] b\n",
+        ])
+        #expect(roadmap.phases[2].steps.checked == 0)
+        #expect(roadmap.phases[2].awaitsSignOff)
+        #expect(statuses(roadmap) == [.done, .current, .current, .upcoming])
+    }
+
+    /// L'invariant que le résumé, l'icône, le menu et le widget rond supposent depuis que plusieurs phases peuvent être en
+    /// cours : la première phase en cours est toujours la courante. Et la règle elle-même : une phase cochée est finie, une
+    /// phase entamée est en cours, une phase sans case cochée ne l'est que si elle est la courante. Joué sur les 256
+    /// feuilles de quatre phases, chacune cochée, entamée, au plan sans case cochée, ou sans plan.
+    @Test func theFirstPhaseInProgressIsAlwaysTheCurrentOne() throws {
+        enum Kind: CaseIterable { case checked, started, untouched, withoutPlan }
+        var faults: [String] = []
+        var combinations = 0
+        for a in Kind.allCases { for b in Kind.allCases { for c in Kind.allCases { for d in Kind.allCases {
+            let kinds = [a, b, c, d]
+            var spec = "# Projet inventé\n\n## Feuille de route\n\n"
+            var plans: [String: String] = [:]
+            for (index, kind) in kinds.enumerated() {
+                let number = index + 1
+                spec += "- [\(kind == .checked ? "x" : " ")] Phase \(number) : p\(number)\n"
+                if kind == .started { plans["phase-\(number)-p\(number).md"] = "### Task 1: T\n- [x] a\n- [ ] b\n" }
+                if kind == .untouched { plans["phase-\(number)-p\(number).md"] = "### Task 1: T\n- [ ] a\n" }
+            }
+            let roadmap = try loaded(spec: spec, plans: plans)
+            combinations += 1
+            let found = statuses(roadmap)
+            let firstUnchecked = kinds.firstIndex { $0 != .checked }
+            let expected: [PhaseStatus] = kinds.enumerated().map { index, kind in
+                switch kind {
+                case .checked: .done
+                case .started: .current
+                case .untouched, .withoutPlan: index == firstUnchecked ? .current : .upcoming
+                }
+            }
+            if found != expected { faults.append("\(kinds) : \(found), attendu \(expected)") }
+            let firstInProgress = zip(roadmap.phases, found).first { $0.1 == .current }?.0.number
+            if firstInProgress != roadmap.currentPhase?.number {
+                faults.append("\(kinds) : première en cours \(firstInProgress.map(String.init) ?? "aucune"), "
+                              + "courante \(roadmap.currentPhase.map { String($0.number) } ?? "aucune")")
+            }
+        }}}}
+        #expect(combinations == 256)
+        #expect(faults.isEmpty, "\(faults.count) écarts, dont : \(faults.prefix(3).joined(separator: " | "))")
+    }
+
     @Test func theFileOrderDecidesWhenNumbersAreOutOfOrder() throws {
         let roadmap = try loaded(spec: "# T\n- [x] Phase 3 : c\n- [ ] Phase 1 : a\n- [ ] Phase 7 : g\n")
         #expect(roadmap.phases.map(\.number) == [3, 1, 7])

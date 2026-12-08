@@ -1,5 +1,8 @@
 import Foundation
 
+/// `current` : une phase en cours, la courante (la première non cochée) ou une phase entamée après elle ; plusieurs à la
+/// fois depuis le 08/12/2026, la première étant toujours la courante. Cet élargissement garde le format : une app qui le
+/// précède dessine déjà chaque phase `current` en cours et prend la première pour le widget rond.
 public enum PhaseState: String, Codable, Sendable, Equatable { case done, current, upcoming }
 public enum TaskState: String, Codable, Sendable, Equatable { case done, inProgress, todo, deferred }
 public enum StepState: String, Codable, Sendable, Equatable { case done, deferred, next, todo }
@@ -111,7 +114,9 @@ public struct PhaseSnapshot: Codable, Sendable, Equatable {
 ///
 /// Règle du format :
 /// - un champ facultatif ajouté ne change pas le format ;
-/// - un cas d'énumération ajouté, un champ retiré ou un sens changé le fait monter (`currentFormat`).
+/// - un cas d'énumération ajouté, un champ retiré ou un sens changé le fait monter (`currentFormat`) ;
+/// - un cas élargi que les apps déjà installées lisent juste, élément par élément, ne le fait pas monter : `PhaseState.current`
+///   sur plusieurs phases (08/12/2026).
 public struct RoadmapSnapshot: Codable, Sendable, Equatable {
     public static let currentFormat = 1
 

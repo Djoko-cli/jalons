@@ -35,6 +35,9 @@ import Testing
             ("avertissement avant finie", unique(instantane: Temoin.instantane(phases: [finie], sessions: .incomplete)), .avertissement),
             ("finie avant aucun", unique(instantane: Temoin.instantane(phases: [finie])), .finie),
             ("phase courante", unique(instantane: Temoin.instantane(phases: [courante])), .phase(3)),
+            // Plusieurs phases en cours : le numéro est celui de la courante, la première, comme le résumé du Mac.
+            ("deux phases en cours", unique(instantane: Temoin.instantane(phases: [finie, Temoin.phase(.current, numero: 2), courante])),
+             .phase(2)),
             ("aucun", unique(instantane: Temoin.instantane(phases: [Temoin.phase(.upcoming)])), .aucun),
             ("principale en échec", unique(instantane: Temoin.instantane(failure: "Échec", phases: [courante])), .avertissement),
             ("deux Mac", Temoin.etat([Temoin.feuille("F-0", mac: "MAC-1", instantane: Temoin.instantane(phases: [courante])),

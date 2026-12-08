@@ -15,7 +15,7 @@ public enum Presentation {
         return (Wording.percent(phase.progress), false)
     }
 
-    /// La ligne du menu sous la phase en cours ; dans le même ordre que le sous-titre de la frise.
+    /// La ligne du menu sous la phase courante ; dans le même ordre que le sous-titre de la frise.
     public static func currentPhaseDetail(_ phase: Phase, in roadmap: Roadmap) -> String? {
         if !phase.unreadablePlans.isEmpty {
             return list("Plan illisible", "Plans illisibles", phase.unreadablePlans.map(\.lastPathComponent))

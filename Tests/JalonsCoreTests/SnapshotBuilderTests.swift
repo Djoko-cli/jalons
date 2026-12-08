@@ -146,6 +146,20 @@ import Testing
         #expect(try at(plan.tasks, 0).steps.map(\.state) == [.done, .done])
     }
 
+    @Test func everyPhaseInProgressIsPublishedSoAndTheSummaryKeepsTheCurrentOne() throws {
+        // Samples.spec : la phase 1 cochée, la phase 2 courante (3 cases sur 5), la phase 3 entamée (1 case sur 4).
+        let source = try loaded(plans: ["phase-2-inventaire.md": Samples.planPhase2,
+                                        "phase-3-noms.md": "### Task 1: Noms\n- [x] a\n- [ ] b\n- [ ] c\n- [ ] d\n"])
+        let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
+        // Plusieurs phases `current` : le format reste 1 (`RoadmapSnapshotTests.currentFormatIsOne` le garde), car une app
+        // de l'iPhone qui précède la règle dessine déjà chaque phase `current` en cours.
+        #expect(snapshot.phases.map(\.state) == [.done, .current, .current])
+        #expect(snapshot.phases.map(\.progress) == [1, 0.6, 0.25])
+        // Le résumé et la ligne des phases suivent toujours la courante, la première phase non cochée.
+        #expect(snapshot.summary == "Phase 2 · 60\u{202F}%")
+        #expect(snapshot.headline == "1 phase terminée sur 3")
+    }
+
     @Test func theNextTaskAndOnlyItsNextStepAreMarked() throws {
         let source = try loaded(plans: ["phase-2-inventaire.md": planWithLooseBoxes])
         let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
