@@ -555,13 +555,12 @@ private func heure(_ date: Date) -> String {
         await banc.suivi.evaluer()
         #expect(banc.fake.envois.count == 1)
         banc.demander(nil)
-        try banc.poser(planTache2Faite)
         await banc.suivi.evaluer()
         await banc.suivi.evaluer()
         #expect(banc.fake.envois.count == 1)
         #expect(banc.suivi.menuLine == nil)
         #expect(banc.compte("demande etat=absente") == 1)
-        // La mémoire est oubliée : la même demande de retour repart à neuf.
+        // La mémoire est oubliée, l'état n'a pas bougé : la même demande de retour repart tout de même à neuf.
         banc.demander(banc.demande())
         await banc.suivi.evaluer()
         #expect(banc.fake.envois.count == 2)
