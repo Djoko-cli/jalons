@@ -193,6 +193,10 @@ import Testing
                       CloudSchema.Suivi.debut, CloudSchema.Suivi.environnement, CloudSchema.Suivi.activite]
         #expect(enregistrement.allKeys().sorted() == champs.sorted())
         #expect(enregistrement.allKeys().count == 7)
+        #expect(enregistrement[CloudSchema.Suivi.jeton] as? String == "c0ffee0123456789feed")
+        #expect(enregistrement[CloudSchema.Suivi.feuille] as? String == "feuille-inventee")
+        #expect(enregistrement[CloudSchema.Suivi.mac] as? String == "MAC-1")
+        #expect(enregistrement[CloudSchema.Suivi.plan] as? String == Self.plan6a)
         #expect(enregistrement[CloudSchema.Suivi.debut] as? Date == Self.debut)
         #expect(enregistrement[CloudSchema.Suivi.environnement] as? String == "development")
         #expect(enregistrement[CloudSchema.Suivi.activite] as? String == "ACTIVITE-1")
