@@ -51,6 +51,18 @@ public struct Phase: Sendable, Equatable, Identifiable {
     public var id: Int { number }
 }
 
+/// Une spec à feuille de route, reconnue par son nom ou par celui de l'un de ses plans : ce que le rattachement des
+/// attentes cherche dans le premier message d'une session.
+public struct SpecSignature: Sendable, Equatable {
+    public var specName: String
+    public var planNames: Set<String>
+
+    public init(specName: String, planNames: Set<String>) {
+        self.specName = specName
+        self.planNames = planNames
+    }
+}
+
 /// Une feuille de route lue : la spec, ses phases et l'heure de la lecture.
 public struct Roadmap: Sendable, Equatable {
     public var title: String
@@ -65,6 +77,16 @@ public struct Roadmap: Sendable, Equatable {
     /// Ligne d'ouverture d'un commentaire HTML jamais refermé dans la spec.
     public var unclosedCommentLine: Int?
     public var readAt: Date
+    /// Plans sans sujet que plusieurs feuilles de route du dossier peuvent réclamer : signalés, jamais comptés.
+    public var ambiguousPlans: [URL] = []
+    /// Les autres specs à feuille de route du dossier des specs, avec leurs plans.
+    public var siblingRoadmaps: [SpecSignature] = []
+
+    /// Les noms des plans de cette spec : ceux des phases, illisibles compris, et ceux qu'aucune phase ne réclame.
+    public var planNames: Set<String> {
+        Set(phases.flatMap { $0.plans.map(\.url.lastPathComponent) + $0.unreadablePlans.map(\.lastPathComponent) }
+            + unattachedPlans.map(\.lastPathComponent))
+    }
 }
 
 /// Pourquoi il n'y a pas de feuille de route à montrer. Une erreur n'est jamais présentée comme un 0 %.

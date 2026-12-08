@@ -1,7 +1,8 @@
 import Foundation
 
 /// Ce que la surveillance d'une feuille de route regarde, en chemins réels (ceux que FSEvents rapporte) : le dossier de
-/// sa spec, son dossier des plans, celui de chaque autre copie de travail, et le registre des copies du dépôt.
+/// sa spec, son dossier des plans, ceux de chaque autre copie de travail (ses plans, et ses specs, où ses plans trouvent
+/// leur spec), et le registre des copies du dépôt.
 ///
 /// FSEvents reçoit des dossiers qui existent toujours : le parent du dossier de la spec, la racine de chaque autre copie
 /// (son dossier des plans peut ne pas exister encore) et le dossier git commun (son registre `worktrees` naît avec la
@@ -18,6 +19,7 @@ public struct WatchScope: Sendable, Equatable {
     public init(specURL: URL, sources: PlanLocator.Sources, fileManager: FileManager = .default) {
         let specDirectory = canonicalPath(specURL.deletingLastPathComponent())
         folders = [specDirectory, canonicalPath(sources.directory)] + sources.otherCopies.map { canonicalPath($0.directory) }
+            + sources.otherCopies.compactMap(\.specsDirectory).map(canonicalPath)
         registry = sources.registry.map(canonicalPath)
         var roots = [(specDirectory as NSString).deletingLastPathComponent]
         roots += sources.otherCopies.map { canonicalPath($0.root) }.filter { fileManager.fileExists(atPath: $0) }

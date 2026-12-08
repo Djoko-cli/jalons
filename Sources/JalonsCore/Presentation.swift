@@ -96,6 +96,11 @@ public enum Presentation {
             lines.append(list("Plan rattaché à aucune phase", "Plans rattachés à aucune phase",
                               roadmap.unattachedPlans.map(\.lastPathComponent)))
         }
+        if !roadmap.ambiguousPlans.isEmpty {
+            lines.append(list("Plan à rattacher (plusieurs feuilles de route possibles)",
+                              "Plans à rattacher (plusieurs feuilles de route possibles)",
+                              roadmap.ambiguousPlans.map(\.lastPathComponent)))
+        }
         let withoutSteps = roadmap.phases.filter { !$0.isChecked }.flatMap(\.plansWithoutSteps).map(\.lastPathComponent)
         if !withoutSteps.isEmpty {
             lines.append(list("Plan sans case à cocher", "Plans sans case à cocher", withoutSteps))

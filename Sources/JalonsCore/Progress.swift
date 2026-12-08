@@ -149,10 +149,11 @@ extension Roadmap {
         plansDirectoryUnreadable || phases.contains { !$0.unreadablePlans.isEmpty }
     }
 
-    /// Une lecture incomplète : erreur de lecture, plan non rattaché ou sans case, case « Phase » ignorée, commentaire
-    /// jamais refermé.
+    /// Une lecture incomplète : erreur de lecture, plan non rattaché, à rattacher ou sans case, case « Phase » ignorée,
+    /// commentaire jamais refermé.
     public var hasWarnings: Bool {
-        hasReadProblems || !unattachedPlans.isEmpty || !ignoredBoxLines.isEmpty || unclosedCommentLine != nil
+        hasReadProblems || !unattachedPlans.isEmpty || !ambiguousPlans.isEmpty || !ignoredBoxLines.isEmpty
+            || unclosedCommentLine != nil
             || phases.contains { !$0.isChecked && !$0.plansWithoutSteps.isEmpty }
     }
 }

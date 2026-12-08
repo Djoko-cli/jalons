@@ -7,6 +7,10 @@ import PlanParsing
 /// avant de remonter : pour chaque fichier, la version qui a le plus de cases faites ou reportées l'emporte (à égalité,
 /// celle de la spec suivie), et un plan qui n'existe que dans une autre copie rejoint sa phase. Ces copies n'ajoutent
 /// ni avertissement ni plan non rattaché, et un plan illisible de la spec suivie reste signalé comme tel.
+///
+/// Un dossier `plans/` peut servir plusieurs specs : chaque plan va à sa spec (`PlanOwnership`), d'après les specs de son
+/// propre dossier (celui de sa copie). Les plans des autres specs ne sont ni comptés ni signalés ; un plan sans sujet
+/// que plusieurs feuilles de route peuvent réclamer est signalé « à rattacher », jamais compté.
 public enum RoadmapLoader {
     public static func load(specURL: URL?, now: Date = Date(), fileManager: FileManager = .default) -> RoadmapState {
         guard let specURL else { return .failed(.noSpecChosen) }
@@ -14,14 +18,33 @@ public enum RoadmapLoader {
         let parsed = RoadmapParser.parse(text)
         guard !parsed.entries.isEmpty else { return .failed(.noPhases(specURL)) }
 
+        let specName = specURL.lastPathComponent
+        let specs = withFollowed(specName, PlanLocator.specs(in: specURL.deletingLastPathComponent(),
+                                                             fileManager: fileManager) ?? [])
         var byPhase: [Int: [URL]] = [:]
         var unattached: [URL] = []
+        var ambiguous: [URL] = []
+        var foreign: [String: Set<String>] = [:]
         var directoryUnreadable = false
         let sources = PlanLocator.sources(forSpec: specURL, fileManager: fileManager)
         switch PlanLocator.plans(in: sources.directory, fileManager: fileManager) {
         case .found(let found, let others):
-            byPhase = found
-            unattached = others
+            for (number, urls) in found {
+                for url in urls {
+                    switch share(of: url, specs: specs, followed: specName) {
+                    case .mine: byPhase[number, default: []].append(url)
+                    case .ambiguous: ambiguous.append(url)
+                    case .other(let owner): if let owner { foreign[owner, default: []].insert(url.lastPathComponent) }
+                    }
+                }
+            }
+            for url in others {
+                switch share(of: url, specs: specs, followed: specName) {
+                case .mine: unattached.append(url)
+                case .ambiguous: ambiguous.append(url)
+                case .other(let owner): if let owner { foreign[owner, default: []].insert(url.lastPathComponent) }
+                }
+            }
         case .missing: break
         case .unreadable: directoryUnreadable = true
         }
@@ -29,13 +52,32 @@ public enum RoadmapLoader {
         let known = Set(parsed.entries.map(\.number))
         for (number, urls) in byPhase where !known.contains(number) { unattached += urls }
         unattached.sort { $0.lastPathComponent < $1.lastPathComponent }
+        ambiguous.sort { $0.lastPathComponent < $1.lastPathComponent }
 
-        // Les versions des autres copies, par phase connue puis par nom de fichier, dans l'ordre des copies.
+        // Les versions des autres copies, par phase connue puis par nom de fichier, dans l'ordre des copies ; chaque plan
+        // y trouve sa spec parmi celles de sa copie (une spec peut y être née).
         var elsewhere: [Int: [String: [(url: URL, copy: String)]]] = [:]
         for copy in sources.otherCopies {
-            guard case .found(let found, _) = PlanLocator.plans(in: copy.directory, fileManager: fileManager) else { continue }
-            for (number, urls) in found where known.contains(number) {
-                for url in urls { elsewhere[number, default: [:]][url.lastPathComponent, default: []].append((url, copy.name)) }
+            guard case .found(let found, let others) = PlanLocator.plans(in: copy.directory, fileManager: fileManager) else {
+                continue
+            }
+            let copySpecs = withFollowed(specName, copy.specsDirectory.flatMap {
+                PlanLocator.specs(in: $0, fileManager: fileManager)
+            } ?? specs)
+            for (number, urls) in found {
+                for url in urls {
+                    switch share(of: url, specs: copySpecs, followed: specName) {
+                    case .mine where known.contains(number):
+                        elsewhere[number, default: [:]][url.lastPathComponent, default: []].append((url, copy.name))
+                    case .other(let owner?): foreign[owner, default: []].insert(url.lastPathComponent)
+                    default: break
+                    }
+                }
+            }
+            for url in others {
+                if case .other(let owner?) = share(of: url, specs: copySpecs, followed: specName) {
+                    foreign[owner, default: []].insert(url.lastPathComponent)
+                }
             }
         }
 
@@ -59,10 +101,41 @@ public enum RoadmapLoader {
             return Phase(number: entry.number, title: entry.title, isChecked: entry.isChecked,
                          plans: plans, unreadablePlans: unreadable)
         }
+        let siblings = specs.filter { $0.hasRoadmap && $0.name != specName }
+            .map { SpecSignature(specName: $0.name, planNames: foreign[$0.name] ?? []) }
         return .loaded(Roadmap(title: parsed.title ?? specURL.deletingPathExtension().lastPathComponent,
                                specURL: specURL, phases: phases, plansDirectoryUnreadable: directoryUnreadable,
                                unattachedPlans: unattached, ignoredBoxLines: parsed.ignoredLines,
-                               unclosedCommentLine: parsed.unclosedCommentLine, readAt: now))
+                               unclosedCommentLine: parsed.unclosedCommentLine, readAt: now,
+                               ambiguousPlans: ambiguous, siblingRoadmaps: siblings))
+    }
+
+    /// La part d'un plan pour la spec suivie.
+    enum Share {
+        case mine
+        /// Plusieurs feuilles de route du dossier, dont la spec suivie, peuvent le réclamer.
+        case ambiguous
+        /// Une autre spec (son nom), ou une ambiguïté qui ne concerne pas la spec suivie (nil).
+        case other(String?)
+    }
+
+    static func share(of plan: URL, specs: [SpecEntry], followed: String) -> Share {
+        switch PlanOwnership.owner(ofPlan: plan.lastPathComponent, among: specs) {
+        case .unknown: .mine
+        case .spec(let name): name == followed ? .mine : .other(name)
+        case .ambiguous(let names): names.contains(followed) ? .ambiguous : .other(nil)
+        }
+    }
+
+    /// La liste des specs du dossier, la spec suivie comprise : elle a une feuille de route, puisqu'elle s'est lue.
+    static func withFollowed(_ name: String, _ specs: [SpecEntry]) -> [SpecEntry] {
+        var specs = specs
+        if let index = specs.firstIndex(where: { $0.name == name }) {
+            specs[index].hasRoadmap = true
+        } else {
+            specs.append(SpecEntry(name: name, hasRoadmap: true))
+        }
+        return specs
     }
 
     static func readPlan(_ url: URL, copy: String?) -> PlanFile? {

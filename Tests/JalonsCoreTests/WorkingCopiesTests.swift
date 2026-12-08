@@ -265,7 +265,8 @@ import Testing
         #expect(scope.accepts(other.appendingPathComponent(plans + "2026-01-02-phase-2-x.md").path))
         #expect(scope.accepts(registry + "/copie-neuve"))
         #expect(!scope.accepts(registry + "/copie-fonction/index"))
-        #expect(!scope.accepts(other.appendingPathComponent("docs/superpowers/specs/b.md").path))
+        // Depuis le 07/12/2026, un plan d'une autre copie trouve sa spec parmi les specs de sa copie : elles comptent.
+        #expect(scope.accepts(other.appendingPathComponent("docs/superpowers/specs/b.md").path))
         #expect(!scope.accepts(git.main.appendingPathComponent("Sources/a.swift").path))
     }
 

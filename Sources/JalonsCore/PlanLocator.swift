@@ -23,6 +23,8 @@ public enum PlanLocator {
         /// La racine de la copie.
         public var root: URL
         public var directory: URL
+        /// Le dossier des specs dans cette copie, où ses plans trouvent leur spec ; nil s'il est hors de la copie.
+        public var specsDirectory: URL? = nil
     }
 
     /// Où lire les plans d'une spec : son dossier des plans, le même dossier dans chacune des autres copies de travail
@@ -42,10 +44,27 @@ public enum PlanLocator {
         let root = copies.current.root.path + "/"
         guard real.hasPrefix(root) else { return Sources(directory: directory, otherCopies: [], registry: copies.registry) }
         let relative = String(real.dropFirst(root.count))
-        let others = copies.others.map {
-            CopyPlans(name: $0.name, root: $0.root, directory: $0.root.appendingPathComponent(relative, isDirectory: true))
+        let specs = canonicalPath(spec.deletingLastPathComponent())
+        let relativeSpecs = specs.hasPrefix(root) ? String(specs.dropFirst(root.count)) : nil
+        let others = copies.others.map { copy in
+            CopyPlans(name: copy.name, root: copy.root, directory: copy.root.appendingPathComponent(relative, isDirectory: true),
+                      specsDirectory: relativeSpecs.map { copy.root.appendingPathComponent($0, isDirectory: true) })
         }
         return Sources(directory: directory, otherCopies: others, registry: copies.registry)
+    }
+
+    /// Les specs d'un dossier (fichiers Markdown), chacune avec l'indication de sa feuille de route, triées par nom ; nil
+    /// si le dossier ne se liste pas. Une spec illisible compte sans feuille de route.
+    public static func specs(in directory: URL, fileManager: FileManager = .default) -> [SpecEntry]? {
+        guard let urls = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil,
+                                                              options: [.skipsHiddenFiles]) else { return nil }
+        return urls.filter { $0.pathExtension.lowercased() == "md" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .map { url in
+                let text = (try? Data(contentsOf: url)).flatMap { String(data: $0, encoding: .utf8) }
+                return SpecEntry(name: url.lastPathComponent,
+                                 hasRoadmap: text.map { !RoadmapParser.parse($0).entries.isEmpty } ?? false)
+            }
     }
 
     /// `…phase-3-…`, `phase_03`, `phase3.md` → 3 ; le mot doit être isolé (`emphase-2.md` ne compte pas).
