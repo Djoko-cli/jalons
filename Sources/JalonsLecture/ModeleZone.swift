@@ -112,6 +112,12 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
                              fuseau: fuseau)
     }
 
+    /// L'état initial de l'Activité d'un plan : celui du Mac à l'heure de la publication de la feuille.
+    public func etatSuivi(nom: String, plan: String) -> EtatSuivi? { nil }
+
+    /// Le Mac qui publie la feuille.
+    public func macDeFeuille(nom: String) -> String? { nil }
+
     // Pour les tests.
     var jetonCourant: Data? { jeton }
     var passagersEnAttente: Int { suivants.count }

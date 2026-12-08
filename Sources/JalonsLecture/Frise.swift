@@ -36,6 +36,10 @@ public struct TacheAffichee: Sendable, Equatable {
 }
 
 public struct PlanAffiche: Sendable, Equatable {
+    /// Le nom du fichier du plan : l'identifiant du suivi.
+    public var nom: String
+    /// Vrai tant que toutes ses cases ne sont pas cochées.
+    public var suivable: Bool
     public var titre: String
     public var copie: String?
     public var aideCopie: String?
@@ -59,6 +63,14 @@ public struct PhaseAffichee: Sendable, Equatable, Identifiable {
     public var plansIllisibles: [String]
 }
 
+/// Un plan que l'Activité peut suivre.
+public struct PlanSuivable: Sendable, Equatable, Identifiable {
+    public var id: String { nom }
+    public var nom: String
+    public var libelle: String
+    public var phase: Int
+}
+
 public struct Frise: Sendable, Equatable {
     public var titre: String
     public var avancement: Double
@@ -72,6 +84,9 @@ public struct Frise: Sendable, Equatable {
     public var avis: [String]
     public var avertissements: [String]
     public var pied: Pied
+
+    /// Les plans à suivre en direct.
+    public var plansSuivables: [PlanSuivable] { [] }
 }
 
 extension Lecture {
@@ -110,7 +125,7 @@ extension Lecture {
         let attentes = phase.plans.flatMap(\.waits)
         let plans = phase.plans.map { plan -> PlanAffiche in
             PlanAffiche(
-                titre: plan.title, copie: plan.copyName, aideCopie: plan.copyName.map(Wording.copyHelp),
+                nom: plan.name, suivable: plan.checked < plan.total, titre: plan.title, copie: plan.copyName, aideCopie: plan.copyName.map(Wording.copyHelp),
                 // Le titre d'un plan se dit quand la phase en a plusieurs ou qu'il vient d'une copie ; un plan qui
                 // attend sans tâche le dit toujours, sans quoi son attente n'aurait pas d'auteur.
                 montreTitre: phase.plans.count > 1 || plan.copyName != nil || (plan.tasks.isEmpty && !plan.waits.isEmpty),

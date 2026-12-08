@@ -274,3 +274,11 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
         try? NSKeyedArchiver.archivedData(withRootObject: jeton, requiringSecureCoding: true)
     }
 }
+
+// MARK: - DepotZone
+
+extension CloudKitSourceZone: DepotZone {
+    public static func enregistrementSuivi(_ demande: DemandeSuivi) -> CKRecord { CKRecord(recordType: "Vide") }
+    public func deposerSuivi(_ demande: DemandeSuivi) async throws {}
+    public func retirerSuivi() async throws {}
+}
