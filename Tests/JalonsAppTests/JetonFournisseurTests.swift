@@ -70,4 +70,20 @@ private func issuedAt(_ token: String) -> Int? {
         // Le nouveau jeton n'est plus tenu pour périmé : il se réemploie.
         #expect(try provider.jeton(maintenant: start.addingTimeInterval(1_200 + 2_999)) == renewed)
     }
+
+    @Test func aTokenProviderNeverShowsItsTokenOrTeam() throws {
+        let provider = provider()
+        let token = try provider.jeton(maintenant: start)
+        let described = String(describing: provider)
+        let interpolated = "\(provider)"
+        var dumped = ""
+        dump(provider, to: &dumped)
+        for text in [described, interpolated, dumped] {
+            let showsToken = text.contains(token)
+            let showsTeam = text.contains(team)
+            #expect(!showsToken)
+            #expect(!showsTeam)
+        }
+        #expect(described == "JetonFournisseur")
+    }
 }

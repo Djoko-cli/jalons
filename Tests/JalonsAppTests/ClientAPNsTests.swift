@@ -145,6 +145,16 @@ private func contains(_ text: String, _ secret: String) -> Bool { text.contains(
         #expect(registry.all.count == 1)
     }
 
+    @Test func aMissingHostNeverFallsBackToApple() async {
+        registry.reset(status: 200, payload: Data())
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubProtocol.self]
+        let client = ClientAPNs(configuration: configuration, hotes: [.development: URL(string: "https://apns-essai.test")!])
+        let answer = await client.envoyer(jeton: token, corps: Data(), enTetes: [:], environnement: .production)
+        #expect(answer == .definitive("HoteAbsent"))
+        #expect(registry.all.isEmpty)
+    }
+
     @Test func aTransportFailureNeverQuotesTheToken() async {
         let client = ClientAPNs(hotes: [.development: URL(string: "https://127.0.0.1:1")!], delai: 5)
         let answer = await client.envoyer(jeton: token, corps: Data(), enTetes: [:], environnement: .development)
