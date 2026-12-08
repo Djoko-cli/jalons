@@ -99,11 +99,26 @@ final class DelegueNotifications: NSObject, UNUserNotificationCenterDelegate, Se
         completionHandler([.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    /// UIKit attend la complétion d'un toucher sur le fil principal. La forme `async` de cette méthode, non isolée, la
+    /// rendait depuis un fil de la concurrence : l'app touchée au premier plan s'arrêtait sur une assertion de UIKit
+    /// (rapport de l'iPhone du 07/12/2026, SIGABRT sous `_updateSnapshotAndStateRestorationWithAction`). La complétion
+    /// est donc rendue ici, de la tâche principale, et le journal dit sur quel fil.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
         let feuille = NotificationsAttente.lire(response.notification.request.content.userInfo)?.feuille
-        guard let feuille else { return }
-        await MainActor.run { Composition.ouverture.demander(nom: feuille) }
+        let fin = FinDeToucher(rendre: completionHandler)
+        Task { @MainActor in
+            if let feuille { Composition.ouverture.demander(nom: feuille) }
+            Journal.partage.ecrire("toucher", "fil=\(pthread_main_np() != 0 ? "principal" : "fond")")
+            fin.rendre()
+        }
     }
+}
+
+/// La complétion d'un toucher, portée jusqu'à la tâche principale. `@unchecked` : UIKit ne la déclare pas `Sendable`, mais
+/// elle n'est appelée qu'une fois, et seulement sur le fil principal.
+private struct FinDeToucher: @unchecked Sendable {
+    let rendre: () -> Void
 }
 
 /// Ce qui suit le premier plan : une lecture à chaque passage à `.active` (le premier compris, car l'app a pu naître en
