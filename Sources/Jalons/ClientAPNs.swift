@@ -2,22 +2,69 @@ import Foundation
 import JalonsCore
 import JalonsSnapshot
 
+/// L'envoi d'une push à APNs : ce que `SuiviEnDirect` appelle, et qu'un faux remplace dans les tests.
 protocol EnvoyeurAPNs: Sendable {
     func envoyer(jeton: String, corps: Data, enTetes: [String: String],
                  environnement: EnvironnementAPNs) async -> ReponseAPNs
+    /// Une clé neuve ne réemploie jamais une connexion ouverte avec l'ancienne.
     func renouvelerConnexion()
 }
 
+/// Le client d'APNs : une session éphémère, un délai de 15 s. Une erreur de transport se réduit à son code `URLError` :
+/// l'adresse de la requête porte le jeton, donc ni `localizedDescription`, ni `failingURL`, ni `userInfo` ne sortent.
 final class ClientAPNs: EnvoyeurAPNs, @unchecked Sendable {
-    var sessionActuelle: URLSession { .shared }
+    private let configuration: URLSessionConfiguration
+    private let hotes: [EnvironnementAPNs: URL]?
+    private let delai: TimeInterval
+    private let verrou = NSLock()
+    private var session: URLSession
 
     init(configuration: URLSessionConfiguration = .ephemeral, hotes: [EnvironnementAPNs: URL]? = nil,
-         delai: TimeInterval = 15) {}
+         delai: TimeInterval = 15) {
+        self.configuration = configuration
+        self.hotes = hotes
+        self.delai = delai
+        self.session = URLSession(configuration: configuration)
+    }
+
+    /// La session en cours : la même jusqu'au prochain `renouvelerConnexion()`.
+    var sessionActuelle: URLSession {
+        verrou.lock(); defer { verrou.unlock() }
+        return session
+    }
+
+    func renouvelerConnexion() {
+        verrou.lock()
+        let ancienne = session
+        session = URLSession(configuration: configuration)
+        verrou.unlock()
+        ancienne.finishTasksAndInvalidate()
+    }
 
     func envoyer(jeton: String, corps: Data, enTetes: [String: String],
                  environnement: EnvironnementAPNs) async -> ReponseAPNs {
-        .acceptee
+        guard Self.estHexadecimal(jeton) else { return .definitive("jeton") }
+        let hote = hotes?[environnement] ?? ChargeActivite.hote(environnement)
+        var requete = URLRequest(url: hote.appending(path: "3/device/\(jeton)"), timeoutInterval: delai)
+        requete.httpMethod = "POST"
+        requete.httpBody = corps
+        for (nom, valeur) in enTetes { requete.setValue(valeur, forHTTPHeaderField: nom) }
+        do {
+            let (donnees, reponse) = try await sessionActuelle.data(for: requete)
+            guard let http = reponse as? HTTPURLResponse else { return .transport(-1) }
+            return ReponseAPNs.classer(statut: http.statusCode, raison: Self.raison(donnees))
+        } catch {
+            return .transport((error as? URLError)?.code.rawValue ?? -1)
+        }
     }
 
-    func renouvelerConnexion() {}
+    /// `^[0-9a-f]+$`, sans la tolérance du `$` pour un saut de ligne final.
+    private static func estHexadecimal(_ jeton: String) -> Bool {
+        !jeton.isEmpty && jeton.utf8.allSatisfy { ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x61 && $0 <= 0x66) }
+    }
+
+    private static func raison(_ donnees: Data) -> String? {
+        let objet = try? JSONSerialization.jsonObject(with: donnees) as? [String: Any]
+        return objet?["reason"] as? String
+    }
 }

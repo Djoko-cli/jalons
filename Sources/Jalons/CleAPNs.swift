@@ -1,11 +1,14 @@
 import CryptoKit
+import Darwin
 import Foundation
 import Security
 
-/// La clé d'authentification d'APNs. Elle ne se montre ni par `description` ni par `dump`.
+/// La clé d'authentification d'APNs, lue dans `AuthKey_<10 caractères>.p8`. Elle ne se montre ni par `description` ni par
+/// `dump` : ni son identifiant, ni son contenu n'entrent dans un texte.
 struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
     let idCle: String
     let privee: P256.Signing.PrivateKey
+    /// La date de modification du fichier lu : elle dit qu'une clé a changé.
     let empreinteFichier: Date?
 
     init(idCle: String, privee: P256.Signing.PrivateKey, empreinteFichier: Date? = nil) {
@@ -17,17 +20,69 @@ struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
     static let dossierStandard: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Jalons/APNs", isDirectory: true)
 
+    var description: String { "CleAPNs" }
+    var customMirror: Mirror { Mirror(self, children: [], displayStyle: .struct) }
+
+    /// Charge l'unique clé du dossier. La clé est relue à chaque appel. Rien de son contenu n'entre dans un résultat.
     static func charger(dossier: URL) -> Result<CleAPNs, ProblemeCle> {
-        .failure(.absente)
+        let noms = ((try? FileManager.default.contentsOfDirectory(atPath: dossier.path)) ?? [])
+            .filter { identifiant(dansNom: $0) != nil }
+            .sorted()
+        guard let nom = noms.first else { return .failure(.absente) }
+        guard noms.count == 1 else { return .failure(.plusieurs(noms.count)) }
+
+        let fichier = dossier.appendingPathComponent(nom)
+        var infosDossier = stat()
+        var infosFichier = stat()
+        guard stat(dossier.path, &infosDossier) == 0, lstat(fichier.path, &infosFichier) == 0 else {
+            return .failure(.illisible)
+        }
+        let utilisateur = getuid()
+        guard infosDossier.st_uid == utilisateur, infosDossier.st_mode & 0o077 == 0,
+              infosFichier.st_uid == utilisateur, infosFichier.st_mode & S_IFMT == S_IFREG,
+              [0o600, 0o400].contains(Int(infosFichier.st_mode & 0o777)) else { return .failure(.droits) }
+
+        guard let donnees = try? Data(contentsOf: fichier), let texte = String(data: donnees, encoding: .utf8),
+              let privee = try? P256.Signing.PrivateKey(pemRepresentation: texte),
+              let id = identifiant(dansNom: nom) else { return .failure(.illisible) }
+        let modifie = Date(timeIntervalSince1970: TimeInterval(infosFichier.st_mtimespec.tv_sec)
+            + TimeInterval(infosFichier.st_mtimespec.tv_nsec) / 1_000_000_000)
+        return .success(CleAPNs(idCle: id, privee: privee, empreinteFichier: modifie))
     }
 
-    var description: String { "" }
-    var customMirror: Mirror { Mirror(self, children: ["idCle": idCle]) }
+    /// L'identifiant d'un nom `AuthKey_[A-Z0-9]{10}.p8`, nil pour tout autre nom.
+    private static func identifiant(dansNom nom: String) -> String? {
+        guard nom.hasPrefix("AuthKey_"), nom.hasSuffix(".p8") else { return nil }
+        let id = nom.dropFirst("AuthKey_".count).dropLast(".p8".count)
+        guard EquipeSignature.estIdentifiantApple(String(id)) else { return nil }
+        return String(id)
+    }
 }
 
 enum ProblemeCle: Error, Equatable, Sendable { case absente, plusieurs(Int), droits, illisible }
 
+/// L'équipe de développement, lue dans la signature du processus : elle n'est écrite nulle part.
 enum EquipeSignature {
-    static func lire() -> String? { nil }
-    static func equipe(infos: [String: Any]) -> String? { nil }
+    /// Dix caractères `[A-Z0-9]`.
+    static func estIdentifiantApple(_ texte: String) -> Bool {
+        texte.utf8.count == 10 && texte.utf8.allSatisfy { ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) }
+    }
+
+    static func equipe(infos: [String: Any]) -> String? {
+        guard let equipe = infos[kSecCodeInfoTeamIdentifier as String] as? String,
+              estIdentifiantApple(equipe) else { return nil }
+        return equipe
+    }
+
+    /// L'équipe de la signature de ce processus, nil s'il n'est pas signé ou si la lecture échoue.
+    static func lire() -> String? {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
+        var statique: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &statique) == errSecSuccess, let statique else { return nil }
+        var infos: CFDictionary?
+        guard SecCodeCopySigningInformation(statique, SecCSFlags(rawValue: kSecCSSigningInformation), &infos)
+                == errSecSuccess, let dictionnaire = infos as? [String: Any] else { return nil }
+        return equipe(infos: dictionnaire)
+    }
 }
