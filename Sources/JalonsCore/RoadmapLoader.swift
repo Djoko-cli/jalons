@@ -57,13 +57,19 @@ public enum RoadmapLoader {
         // Les versions des autres copies, par phase connue puis par nom de fichier, dans l'ordre des copies ; chaque plan
         // y trouve sa spec parmi celles de sa copie (une spec peut y être née).
         var elsewhere: [Int: [String: [(url: URL, copy: String)]]] = [:]
+        // Les autres specs à feuille de route : celles du dossier de la spec suivie d'abord, puis celles nées dans une autre
+        // copie, qu'une session de cette copie peut citer (relecture finale du 08/12/2026).
+        var siblingNames = specs.filter { $0.hasRoadmap && $0.name != specName }.map(\.name)
         for copy in sources.otherCopies {
-            guard case .found(let found, let others) = PlanLocator.plans(in: copy.directory, fileManager: fileManager) else {
-                continue
-            }
             let copySpecs = withFollowed(specName, copy.specsDirectory.flatMap {
                 PlanLocator.specs(in: $0, fileManager: fileManager)
             } ?? specs)
+            for entry in copySpecs where entry.hasRoadmap && entry.name != specName && !siblingNames.contains(entry.name) {
+                siblingNames.append(entry.name)
+            }
+            guard case .found(let found, let others) = PlanLocator.plans(in: copy.directory, fileManager: fileManager) else {
+                continue
+            }
             for (number, urls) in found {
                 for url in urls {
                     switch share(of: url, specs: copySpecs, followed: specName) {
@@ -101,8 +107,7 @@ public enum RoadmapLoader {
             return Phase(number: entry.number, title: entry.title, isChecked: entry.isChecked,
                          plans: plans, unreadablePlans: unreadable)
         }
-        let siblings = specs.filter { $0.hasRoadmap && $0.name != specName }
-            .map { SpecSignature(specName: $0.name, planNames: foreign[$0.name] ?? []) }
+        let siblings = siblingNames.map { SpecSignature(specName: $0, planNames: foreign[$0] ?? []) }
         return .loaded(Roadmap(title: parsed.title ?? specURL.deletingPathExtension().lastPathComponent,
                                specURL: specURL, phases: phases, plansDirectoryUnreadable: directoryUnreadable,
                                unattachedPlans: unattached, ignoredBoxLines: parsed.ignoredLines,

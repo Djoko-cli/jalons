@@ -99,6 +99,18 @@ struct TranscriptsFolder {
         #expect(SessionBriefs.citedNames(in: enTexte) == ["2026-01-01-b-design.md"])
     }
 
+    /// Un premier enregistrement fait seulement de rappels système ne cache pas le brief qui le suit (relecture finale
+    /// du 08/12/2026), en chaîne comme en blocs.
+    @Test func aFirstRecordOfRemindersOnlyDoesNotHideTheBrief() {
+        let rappel = "<system-reminder>\nContexte : voir 2026-01-01-a-design.md.\n</system-reminder>"
+        let brief = TranscriptsFolder.user("Exécute 2026-01-01-b-design.md")
+        let enTexte = [TranscriptsFolder.user(rappel), brief].joined(separator: "\n")
+        #expect(SessionBriefs.firstMessage(in: Data(enTexte.utf8)) == "Exécute 2026-01-01-b-design.md")
+        let blocks: [[String: Any]] = [["type": "text", "text": rappel]]
+        let enBlocs = [TranscriptsFolder.user(blocks), brief].joined(separator: "\n")
+        #expect(SessionBriefs.firstMessage(in: Data(enBlocs.utf8)) == "Exécute 2026-01-01-b-design.md")
+    }
+
     @Test func theCitedNamesAreTheMarkdownFileNames() {
         let text = """
         Lis `docs/superpowers/plans/2026-12-07-projet-phase-5-widgets.md` et docs/superpowers/specs/2026-11-29-projet-design.md.

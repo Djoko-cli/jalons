@@ -159,6 +159,49 @@ import Testing
         #expect(result["principale"] == .onAnotherRoadmap("ancienne"))
     }
 
+    /// Invariant (relecture finale du 08/12/2026) : chaque attente d'un renvoi est montrée sur la feuille que ce renvoi
+    /// vise. Trois feuilles d'un dépôt, A dans la copie principale, B suivie dans une ancienne copie et dans la
+    /// principale ; une session sans spec nommée, une qui cite B : deux cibles possibles pour la feuille ancienne.
+    @Test func eachPointerAimsAtTheRoadmapThatShowsItsWaits() {
+        let principale = ["/r", "/r/.claude/worktrees/ancienne"]
+        let ancienne = ["/r/.claude/worktrees/ancienne", "/r"]
+        let places: [(key: String, place: WaitPlace)] = [
+            ("a-principale", WaitPlace(repository: "/r/.git", copyRoots: principale, plansByCopy: [:], spec: signatureA,
+                                       siblings: [signatureB])),
+            ("b-ancienne", WaitPlace(repository: "/r/.git", copyRoots: ancienne, plansByCopy: [:], spec: signatureB,
+                                     siblings: [signatureA])),
+            ("b-principale", WaitPlace(repository: "/r/.git", copyRoots: principale, plansByCopy: [:], spec: signatureB,
+                                       siblings: [signatureA])),
+        ]
+        let layout = WaitBoard.assign([session("local_1", folders: ["/r/docs"]),
+                                       session("local_2", folders: ["/r/docs"], cites: [specB])], to: places)
+        #expect(!layout.pointers.isEmpty)
+        for (key, pointer) in layout.pointers.sorted(by: { $0.key < $1.key }) {
+            let shown = Set((layout.waits[pointer.homeKey] ?? []).map(\.sessionID))
+            #expect(pointer.waits.allSatisfy { shown.contains($0.sessionID) },
+                    "\(key) → \(pointer.homeKey) : \(pointer.waits.map(\.sessionID)) ; montrées là : \(shown.sorted())")
+        }
+    }
+
+    /// Une spec à feuille de route née dans une autre copie, non suivie, que cite le brief d'une session qui travaille
+    /// dans cette copie : nulle part, comme toute spec non suivie (relecture finale du 08/12/2026).
+    @Test func anUnfollowedSpecBornInAnotherCopyWaitsNowhere() throws {
+        let copies = try GitCopies()
+        defer { copies.remove() }
+        let spec = try copies.write("# A\n\n- [ ] Phase 1 : socle\n", to: "docs/superpowers/specs/" + specA, in: copies.main)
+        let copy = try copies.addCopy("copie-n", branch: "n")
+        try copies.write("# N\n\n- [ ] Phase 1 : socle\n", to: "docs/superpowers/specs/2026-12-09-n-design.md", in: copy)
+        guard case .loaded(let roadmap) = RoadmapLoader.load(specURL: spec) else {
+            Issue.record("la spec inventée doit se lire")
+            return
+        }
+        let place = WaitPlace(specURL: spec, roadmap: roadmap)
+        let folder = try #require(place.copyRoots.dropFirst().first, "\(place.copyRoots)")
+        let result = WaitBoard.outcomes(of: session(folders: [folder], cites: ["2026-12-09-n-design.md"]), in: [("a", place)])
+        #expect(result["a"] == .forAnotherSpec("2026-12-09-n-design.md"),
+                "voisines \(roadmap.siblingRoadmaps.map(\.specName)) ; issue \(String(describing: result["a"]))")
+    }
+
     @Test func aPlaceKnowsItsSpecAndTheOtherRoadmapsOfItsFolder() throws {
         let folder = try FixtureFolder()
         defer { folder.remove() }

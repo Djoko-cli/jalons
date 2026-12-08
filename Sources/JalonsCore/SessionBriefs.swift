@@ -40,13 +40,19 @@ public struct SessionBriefs: Sendable {
             guard let record = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
                   record["type"] as? String == "user", record["isMeta"] as? Bool != true else { continue }
             let content = (record["message"] as? [String: Any])?["content"]
-            if let text = content as? String { return withoutReminders(text) }
-            let texts = (content as? [[String: Any]] ?? []).compactMap { block -> String? in
-                guard block["type"] as? String == "text", let text = block["text"] as? String else { return nil }
-                let kept = withoutReminders(text)
-                return kept.isEmpty ? nil : kept
+            let texts: [String]
+            if let text = content as? String {
+                texts = [withoutReminders(text)].filter { !$0.isEmpty }
+            } else {
+                texts = (content as? [[String: Any]] ?? []).compactMap { block -> String? in
+                    guard block["type"] as? String == "text", let text = block["text"] as? String else { return nil }
+                    let kept = withoutReminders(text)
+                    return kept.isEmpty ? nil : kept
+                }
             }
-            return texts.isEmpty ? nil : texts.joined(separator: "\n")
+            // Un enregistrement fait seulement de rappels système (ou sans texte) n'est pas le brief : le suivant l'est
+            // (relecture finale du 08/12/2026).
+            if !texts.isEmpty { return texts.joined(separator: "\n") }
         }
         return nil
     }

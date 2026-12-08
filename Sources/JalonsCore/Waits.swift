@@ -257,11 +257,14 @@ public enum WaitBoard {
     }
 
     /// Les attentes de chaque feuille, de la plus ancienne à la plus récente, et le renvoi des autres feuilles d'un dépôt
-    /// vers celle qui porte ses attentes sans plan précis.
+    /// vers celle qui porte ses attentes sans plan précis. Une feuille ne renvoie qu'à une seule autre, et son renvoi ne
+    /// compte que les attentes montrées là : quand deux feuilles du dépôt en portent (la première du dépôt, et celle
+    /// d'une spec suivie dans plusieurs copies), celle qui en porte le plus, puis la première du menu (relecture finale
+    /// du 08/12/2026).
     public static func assign(_ sessions: [SessionRecord], to places: [(key: String, place: WaitPlace)]) -> Layout {
         func sorted(_ waits: [Wait]) -> [Wait] { waits.sorted { ($0.since, $0.sessionID) < ($1.since, $1.sessionID) } }
         var board: [String: [Wait]] = [:]
-        var pointed: [String: WaitPointer] = [:]
+        var pointed: [String: [String: [Wait]]] = [:]
         let byID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for session in sessions {
             let outcomes = outcomes(of: session, in: places, sessions: byID)
@@ -271,15 +274,24 @@ public enum WaitBoard {
                     board[key, default: []].append(wait)
                 case .onAnotherRoadmap(let first):
                     if case .shown(let wait)? = outcomes[first] {
-                        pointed[key, default: WaitPointer(homeKey: first, waits: [])].waits.append(wait)
+                        pointed[key, default: [:]][first, default: []].append(wait)
                     }
                 default:
                     break
                 }
             }
         }
-        return Layout(waits: board.mapValues(sorted),
-                      pointers: pointed.mapValues { WaitPointer(homeKey: $0.homeKey, waits: sorted($0.waits)) })
+        var rank: [String: Int] = [:]
+        for (index, item) in places.enumerated() where rank[item.key] == nil { rank[item.key] = index }
+        let pointers = pointed.compactMapValues { targets -> WaitPointer? in
+            let home = targets.keys.max { left, right in
+                let a = (targets[left, default: []].count, -(rank[left] ?? Int.max))
+                let b = (targets[right, default: []].count, -(rank[right] ?? Int.max))
+                return a < b
+            }
+            return home.map { WaitPointer(homeKey: $0, waits: sorted(targets[$0, default: []])) }
+        }
+        return Layout(waits: board.mapValues(sorted), pointers: pointers)
     }
 
     /// `folders` = le `cwd`, puis `shellFolders` (le plus récent en tête) : essayés du plus récent au plus ancien, le
