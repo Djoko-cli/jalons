@@ -16,6 +16,8 @@ struct LaunchOptions: Sendable {
     var noWatch = false
     /// `-sessionsDir <dossier>` : lit les fiches de session dans ce dossier plutôt que dans celui de l'app Claude.
     var sessionsDirectory: String?
+    /// `-transcriptsDir <dossier>` : lit le brief des sessions dans ce dossier plutôt que dans celui de Claude Code.
+    var transcriptsDirectory: String?
 
     /// `-releveICloud <dossier>` : écrit le relevé de la publication iCloud dans ce dossier, puis quitte. Ni modèle ni fenêtre.
     var releveICloud: String?
@@ -37,10 +39,11 @@ struct LaunchOptions: Sendable {
         appearance = value(after: "-appearance")
         noWatch = arguments.contains("-noWatch")
         sessionsDirectory = value(after: "-sessionsDir")
+        transcriptsDirectory = value(after: "-transcriptsDir")
         releveICloud = value(after: "-releveICloud")
         // Une option de mise au point donnée sans valeur coupe aussi la publication : on regarde les noms, pas les valeurs.
-        let debugFlags: Set<String> = ["-specPath", "-snapshotDir", "-sessionsDir", "-settingsSuite", "-noWatch",
-                                       "-releveICloud", "-quitAfterSnapshot", "-appearance"]
+        let debugFlags: Set<String> = ["-specPath", "-snapshotDir", "-sessionsDir", "-transcriptsDir", "-settingsSuite",
+                                       "-noWatch", "-releveICloud", "-quitAfterSnapshot", "-appearance"]
         publishes = !arguments.contains(where: debugFlags.contains)
     }
 }

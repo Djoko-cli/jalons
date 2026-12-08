@@ -136,7 +136,8 @@ enum ICloudSurvey {
         }
         let followed = AppModel.storedFollowed(in: .standard)
         let sources = followed.menuOrder.map { PublicationSource.read(path: $0) }
-        var scanner = SessionsScanner(directory: AppModel.defaultSessionsDirectory)
+        var scanner = SessionsScanner(directory: AppModel.defaultSessionsDirectory,
+                                      briefs: SessionBriefs(directory: AppModel.defaultTranscriptsDirectory))
         let input = PublicationInput.make(sources: sources, sessions: scanner.scan(), sessionsWatchUnavailable: false,
                                           now: Date())
         let desired: [DesiredRecord]

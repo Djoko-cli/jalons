@@ -25,9 +25,19 @@ public struct SessionRecord: Sendable, Equatable {
     public var since: Date
     /// Le tour résumé (`summarizes_uuid`) : avec la session, l'identité d'une attente.
     public var turn: String?
+    /// La session qui a lancé celle-ci (`spawnedFrom.sessionId`) ; nil pour une session ouverte par Djoko.
+    public var mother: String?
+    /// Ses conversations Claude Code, la plus ancienne d'abord (`priorCliSessionIds`, puis `cliSessionId`) : la première
+    /// porte son brief.
+    public var conversations: [String]
+    /// Le dossier où elle a commencé (`originCwd`), qui nomme le dossier de ses transcriptions.
+    public var origin: String?
+    /// Les noms de fichiers `.md` que cite son premier message (`SessionBriefs`) ; nil s'il n'a pas été lu.
+    public var citations: Set<String>?
 
     public init(id: String, title: String, folders: [String], isArchived: Bool, status: String?,
-                wait: SessionWaitKind?, since: Date, turn: String?) {
+                wait: SessionWaitKind?, since: Date, turn: String?, mother: String? = nil, conversations: [String] = [],
+                origin: String? = nil, citations: Set<String>? = nil) {
         self.id = id
         self.title = title
         self.folders = folders
@@ -36,6 +46,10 @@ public struct SessionRecord: Sendable, Equatable {
         self.wait = wait
         self.since = since
         self.turn = turn
+        self.mother = mother
+        self.conversations = conversations
+        self.origin = origin
+        self.citations = citations
     }
 }
 
@@ -58,10 +72,13 @@ public enum SessionFile {
         let decoder = JSONDecoder()
         do {
             let head = try decoder.decode(Head.self, from: data)
+            let lineage = (try? decoder.decode(Lineage.self, from: data)) ?? Lineage()
             if head.isArchived {
                 let loose = (try? decoder.decode(Loose.self, from: data)) ?? Loose()
                 return .success(SessionRecord(id: id, title: loose.title ?? "", folders: loose.cwd.map { [$0] } ?? [],
-                                              isArchived: true, status: nil, wait: nil, since: .distantPast, turn: nil))
+                                              isArchived: true, status: nil, wait: nil, since: .distantPast, turn: nil,
+                                              mother: lineage.mother, conversations: lineage.conversations,
+                                              origin: lineage.origin))
             }
             let fiche = try decoder.decode(Fiche.self, from: data)
             let status = fiche.postTurnSummary?.status_category
@@ -83,7 +100,8 @@ public enum SessionFile {
                 id: id, title: fiche.title ?? "", folders: [fiche.cwd] + (fiche.shellFolders ?? []), isArchived: false,
                 status: status, wait: wait,
                 since: fiche.lastActivityAt.map { Date(timeIntervalSince1970: $0 / 1000) } ?? .distantPast,
-                turn: fiche.postTurnSummary?.summarizes_uuid))
+                turn: fiche.postTurnSummary?.summarizes_uuid, mother: lineage.mother,
+                conversations: lineage.conversations, origin: lineage.origin))
         } catch let error as DecodingError {
             return .failure(describe(error))
         } catch {
@@ -131,6 +149,32 @@ public enum SessionFile {
         private enum CodingKeys: String, CodingKey { case cwd, title }
     }
 
+    /// Ce que la fiche dit de l'origine de sa session (relevé le 07/12/2026), lu sans exiger de type : ces champs ne
+    /// décident que du rattachement, et une forme inattendue les laisse vides au lieu de rendre la fiche illisible.
+    private struct Lineage: Decodable {
+        var mother: String?
+        var conversations: [String] = []
+        var origin: String?
+
+        init() {}
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            if let spawned = try? container.nestedContainer(keyedBy: SpawnedKeys.self, forKey: .spawnedFrom) {
+                mother = (try? spawned.decodeIfPresent(String.self, forKey: .sessionId)) ?? nil
+            }
+            let prior = ((try? container.decodeIfPresent([String].self, forKey: .priorCliSessionIds)) ?? nil) ?? []
+            let current = (try? container.decodeIfPresent(String.self, forKey: .cliSessionId)) ?? nil
+            for conversation in prior + (current.map { [$0] } ?? []) where !conversations.contains(conversation) {
+                conversations.append(conversation)
+            }
+            origin = (try? container.decodeIfPresent(String.self, forKey: .originCwd)) ?? nil
+        }
+
+        private enum CodingKeys: String, CodingKey { case spawnedFrom, priorCliSessionIds, cliSessionId, originCwd }
+        private enum SpawnedKeys: String, CodingKey { case sessionId }
+    }
+
     private struct Fiche: Decodable {
         var cwd: String
         var title: String?
@@ -167,14 +211,28 @@ public enum SessionsProblem: Sendable, Equatable {
     case files([SessionFileProblem])
 }
 
+/// Les briefs cherchés pendant une lecture : ceux des sessions qui attendent et de leurs mères.
+public struct BriefsCount: Sendable, Equatable {
+    public var read: Int
+    public var missing: Int
+
+    public init(read: Int, missing: Int) {
+        self.read = read
+        self.missing = missing
+    }
+}
+
 /// Une lecture du dossier : les fiches lues, et ce qui manque (nil quand rien ne manque).
 public struct SessionsSnapshot: Sendable, Equatable {
     public var records: [SessionRecord]
     public var problem: SessionsProblem?
+    /// Les briefs cherchés ; nil sans lecteur de briefs.
+    public var briefs: BriefsCount?
 
-    public init(records: [SessionRecord], problem: SessionsProblem?) {
+    public init(records: [SessionRecord], problem: SessionsProblem?, briefs: BriefsCount? = nil) {
         self.records = records
         self.problem = problem
+        self.briefs = briefs
     }
 }
 
@@ -186,6 +244,10 @@ extension SessionsSnapshot {
         var lines = ["fiches lues : \(records.count), dont \(records.count - live.count) archivées",
                      "non archivées : t'attend \(count("blocked")) ; à relire \(count("review_ready")) ; "
                         + "terminées \(count("completed")) ; sans résumé \(count(nil))"]
+        if let briefs {
+            lines.append("briefs des sessions qui attendent et de leurs mères : lus \(briefs.read), "
+                         + "introuvables \(briefs.missing)")
+        }
         switch problem {
         case nil:
             lines.append("problème : aucun")
@@ -224,6 +286,8 @@ public struct SessionsScanner: Sendable {
     public let directory: URL
     private let parse: @Sendable (Data, String) -> Result<SessionRecord, SessionReadError>
     private var cache: [String: Entry] = [:]
+    /// Le lecteur des briefs ; nil : aucune transcription n'est lue.
+    private var briefs: SessionBriefs?
 
     private struct Entry: Sendable {
         var date: Date?
@@ -232,9 +296,10 @@ public struct SessionsScanner: Sendable {
         var lastGood: SessionRecord?
     }
 
-    public init(directory: URL,
+    public init(directory: URL, briefs: SessionBriefs? = nil,
                 parse: @escaping @Sendable (Data, String) -> Result<SessionRecord, SessionReadError> = SessionFile.parse) {
         self.directory = directory
+        self.briefs = briefs
         self.parse = parse
     }
 
@@ -350,7 +415,39 @@ public struct SessionsScanner: Sendable {
         } else {
             problem = nil
         }
-        return SessionsSnapshot(records: records.sorted { $0.id < $1.id }, problem: problem)
+        let count = readBriefs(&records, fileManager: fileManager)
+        return SessionsSnapshot(records: records.sorted { $0.id < $1.id }, problem: problem, briefs: count)
+    }
+
+    /// Lit le brief des sessions qui attendent et de leurs mères (`SessionBriefs.ancestry` au plus), et seulement le
+    /// leur : les autres ne décident d'aucun rattachement. Rend leur compte ; nil sans lecteur de briefs.
+    private mutating func readBriefs(_ records: inout [SessionRecord], fileManager: FileManager) -> BriefsCount? {
+        guard var reader = briefs else { return nil }
+        let byID = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var wanted: [String] = []
+        for record in records where !record.isArchived && record.wait != nil {
+            var current: SessionRecord? = record
+            var depth = 0
+            while let session = current, depth <= SessionBriefs.ancestry, !wanted.contains(session.id) {
+                wanted.append(session.id)
+                current = session.mother.flatMap { byID[$0] }
+                depth += 1
+            }
+        }
+        var count = BriefsCount(read: 0, missing: 0)
+        var cited: [String: Set<String>] = [:]
+        for id in wanted {
+            guard let record = byID[id] else { continue }
+            if let names = reader.citations(of: record, fileManager: fileManager) {
+                cited[id] = names
+                count.read += 1
+            } else {
+                count.missing += 1
+            }
+        }
+        for index in records.indices { records[index].citations = cited[records[index].id] }
+        briefs = reader
+        return count
     }
 
     private func collect(_ entry: Entry, name: String, into records: inout [SessionRecord],

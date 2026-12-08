@@ -15,16 +15,21 @@ struct InventedSessions {
         try FileManager.default.createDirectory(at: leaf, withIntermediateDirectories: true)
     }
 
-    /// Une fiche qui attend Djoko (ou non, `category` « completed »), dans `cwd`.
+    /// Une fiche qui attend Djoko (ou non, `category` « completed »), dans `cwd` ; `conversation` : sa conversation Claude
+    /// Code (`cliSessionId`), partie de `cwd` (`originCwd`).
     @discardableResult
     func write(_ name: String, cwd: String, category: String = "blocked", question: String = "Valider la palette ?",
-               ageInSeconds: TimeInterval = 3_600) throws -> URL {
-        let fiche: [String: Any] = [
+               ageInSeconds: TimeInterval = 3_600, conversation: String? = nil) throws -> URL {
+        var fiche: [String: Any] = [
             "cwd": cwd, "isArchived": false, "title": "Session d'essai",
             "lastActivityAt": Int((Date().timeIntervalSince1970 - ageInSeconds) * 1000),
             "postTurnSummary": ["status_category": category, "needs_action": category == "blocked" ? question : "",
                                 "status_detail": "Détail inventé", "summarizes_uuid": "tour-1"],
         ]
+        if let conversation {
+            fiche["cliSessionId"] = conversation
+            fiche["originCwd"] = cwd
+        }
         let url = leaf.appendingPathComponent(name)
         try JSONSerialization.data(withJSONObject: fiche).write(to: url)
         return url

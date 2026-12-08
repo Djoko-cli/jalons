@@ -36,7 +36,19 @@ final class AppModel {
         defaults = options.settingsSuite.flatMap { UserDefaults(suiteName: $0) } ?? .standard
         let directory = options.sessionsDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
             ?? Self.defaultSessionsDirectory
-        sessions = SessionsMonitor(directory: directory, noWatch: options.noWatch)
+        sessions = SessionsMonitor(directory: directory, transcripts: Self.transcriptsDirectory(for: options),
+                                   noWatch: options.noWatch)
+    }
+
+    /// Le dossier des transcriptions : celui de `-transcriptsDir`, sinon celui de Claude Code ; aucun pour des fiches
+    /// inventées (`-sessionsDir` seul), dont les conversations n'existent pas dans les vraies transcriptions.
+    nonisolated static func transcriptsDirectory(for options: LaunchOptions) -> URL? {
+        if let path = options.transcriptsDirectory { return URL(fileURLWithPath: path, isDirectory: true) }
+        return options.sessionsDirectory == nil ? defaultTranscriptsDirectory : nil
+    }
+
+    nonisolated static var defaultTranscriptsDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects", isDirectory: true)
     }
 
     /// Les attentes de chaque feuille suivie, par chemin suivi (voir `WaitBoard`) ; aucune avant la première lecture.
@@ -135,6 +147,9 @@ final class AppModel {
 
     /// Le dossier des fiches de session de l'app Claude, ou celui de `-sessionsDir`.
     var sessionsDirectory: URL { sessions.directory }
+
+    /// Le dossier des transcriptions où se lit le brief des sessions ; nil : aucun brief n'est lu.
+    var transcriptsDirectory: URL? { sessions.transcripts }
 
     nonisolated static var defaultSessionsDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser

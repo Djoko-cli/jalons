@@ -8,8 +8,8 @@ private actor SessionsReader {
     private var scanner: SessionsScanner
     private var count = 0
 
-    init(directory: URL) {
-        scanner = SessionsScanner(directory: directory)
+    init(directory: URL, transcripts: URL?) {
+        scanner = SessionsScanner(directory: directory, briefs: transcripts.map { SessionBriefs(directory: $0) })
     }
 
     func scan() -> (rank: Int, snapshot: SessionsSnapshot) {
@@ -31,6 +31,8 @@ final class SessionsMonitor {
     private(set) var watchUnavailable = false
 
     let directory: URL
+    /// Le dossier des transcriptions de Claude Code, où se lit le brief des sessions ; nil : aucun brief n'est lu.
+    let transcripts: URL?
     /// Le délai avant de signaler une fiche illisible.
     static let unreadableGrace: TimeInterval = 1
 
@@ -46,12 +48,14 @@ final class SessionsMonitor {
     @ObservationIgnored private var unreadableSince: [String: Date] = [:]
     @ObservationIgnored private var isStopped = false
 
-    /// `noWatch` : une seule lecture, au démarrage (mise au point). `clockInterval` : le pas de la relecture régulière.
-    init(directory: URL, noWatch: Bool, clockInterval: Duration = .seconds(60)) {
+    /// `transcripts` : le dossier où se lit le brief des sessions (`SessionBriefs`), nil pour n'en lire aucun. `noWatch` :
+    /// une seule lecture, au démarrage (mise au point). `clockInterval` : le pas de la relecture régulière.
+    init(directory: URL, transcripts: URL? = nil, noWatch: Bool, clockInterval: Duration = .seconds(60)) {
         self.directory = directory
+        self.transcripts = transcripts
         self.noWatch = noWatch
         self.clockInterval = clockInterval
-        reader = SessionsReader(directory: directory)
+        reader = SessionsReader(directory: directory, transcripts: transcripts)
     }
 
     func start() {

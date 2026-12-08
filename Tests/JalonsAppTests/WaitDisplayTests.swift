@@ -72,6 +72,65 @@ import Testing
         #expect(model.menuWaits.first?.title.hasPrefix("Seconde : ") == true)
     }
 
+    /// Deux specs dans un dossier, une session dans le projet dont le brief cite la seconde (choix de Djoko, 07/12/2026) :
+    /// l'attente va sur la seconde, la première n'en dit rien, sans renvoi.
+    @Test func aWaitGoesToTheRoadmapOfTheSpecItsBriefCites() async throws {
+        let sessions = try InventedSessions()
+        defer { sessions.remove() }
+        let transcripts = sessions.root.deletingLastPathComponent()
+            .appendingPathComponent("jalons-transcriptions-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: transcripts) }
+        let project = sessions.root.appendingPathComponent("projet", isDirectory: true)
+        let specs = project.appendingPathComponent("docs/superpowers/specs", isDirectory: true)
+        try FileManager.default.createDirectory(at: specs, withIntermediateDirectories: true)
+        let first = specs.appendingPathComponent("2026-01-01-premiere-design.md")
+        let second = specs.appendingPathComponent("2026-01-01-seconde-design.md")
+        try "# Première\n\n- [ ] Phase 1 : socle\n".write(to: first, atomically: true, encoding: .utf8)
+        try "# Seconde\n\n- [ ] Phase 1 : socle\n".write(to: second, atomically: true, encoding: .utf8)
+        try sessions.write("local_a.json", cwd: project.path, conversation: "conv-a")
+        let folder = transcripts.appendingPathComponent(SessionBriefs.encodedFolder(project.path), isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let brief: [String: Any] = ["type": "user", "message": ["role": "user",
+                                                                "content": "Exécute docs/superpowers/specs/\(second.lastPathComponent)"]]
+        try JSONSerialization.data(withJSONObject: brief).write(to: folder.appendingPathComponent("conv-a.jsonl"))
+
+        _ = NSApplication.shared
+        let suite = "jalons-tests-\(UUID().uuidString)"
+        let model = AppModel(options: LaunchOptions(arguments: ["Jalons", "-settingsSuite", suite, "-noWatch",
+                                                                "-sessionsDir", sessions.root.path,
+                                                                "-transcriptsDir", transcripts.path]))
+        defer {
+            for tracker in model.trackers { model.remove(tracker) }
+            model.sessions.stop()
+            UserDefaults().removePersistentDomain(forName: suite)
+        }
+        model.start()
+        model.add(first)
+        model.add(second)
+        #expect(try await eventually { model.sessions.snapshot != nil })
+        let premiere = try #require(model.trackers.first { $0.specURL.lastPathComponent == first.lastPathComponent })
+        let seconde = try #require(model.trackers.first { $0.specURL.lastPathComponent == second.lastPathComponent })
+        #expect(model.waits(for: seconde).map(\.sessionID) == ["local_a"])
+        #expect(model.waits(for: premiere).isEmpty)
+        #expect(model.waitPointer(for: premiere) == nil)
+        #expect(model.menuWaits.count == 1)
+        #expect(model.menuWaits.first?.title.hasPrefix("Seconde : ") == true)
+    }
+
+    /// Le dossier des transcriptions : celui de Claude Code par défaut, `-transcriptsDir` au banc ; des fiches inventées
+    /// (`-sessionsDir`) sans `-transcriptsDir` ne font lire aucune vraie transcription.
+    @Test func theBriefsAreReadInClaudeCodesFolderUnlessTheSessionsAreInvented() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #expect(AppModel(options: LaunchOptions(arguments: ["Jalons"])).transcriptsDirectory?.path
+                == home + "/.claude/projects")
+        #expect(AppModel(options: LaunchOptions(arguments: ["Jalons", "-sessionsDir", "/tmp/fiches"])).transcriptsDirectory
+                == nil)
+        #expect(AppModel(options: LaunchOptions(arguments: ["Jalons", "-sessionsDir", "/tmp/fiches", "-transcriptsDir",
+                                                            "/tmp/transcriptions"])).transcriptsDirectory?.path
+                == "/tmp/transcriptions")
+        #expect(!LaunchOptions(arguments: ["Jalons", "-transcriptsDir", "/tmp/transcriptions"]).publishes)
+    }
+
     @Test func theNoticesSayWhatTheSessionsReadingLacks() async throws {
         let sessions = try InventedSessions()
         defer { sessions.remove() }

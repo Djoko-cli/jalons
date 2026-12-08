@@ -35,12 +35,19 @@ public struct WaitPlace: Sendable, Equatable {
     /// Faux pour une feuille illisible (spec renommée, sans phase) : sa frise ne montre pas d'attentes, elle n'accueille
     /// donc pas celles de son dépôt tant qu'une autre feuille du dépôt est lue.
     public var hostsWaits: Bool
+    /// La spec de la feuille, reconnue par son nom et ceux de ses plans ; nil pour une feuille illisible.
+    public var spec: SpecSignature?
+    /// Les autres specs à feuille de route de son dossier, suivies ou non (`Roadmap.siblingRoadmaps`).
+    public var siblings: [SpecSignature]
 
-    public init(repository: String, copyRoots: [String], plansByCopy: [String: [URL]], hostsWaits: Bool = true) {
+    public init(repository: String, copyRoots: [String], plansByCopy: [String: [URL]], hostsWaits: Bool = true,
+                spec: SpecSignature? = nil, siblings: [SpecSignature] = []) {
         self.repository = repository
         self.copyRoots = copyRoots
         self.plansByCopy = plansByCopy
         self.hostsWaits = hostsWaits
+        self.spec = spec
+        self.siblings = siblings
     }
 
     /// Lue dans les fichiers de git (`WorkingCopies`) et dans la feuille de route chargée : les plans qu'elle a lus dans
@@ -49,7 +56,8 @@ public struct WaitPlace: Sendable, Equatable {
         let spec = URL(fileURLWithPath: canonicalPath(specURL))
         guard let copies = WorkingCopies.around(spec, fileManager: fileManager) else {
             let root = Self.projectRoot(of: spec)
-            self.init(repository: root, copyRoots: [root], plansByCopy: [:], hostsWaits: roadmap != nil)
+            self.init(repository: root, copyRoots: [root], plansByCopy: [:], hostsWaits: roadmap != nil,
+                      spec: Self.signature(of: spec, roadmap), siblings: roadmap?.siblingRoadmaps ?? [])
             return
         }
         let others = copies.others.map(\.root.path)
@@ -60,7 +68,13 @@ public struct WaitPlace: Sendable, Equatable {
             }
         }
         self.init(repository: copies.registry.deletingLastPathComponent().path,
-                  copyRoots: [copies.current.root.path] + others, plansByCopy: byCopy, hostsWaits: roadmap != nil)
+                  copyRoots: [copies.current.root.path] + others, plansByCopy: byCopy, hostsWaits: roadmap != nil,
+                  spec: Self.signature(of: spec, roadmap), siblings: roadmap?.siblingRoadmaps ?? [])
+    }
+
+    /// La spec d'une feuille lue : son nom et ceux de ses plans.
+    static func signature(of spec: URL, _ roadmap: Roadmap?) -> SpecSignature? {
+        roadmap.map { SpecSignature(specName: spec.lastPathComponent, planNames: $0.planNames) }
     }
 
     /// Hors git : le dossier qui contient `docs/` quand la spec est rangée dessous, sinon le dossier de la spec.
@@ -91,6 +105,9 @@ public enum WaitOutcome: Sendable, Equatable {
     /// Sans plan précis, montrée sur une autre feuille du même dépôt (la première dans l'ordre du menu), à laquelle
     /// celle-ci renvoie.
     case onAnotherRoadmap(String)
+    /// La session travaille pour une autre spec de son dépôt (son nom) : montrée sur sa frise, ou nulle part si Jalons ne
+    /// la suit pas ; aucun renvoi.
+    case forAnotherSpec(String)
 }
 
 /// Le renvoi d'une feuille vers la feuille du même dépôt qui porte ses attentes sans plan précis.
@@ -109,6 +126,10 @@ public struct WaitPointer: Sendable, Equatable {
 /// puis son `cwd`, où elle a commencé ; pour chaque feuille, le plus récent qui tombe dans son dépôt décide. Au plan
 /// précis quand c'est une copie où la frise lit un seul plan, sinon à la feuille entière. Une attente rattachée à un plan
 /// précis n'est pas répétée dans l'en-tête des autres feuilles du même dépôt.
+///
+/// Dans un dépôt à plusieurs specs (choix de Djoko, 07/12/2026), une attente sans plan précis va à la frise de la spec
+/// pour laquelle travaille sa session : celle que cite son brief, ou celui de sa mère (`SessionBriefs`) ; nulle part si
+/// Jalons ne suit pas cette spec. Sans spec nommée, elle va comme avant à la première frise du dépôt.
 public enum WaitBoard {
     private enum Attachment: Equatable {
         case plan(URL)
@@ -129,7 +150,8 @@ public enum WaitBoard {
     /// `places` : les feuilles suivies dans l'ordre du menu (la principale d'abord), par clé. Une attente sans plan précis
     /// n'est montrée qu'une fois par dépôt : sur la première feuille du dépôt dans cet ordre ; les autres y renvoient
     /// (choix de Djoko, 03/12/2026).
-    public static func outcomes(of session: SessionRecord, in places: [(key: String, place: WaitPlace)]) -> [String: WaitOutcome] {
+    public static func outcomes(of session: SessionRecord, in places: [(key: String, place: WaitPlace)],
+                                sessions: [String: SessionRecord] = [:]) -> [String: WaitOutcome] {
         var ordered: [(key: String, place: WaitPlace)] = []
         for item in places where !ordered.contains(where: { $0.key == item.key }) { ordered.append(item) }
         if session.isArchived { return Dictionary(uniqueKeysWithValues: ordered.map { ($0.key, WaitOutcome.archived) }) }
@@ -144,15 +166,20 @@ public enum WaitBoard {
             if case .plan = attachments[item.key] { return true }
             return false
         }.map(\.place.repository))
-        // Pour chaque dépôt sans plan précis, la première feuille lue qui rattache la session la porte ; une feuille
-        // illisible ne l'accueille que si aucune feuille du dépôt n'est lue.
+        // Dans chaque dépôt sans plan précis, la spec que nomme le brief de la session ou celui d'une mère.
+        var named: [String: SpecSignature] = [:]
+        for repository in Set(ordered.filter { attachments[$0.key] == .roadmap }.map(\.place.repository))
+        where !precise.contains(repository) {
+            let local = ordered.filter { $0.place.repository == repository }
+            if let spec = namedSpec(for: session, among: local, sessions: sessions) { named[repository] = spec }
+        }
+        // Pour chaque dépôt sans plan précis ni spec nommée, la première feuille lue qui rattache la session la porte ;
+        // une feuille illisible ne l'accueille que si aucune feuille du dépôt n'est lue.
         var home: [String: String] = [:]
-        for (key, place) in ordered where attachments[key] == .roadmap && !precise.contains(place.repository) && place.hostsWaits {
-            if home[place.repository] == nil { home[place.repository] = key }
-        }
-        for (key, place) in ordered where attachments[key] == .roadmap && !precise.contains(place.repository) {
-            if home[place.repository] == nil { home[place.repository] = key }
-        }
+        let open = ordered.filter { attachments[$0.key] == .roadmap && !precise.contains($0.place.repository)
+            && named[$0.place.repository] == nil }
+        for (key, place) in open where place.hostsWaits && home[place.repository] == nil { home[place.repository] = key }
+        for (key, place) in open where home[place.repository] == nil { home[place.repository] = key }
         var result: [String: WaitOutcome] = [:]
         for (key, place) in ordered {
             switch attachments[key] {
@@ -161,6 +188,20 @@ public enum WaitBoard {
             case .roadmap:
                 if precise.contains(place.repository) {
                     result[key] = .onAPlanElsewhere
+                } else if let spec = named[place.repository] {
+                    // Les feuilles du dépôt qui suivent cette spec (aucune si Jalons ne la suit pas) : celle de la copie
+                    // où travaille la session la porte, les autres y renvoient ; les feuilles des autres specs n'en
+                    // disent rien.
+                    let followers = ordered.filter { $0.place.repository == place.repository
+                        && $0.place.spec?.specName == spec.specName }
+                    let carrier = Self.carrier(among: followers, folders: session.folders)
+                    if carrier == key {
+                        result[key] = .shown(wait(session, kind: kind, plan: nil))
+                    } else if let carrier, followers.contains(where: { $0.key == key }) {
+                        result[key] = .onAnotherRoadmap(carrier)
+                    } else {
+                        result[key] = .forAnotherSpec(spec.specName)
+                    }
                 } else if let first = home[place.repository], first != key {
                     result[key] = .onAnotherRoadmap(first)
                 } else {
@@ -173,14 +214,57 @@ public enum WaitBoard {
         return result
     }
 
+    /// Parmi les feuilles qui suivent une même spec (une par copie de travail où elle est suivie), celle lue dans la copie
+    /// où travaille la session, son dossier le plus récent d'abord ; sinon la première dans l'ordre du menu.
+    private static func carrier(among followers: [(key: String, place: WaitPlace)], folders: [String]) -> String? {
+        for folder in folders.dropFirst() + folders.prefix(1) {
+            if let follower = followers.first(where: { item in
+                guard let own = item.place.copyRoots.first else { return false }
+                return WaitPlace.innermost(item.place.copyRoots, containing: folder) == own
+            }) {
+                return follower.key
+            }
+        }
+        return followers.first?.key
+    }
+
+    /// La spec à feuille de route pour laquelle travaille la session dans un dépôt : celle dont la copie d'un plan porte
+    /// une session mère, ou la seule que cite son brief (une spec ou l'un de ses plans) ; sinon, la même question pour
+    /// sa mère, puis la mère de sa mère (`SessionBriefs.ancestry` au plus). Nil si rien ne la nomme seule.
+    private static func namedSpec(for session: SessionRecord, among local: [(key: String, place: WaitPlace)],
+                                  sessions: [String: SessionRecord]) -> SpecSignature? {
+        var signatures: [SpecSignature] = []
+        for signature in local.compactMap(\.place.spec) + local.flatMap(\.place.siblings)
+        where !signatures.contains(where: { $0.specName == signature.specName }) {
+            signatures.append(signature)
+        }
+        var current = session
+        var seen: Set<String> = [session.id]
+        for depth in 0...SessionBriefs.ancestry {
+            if depth > 0 {
+                for (_, place) in local {
+                    if case .plan = attachment(of: current.folders, to: place), let spec = place.spec { return spec }
+                }
+            }
+            let cited = current.citations ?? []
+            let named = signatures.filter { cited.contains($0.specName) || !$0.planNames.isDisjoint(with: cited) }
+            if named.count == 1 { return named[0] }
+            guard let mother = current.mother, !seen.contains(mother), let next = sessions[mother] else { return nil }
+            seen.insert(mother)
+            current = next
+        }
+        return nil
+    }
+
     /// Les attentes de chaque feuille, de la plus ancienne à la plus récente, et le renvoi des autres feuilles d'un dépôt
     /// vers celle qui porte ses attentes sans plan précis.
     public static func assign(_ sessions: [SessionRecord], to places: [(key: String, place: WaitPlace)]) -> Layout {
         func sorted(_ waits: [Wait]) -> [Wait] { waits.sorted { ($0.since, $0.sessionID) < ($1.since, $1.sessionID) } }
         var board: [String: [Wait]] = [:]
         var pointed: [String: WaitPointer] = [:]
+        let byID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for session in sessions {
-            let outcomes = outcomes(of: session, in: places)
+            let outcomes = outcomes(of: session, in: places, sessions: byID)
             for (key, outcome) in outcomes {
                 switch outcome {
                 case .shown(let wait):

@@ -21,7 +21,8 @@ enum DebugCapture {
         // La lecture telle quelle pour le compte rendu, sans la grâce d'une seconde que le moniteur laisse à une fiche
         // illisible ; les attentes rattachées, telles que les frises les montrent.
         await model.sessions.scanNow()
-        var scanner = SessionsScanner(directory: model.sessionsDirectory)
+        var scanner = SessionsScanner(directory: model.sessionsDirectory,
+                                      briefs: model.transcriptsDirectory.map { SessionBriefs(directory: $0) })
         let raw = scanner.scan()
         let waits = model.waitsByRoadmap.values.flatMap { $0 }
         let attached = "attentes rattachées : \(waits.count) (en-tête \(waits.filter { $0.plan == nil }.count), "
