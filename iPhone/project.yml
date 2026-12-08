@@ -29,6 +29,7 @@ targets:
       - Jalons
       - PartageNotifications
       - PartageWidgets
+      - PartageActivite
       - path: ../Ressources/AppIcon.icon
     dependencies:
       - target: JalonsWidgets
@@ -48,6 +49,7 @@ targets:
         CFBundleDevelopmentRegion: fr
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
         UIBackgroundModes:
           - remote-notification
         CFBundleURLTypes:
@@ -76,6 +78,7 @@ targets:
     sources:
       - Widgets
       - PartageWidgets
+      - PartageActivite
     dependencies:
       - package: Jalons
         product: JalonsSnapshot

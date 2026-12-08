@@ -101,5 +101,8 @@ struct WidgetJalons: Widget {
 
 @main
 struct WidgetsJalons: WidgetBundle {
-    var body: some Widget { WidgetJalons() }
+    var body: some Widget {
+        WidgetJalons()
+        ActiviteTemoin()
+    }
 }

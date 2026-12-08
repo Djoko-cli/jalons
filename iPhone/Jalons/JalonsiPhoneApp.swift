@@ -21,6 +21,7 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Journal.partage.ecrire("lancement", "mode=\(Composition.arguments.fixture == nil ? "normal" : "fixture")")
+        TemoinActivite.lancerSiDemande() // Témoin de la Tâche 1 du plan 6a, retiré à la Tâche 6.
         UNUserNotificationCenter.current().delegate = DelegueNotifications.partage
         application.registerForRemoteNotifications()
         Task {

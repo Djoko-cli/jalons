@@ -401,7 +401,7 @@ refont au moment du changement (observation 0355).
 - Espace du plan : `outils/installer-cle-apns.sh`, `outils/essai-activite.swift` (compilé en `outils/essai-activite`),
   `outils/syslog-iphone.sh` et `outils/filtre-syslog.py`, `outils/releve-plantages.sh` (déjà vérifié).
 
-- [ ] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-activite-en-direct -b
+- [x] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-activite-en-direct -b
   activite-en-direct main`, `main` au commit de ce plan ou après. Relire d'abord la tête de `main` et la liste des copies
   de travail : la session « capture de la frise » travaille dans `wt-capture-entiere`, sur sa branche (observation 0346).
   Copier `iPhone/Config/Local.xcconfig` de la copie principale par `cp -n`, sans afficher son contenu ;
@@ -455,7 +455,7 @@ refont au moment du changement (observation 0355).
     processus (un témoin par alternative : observation 0392). Le flux brut ne s'écrit jamais sur le disque.
   - `outils/releve-plantages.sh` : un relevé témoin, le nombre total de rapports et ceux de Jalons.
   - Le journal de l'app, copié par `devicectl` (`Library/jalons.log`) : ses dernières lignes de la phase 5.
-- [ ] **Étape 7 : les squelettes.**
+- [x] **Étape 7 : les squelettes.**
   - `AttributsSuivi.swift` : `struct AttributsSuivi: ActivityAttributes` avec `titreFeuille`, `feuille` et `plan`
     (String). Son `ContentState` provisoire porte exactement les clés JSON de la Tâche 2 : `etape` (String), `phase`,
     `plan` (String facultatif), `tache`, `taches`, `titreTache`, `cochees`, `cases` et `calculeLe` (Double).
