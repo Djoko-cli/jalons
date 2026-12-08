@@ -1027,6 +1027,6 @@ règle 18).
   `git -C ~/Dev/jalons merge --ff-only notifications-widgets`, ou un rebasage soumis à Djoko si l'avance rapide est
   impossible. Ensuite les suites sur `main` (six bilans, Python, `iPhone/verifier.sh`), le balayage d'anonymat de chaque
   commit à pousser, le garde `pre-push`, et `git push`.
-- [ ] **Étape 4 : version et passation.** La version de l'app iOS et une éventuelle version du Mac se décident avec
+- [x] **Étape 4 : version et passation.** *Décision de Djoko, 08/12/2026 : pas de version à la fin de la phase 5 ; une seule version quand les phases 1 à 6 seront faites. Passation écrite.* La version de l'app iOS et une éventuelle version du Mac se décident avec
   Djoko. Passation de la phase 6 dans le dossier de notes de la session qui pilote : les abonnements, les extensions,
   les mesures, et ce qui reste.
