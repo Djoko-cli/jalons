@@ -44,7 +44,13 @@ final class ClientAPNs: EnvoyeurAPNs, @unchecked Sendable {
     func envoyer(jeton: String, corps: Data, enTetes: [String: String],
                  environnement: EnvironnementAPNs) async -> ReponseAPNs {
         guard Self.estHexadecimal(jeton) else { return .definitive("jeton") }
-        let hote = hotes?[environnement] ?? ChargeActivite.hote(environnement)
+        let hote: URL
+        if let hotes {
+            guard let trouve = hotes[environnement] else { return .definitive("HoteAbsent") }
+            hote = trouve
+        } else {
+            hote = ChargeActivite.hote(environnement)
+        }
         var requete = URLRequest(url: hote.appending(path: "3/device/\(jeton)"), timeoutInterval: delai)
         requete.httpMethod = "POST"
         requete.httpBody = corps
