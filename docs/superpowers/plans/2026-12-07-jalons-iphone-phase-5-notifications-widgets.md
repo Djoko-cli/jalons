@@ -994,7 +994,7 @@ règle 18).
 - [x] **Étape 8 : mesures de 24 h.** Depuis le départ noté à la Tâche 1 : nombre de lignes `timeline` par jour (cadence
   des widgets), et de lignes `reveil` (réveils de l'app en arrière-plan). Les deux s'écrivent dans « Risques », la
   première avec la réserve des jours d'apprentissage d'iOS.
-- [ ] **Étape 9 : registre et verdict.** Chaque critère avec sa mesure et sa source :
+- [x] **Étape 9 : registre et verdict.** Chaque critère avec sa mesure et sa source :
   - notification sous 1 min, cinq fois sur cinq ;
   - une seule par attente ;
   - attente résolue retirée de l'app, des widgets et du centre de notifications, avec les délais mesurés ;
