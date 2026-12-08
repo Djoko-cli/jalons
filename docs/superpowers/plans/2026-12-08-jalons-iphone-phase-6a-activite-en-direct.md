@@ -1070,15 +1070,15 @@ Règles :
 - **Largeurs** : aucune vue n'emploie `.fixedSize()` sur un texte vivant (observation 0366) ; la largeur se borne par
   `.frame(maxWidth:)` ou `lineLimit`.
 
-- [ ] **Étape 1 : vues, widget et `FixtureActivite`**, puis `verifier.sh` (code 0).
-- [ ] **Étape 2 : captures de la galerie** (`captures.sh`), un scénario par état, en clair et en sombre. Contrôles :
+- [x] **Étape 1 : vues, widget et `FixtureActivite`**, puis `verifier.sh` (code 0).
+- [x] **Étape 2 : captures de la galerie** (`captures.sh`), un scénario par état, en clair et en sombre. Contrôles :
   - OCR des textes attendus ;
   - `aStaleActivityShowsTheHourInOrangeWithTheTriangle` : un compte de pixels orange dans la zone de l'heure de la
     capture « ancienne », au-dessus d'un seuil, et nul sur la capture « en cours » (témoin) ;
   - image non vide de chaque zone (pixels qui s'écartent du fond).
 
   La galerie ne prouve que la mise en page dans l'app.
-- [ ] **Étape 3 : banc d'hôte au simulateur (observation 0366).** Simulateur iPhone 17 Pro (Dynamic Island), aucun autre
+- [-] **Étape 3 : banc d'hôte au simulateur (observation 0366).** Simulateur iPhone 17 Pro (Dynamic Island), aucun autre
   démarré. Construction signée pour le simulateur ; l'app lancée en mode `-fixture activite-en-cours` démarre une Activité
   par `FixtureActivite`, sans push et sans iCloud.
   - Dynamic Island compacte : l'app passe en arrière-plan par `simctl launch` d'une autre app, puis capture par
@@ -1088,7 +1088,10 @@ Règles :
   - Contrôle d'image non vide de chaque zone ; la région de l'extension se relève dans son journal (« locale: »).
 
   Si l'écran verrouillé ne se capture pas au simulateur, le banc de l'iPhone (Tâche 9) le couvre seul : le noter.
-- [ ] **Étape 4 : commit.**
+
+  Reportée au banc de la Tâche 9 (arbitrage du registre, 08/12) : une vraie Activité sur l'iPhone, à l'écran verrouillé
+  et dans la Dynamic Island, couvre ce banc mieux que le simulateur, dont le verrouillage demandait l'accord de Djoko.
+- [x] **Étape 4 : commit.**
 
 ### Tâche 8 : relecture finale de la branche (Opus)
 
