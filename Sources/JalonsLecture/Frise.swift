@@ -8,6 +8,8 @@ public struct AttenteAffichee: Sendable, Equatable, Identifiable {
     public var type: WaitKind
     public var enTete: String
     public var detail: String
+    /// Le titre de la session, au-dessus de la question ; nil pour une relecture (son détail l'est déjà) ou sans titre.
+    public var session: String? = nil
 }
 
 /// Le renvoi vers la feuille du dépôt qui porte les attentes : `nomCible` est un nom d'enregistrement, jamais une clé.
@@ -99,7 +101,9 @@ extension Lecture {
     private static func attente(_ attente: WaitSnapshot, maintenant: Date) -> AttenteAffichee {
         AttenteAffichee(id: attente.id, type: attente.kind,
                         enTete: Presentation.waitHeadline(kind: attente.kind, since: attente.since, now: maintenant),
-                        detail: attente.detail)
+                        detail: attente.detail,
+                        session: Presentation.waitSessionLine(isReview: attente.kind == .review,
+                                                              sessionTitle: attente.sessionTitle))
     }
 
     private static func phase(_ phase: PhaseSnapshot, maintenant: Date) -> PhaseAffichee {

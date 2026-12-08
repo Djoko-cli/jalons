@@ -84,6 +84,20 @@ extension Presentation {
         }
     }
 
+    /// Le titre de la session sur la carte d'une question, au-dessus de la question (retour de Djoko, 07/12/2026) : sans
+    /// lui, une question ne dit pas de quelle session elle vient. Nil pour une relecture, dont le détail est déjà ce
+    /// titre, et pour une session sans titre.
+    public static func waitSessionLine(_ wait: Wait) -> String? {
+        if case .review = wait.kind { return waitSessionLine(isReview: true, sessionTitle: wait.sessionTitle) }
+        return waitSessionLine(isReview: false, sessionTitle: wait.sessionTitle)
+    }
+
+    /// La même règle pour une attente lue dans un instantané (l'iPhone).
+    public static func waitSessionLine(isReview: Bool, sessionTitle: String) -> String? {
+        let title = sessionTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return isReview || title.isEmpty ? nil : title
+    }
+
     /// La question, ou pour une relecture le titre de la session.
     public static func waitDetail(_ wait: Wait) -> String {
         switch wait.kind {

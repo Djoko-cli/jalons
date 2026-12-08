@@ -136,6 +136,14 @@ import Testing
         #expect(taches.map(\.part) == [1.0 / 3.0, 1, 0, 0], "\(taches.map(\.part))")
     }
 
+    /// La carte d'une question porte le titre de sa session, comme sur le Mac ; celle d'une relecture l'a déjà pour détail.
+    @Test func aWaitCardCarriesItsSessionTitle() throws {
+        let enTete = frise(instantane(attentes: [Temoin.attente("a"), Temoin.attente("b", kind: .review)]))
+        #expect(enTete.attentes.map(\.session) == ["Session inventée", nil])
+        let surUnPlan = frise(instantane(phases: [phase(1, .current, plans: [plan(attentes: [Temoin.attente("c")])])]))
+        #expect(try premierePhase(surUnPlan).plans.first?.attentes.map(\.session) == ["Session inventée"])
+    }
+
     @Test func theWaitingSessionsLabelIsTheMacOne() throws {
         let deux = frise(instantane(phases: [phase(1, .current, plans: [
             plan("p1", attentes: [Temoin.attente("a", kind: .question)]),

@@ -76,8 +76,9 @@ private struct RoadmapTimeline: View {
     }
 }
 
-/// Une attente sur la frise, en violet (le seul canal libre) : le glyphe et l'âge, puis la question, ou pour une
-/// relecture le titre de la session ; le titre de la session en bulle d'aide. Un clic ouvre l'app Claude.
+/// Une attente sur la frise, en violet (le seul canal libre) : le glyphe et l'âge, le titre de la session puis la
+/// question, ou pour une relecture le titre de la session seul ; le titre entier en bulle d'aide. Un clic ouvre l'app
+/// Claude.
 private struct WaitBlock: View {
     let wait: Wait
     let now: Date
@@ -92,6 +93,13 @@ private struct WaitBlock: View {
                 Label(Presentation.waitHeadline(wait, now: now), systemImage: waitSign.glyphe)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(waitSign.teinte.couleur)
+                if let session = Presentation.waitSessionLine(wait) {
+                    Text(session)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
                 Text(Presentation.waitDetail(wait))
                     .font(.caption)
                     .foregroundStyle(.secondary)

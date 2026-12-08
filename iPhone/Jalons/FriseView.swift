@@ -100,7 +100,7 @@ private struct EnTete: View {
                 }
             }
             ForEach(frise.attentes) { attente in
-                AttenteView(enTete: attente.enTete, detail: attente.detail, type: attente.type)
+                AttenteView(enTete: attente.enTete, detail: attente.detail, type: attente.type, session: attente.session)
                     .padding(.top, 2)
             }
             if let renvoi = frise.renvoi {
@@ -231,7 +231,7 @@ private struct PlansView: View {
             ForEach(Array(phase.plans.enumerated()), id: \.offset) { indexPlan, plan in
                 if plan.montreTitre { EnTetePlan(plan: plan) }
                 ForEach(plan.attentes) { attente in
-                    AttenteView(enTete: attente.enTete, detail: attente.detail, type: attente.type)
+                    AttenteView(enTete: attente.enTete, detail: attente.detail, type: attente.type, session: attente.session)
                 }
                 ForEach(Array(plan.taches.enumerated()), id: \.offset) { indexTache, item in
                     TacheView(tache: item, depliee: tache("\(indexPlan)-\(indexTache)", item.depliee))

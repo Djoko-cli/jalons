@@ -27,6 +27,17 @@ import Testing
         ], plansDirectoryUnreadable: false, readAt: now)
     }
 
+    /// La carte d'une question dit de quelle session elle vient, au-dessus de la question (retour de Djoko, 07/12/2026) ;
+    /// une relecture le dit déjà, son détail est le titre de la session.
+    @Test func aQuestionCardShowsItsSessionTitle() {
+        #expect(Presentation.waitSessionLine(wait(.question("Valider la palette ?"))) == "Session d'essai")
+        var untitled = wait(.question("Valider la palette ?"))
+        untitled.sessionTitle = "  "
+        #expect(Presentation.waitSessionLine(untitled) == nil)
+        #expect(Presentation.waitSessionLine(wait(.review)) == nil)
+        #expect(Presentation.waitDetail(wait(.review)) == "Session d'essai")
+    }
+
     @Test func aQuestionTakesTheHandAndAReviewTheGlasses() {
         #expect(Presentation.waitGlyph([]) == nil)
         #expect(Presentation.waitGlyph([wait(.review)]) == .glasses)
