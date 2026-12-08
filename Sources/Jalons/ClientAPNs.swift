@@ -33,12 +33,33 @@ final class ClientAPNs: EnvoyeurAPNs, @unchecked Sendable {
         return session
     }
 
+    /// Un renouvellement ne passe jamais entre la lecture de la session et la création de la tâche : une tâche créée
+    /// sur une session invalidée lève `NSGenericException`. Le verrou couvre les deux ; l'ancienne session finit ses
+    /// envois en cours (`finishTasksAndInvalidate`), hors du verrou.
     func renouvelerConnexion() {
+        let neuve = URLSession(configuration: configuration)
         verrou.lock()
         let ancienne = session
-        session = URLSession(configuration: configuration)
+        session = neuve
         verrou.unlock()
         ancienne.finishTasksAndInvalidate()
+    }
+
+    private func executer(_ requete: URLRequest) async throws -> (Data, URLResponse) {
+        try await withCheckedThrowingContinuation { continuation in
+            verrou.lock()
+            let tache = session.dataTask(with: requete) { donnees, reponse, erreur in
+                if let erreur {
+                    continuation.resume(throwing: erreur)
+                } else if let donnees, let reponse {
+                    continuation.resume(returning: (donnees, reponse))
+                } else {
+                    continuation.resume(throwing: URLError(.unknown))
+                }
+            }
+            tache.resume()
+            verrou.unlock()
+        }
     }
 
     func envoyer(jeton: String, corps: Data, enTetes: [String: String],
@@ -56,7 +77,7 @@ final class ClientAPNs: EnvoyeurAPNs, @unchecked Sendable {
         requete.httpBody = corps
         for (nom, valeur) in enTetes { requete.setValue(valeur, forHTTPHeaderField: nom) }
         do {
-            let (donnees, reponse) = try await sessionActuelle.data(for: requete)
+            let (donnees, reponse) = try await executer(requete)
             guard let http = reponse as? HTTPURLResponse else { return .transport(-1) }
             return ReponseAPNs.classer(statut: http.statusCode, raison: Self.raison(donnees))
         } catch {

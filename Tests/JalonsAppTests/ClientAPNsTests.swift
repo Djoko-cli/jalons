@@ -145,6 +145,23 @@ private func contains(_ text: String, _ secret: String) -> Bool { text.contains(
         #expect(registry.all.count == 1)
     }
 
+    @Test func renewingTheConnectionDuringSendsNeverCrashes() async {
+        let client = stubbed()
+        for _ in 0 ..< 20 {
+            let answers = await withTaskGroup(of: ReponseAPNs?.self) { group in
+                for _ in 0 ..< 10 {
+                    group.addTask { await client.envoyer(jeton: token, corps: Data(), enTetes: [:], environnement: .development) }
+                    group.addTask { client.renouvelerConnexion(); return nil }
+                }
+                var all: [ReponseAPNs] = []
+                for await answer in group { if let answer { all.append(answer) } }
+                return all
+            }
+            #expect(answers.count == 10)
+            #expect(answers.allSatisfy { $0 == .acceptee })
+        }
+    }
+
     @Test func aMissingHostNeverFallsBackToApple() async {
         registry.reset(status: 200, payload: Data())
         let configuration = URLSessionConfiguration.ephemeral
