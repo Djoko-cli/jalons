@@ -103,10 +103,12 @@ final class ModeleActivite {
             case .terminer(let id, let immediate):
                 guard let activite = Activity<AttributsSuivi>.activities.first(where: { $0.id == id }) else { continue }
                 let publie = modele.etatSuivi(nom: activite.attributes.feuille, plan: activite.attributes.plan)
-                let fin = immediate ? publie : (ReconciliationSuivi.etatDeFin(publie: publie, contenu: activite.content.state,
-                                                                              debut: activite.attributes.debut, maintenant: Date()) ?? publie)
+                let contenu = activite.content.state
+                let recent = ReconciliationSuivi.leplusRecent(publie: publie, contenu: contenu)
+                let fin = immediate ? recent : (ReconciliationSuivi.etatDeFin(publie: publie, contenu: contenu,
+                                                                              debut: activite.attributes.debut, maintenant: Date()) ?? recent)
                 let politique: ActivityUIDismissalPolicy = immediate ? .immediate : .after(Date().addingTimeInterval(Suivi.retrait))
-                await Self.terminer(id: id, contenu: fin.map { ActivityContent(state: $0, staleDate: nil) }, politique: politique)
+                await Self.terminer(id: id, contenu: ActivityContent(state: fin, staleDate: nil), politique: politique)
             case .deposer(let id):
                 await deposer(id: id)
             case .retirer:
@@ -199,6 +201,9 @@ final class ModeleActivite {
     private func fin(id: String, etat: ActivityState) async {
         journal("fin etat=\(etat == .ended ? "ended" : "dismissed")")
         jetons[id] = nil
+        // La tâche des états est celle qui appelle `fin` : elle s'arrête d'elle-même, et l'annuler couperait le retrait de
+        // la demande qui suit. Celle des jetons ne s'arrête jamais seule.
+        observees[id]?.first?.cancel()
         observees[id] = nil
         if let action = ReconciliationSuivi.surFin(id, enCours: vues().filter { $0.id != id }) { await appliquer([action]) }
         actualiser()

@@ -65,23 +65,26 @@ public enum ReconciliationSuivi {
         }
     }
 
-    /// L'état de fin d'une Activité terminée localement, ou nil si aucune fin locale ne s'impose.
+    /// De l'état lu dans l'instantané de la feuille et du contenu de l'Activité, le plus récent par `calculeLe` : le contenu
+    /// quand l'état lu manque. Un état daté de l'iPhone ne naît jamais ici.
     public static func leplusRecent(publie: EtatSuivi?, contenu: EtatSuivi) -> EtatSuivi {
-        contenu
+        guard let publie, publie.calculeLe > contenu.calculeLe else { return contenu }
+        return publie
     }
 
+    /// L'état de fin d'une Activité terminée localement, ou nil si aucune fin locale ne s'impose. Il part du plus récent
+    /// de l'état lu et du contenu : une fin (`fini`, `introuvable`, `arrete`) reste telle quelle ; à la durée maximale ou
+    /// après, l'état devient `arrete` en gardant son `calculeLe` : l'Activité ne montre jamais une heure que le Mac n'a
+    /// pas donnée.
     public static func etatDeFin(publie: EtatSuivi?, contenu: EtatSuivi, debut: Date, maintenant: Date) -> EtatSuivi? {
-        switch publie?.etape {
-        case .fini?, .introuvable?, .arrete?: return publie
+        var depart = leplusRecent(publie: publie, contenu: contenu)
+        switch depart.etape {
+        case .fini, .introuvable, .arrete: return depart
         default: break
         }
         guard maintenant >= debut.addingTimeInterval(Suivi.dureeMaximale) else { return nil }
-        if var arrete = publie {
-            arrete.etape = .arrete
-            return arrete
-        }
-        return EtatSuivi(etape: .arrete, phase: 0, plan: nil, tache: 0, taches: 0, titreTache: "", cochees: 0, cases: 0,
-                         calculeLe: maintenant.timeIntervalSince1970)
+        depart.etape = .arrete
+        return depart
     }
 
     private static func estFinie(_ activite: ActiviteVue, maintenant: Date) -> Bool {
