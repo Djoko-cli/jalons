@@ -105,7 +105,7 @@ struct GalerieActivite: View {
             .background(Capsule().fill(.black))
             .environment(\.colorScheme, .dark)
             Text("Minimale").font(.caption2).foregroundStyle(.secondary)
-            VueSuiviMinimale(etat: inventee.etat)
+            VueSuiviMinimale(etat: inventee.etat, ancienne: inventee.ancienne)
                 .frame(width: 37, height: 37).background(Circle().fill(.black))
                 .environment(\.colorScheme, .dark)
         }

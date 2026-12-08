@@ -20,7 +20,7 @@ struct ActiviteJalons: Widget {
             } compactTrailing: {
                 VueSuiviCompacteDroite(etat: contexte.state, ancienne: contexte.isStale)
             } minimal: {
-                VueSuiviMinimale(etat: contexte.state)
+                VueSuiviMinimale(etat: contexte.state, ancienne: contexte.isStale)
             }
             .widgetURL(Self.lien(contexte.attributes))
         }

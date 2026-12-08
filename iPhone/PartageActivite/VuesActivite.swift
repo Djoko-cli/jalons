@@ -97,17 +97,32 @@ private struct AnneauSuivi: View {
 }
 
 /// Le compteur de la Dynamic Island : « 5/9 », ou le signe d'une attente, d'une fin ou d'un avertissement.
+/// `avecTriangle` : la compacte, qui n'a pas d'heure, dit l'ancienneté par le triangle devant le compteur (V5) ; la dépliée la dit déjà par l'heure.
 private struct CompteurSuivi: View {
     let etat: EtatSuivi
     let ancienne: Bool
+    var avecTriangle = false
 
     var body: some View {
         if let signe = TextesSuivi.ligne(etat).signe, etat.etape != .enCours {
             Image(systemName: signe.glyphe).foregroundStyle(signe.teinte.couleur).accessibilityLabel(signe.libelle)
         } else {
-            Text(TextesSuivi.compteur(etat)).font(.caption.monospacedDigit()).lineLimit(1)
-                .foregroundStyle(ancienne ? Teinte.avertissement.couleur : Color.primary)
+            HStack(spacing: 2) {
+                if avecTriangle && ancienne { SigneAncien(taille: 11) }
+                Text(TextesSuivi.compteur(etat)).font(.caption.monospacedDigit()).lineLimit(1)
+                    .foregroundStyle(ancienne ? Teinte.avertissement.couleur : Color.primary)
+            }
         }
+    }
+}
+
+/// Le triangle d'avertissement d'une Activité ancienne (glyphe, teinte et libellé de `Signes.avertissement`).
+private struct SigneAncien: View {
+    let taille: CGFloat
+
+    var body: some View {
+        Image(systemName: Signes.avertissement.glyphe).font(.system(size: taille))
+            .foregroundStyle(Signes.avertissement.teinte.couleur).accessibilityLabel(Signes.avertissement.libelle)
     }
 }
 
@@ -146,13 +161,16 @@ struct VueSuiviCompacteGauche: View {
 struct VueSuiviCompacteDroite: View {
     let etat: EtatSuivi
     let ancienne: Bool
-    var body: some View { CompteurSuivi(etat: etat, ancienne: ancienne) }
+    var body: some View { CompteurSuivi(etat: etat, ancienne: ancienne, avecTriangle: true) }
 }
 
-/// La Dynamic Island minimale : l'anneau.
+/// La Dynamic Island minimale : l'anneau, ou le triangle d'avertissement à sa place quand l'état est ancien (V5).
 struct VueSuiviMinimale: View {
     let etat: EtatSuivi
-    var body: some View { AnneauSuivi(etat: etat, cote: 20) }
+    let ancienne: Bool
+    var body: some View {
+        if ancienne { SigneAncien(taille: 18) } else { AnneauSuivi(etat: etat, cote: 20) }
+    }
 }
 
 /// Les régions de la Dynamic Island dépliée.

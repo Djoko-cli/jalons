@@ -33,6 +33,10 @@ for etat in en-cours attend ancien fini fin-attente introuvable arrete sans-tach
   for f in ecran compacte depliee; do activites="$activites galerie:activite-$etat@@$f@@famille=activite-$f"; done
 done
 
+# Seuils des pixels orange du triangle (mesurés sur la capture d'un état ancien : voir le rapport de la correction B).
+seuil_compacte=150
+seuil_minimale=400
+
 sombre=0
 if [ "${1:-}" = "--sombre" ]; then sombre=1; shift; fi
 [ $# -ge 1 ] || { echo "usage : captures.sh [--sombre] <dossier neuf> [scénario…]  (scénarios : $tous)" >&2; exit 2; }
@@ -293,6 +297,21 @@ for spec in "${scenarios[@]}"; do
       else
         if [ "$orange" -eq 0 ]; then ok "$cle" "aucun orange dans l'heure (témoin)"; else ko "$cle" "orange dans l'heure d'un état non ancien ($orange pixels)"; fi
       fi ;;
+    galerie:activite-ancien/compacte|galerie:activite-en-cours/compacte)
+      # Le triangle de l'état ancien (V5), jamais la seule couleur du « 5/9 » : on mesure là où seul le triangle peut se trouver,
+      # à gauche du « 5/9 » seul (compacte) et sous l'étiquette « Minimale » (minimale). Témoin : « en cours », zéro orange.
+      for zone in "compacte:5/9:gauche:$seuil_compacte" "minimale:minimale:sous:$seuil_minimale"; do
+        IFS=: read -r partie fragment mode seuil <<< "$zone"
+        mesure=$("$PWD/build/zone-capture" "$sortie.png" "$fragment" "$mode" 2>/dev/null); c=$?
+        echo "$partie $mesure" >> "$sortie.zone"
+        if [ "$c" -ne 0 ] || [ "$mesure" = introuvable ]; then ko "$cle" "zone du triangle ($partie) : $mesure (code $c)"; continue; fi
+        orange=${mesure#orange=}; orange=${orange%% *}
+        if [ "$base" = activite-ancien ]; then
+          if [ "$orange" -ge "$seuil" ]; then ok "$cle" "triangle orange dans la $partie ($orange pixels, seuil $seuil)"; else ko "$cle" "état ancien sans triangle dans la $partie ($orange pixels, seuil $seuil)"; fi
+        else
+          if [ "$orange" -eq 0 ]; then ok "$cle" "aucun orange dans la zone du triangle, $partie (témoin)"; else ko "$cle" "orange dans la zone du triangle, $partie, d'un état non ancien ($orange pixels)"; fi
+        fi
+      done ;;
   esac
 done
 

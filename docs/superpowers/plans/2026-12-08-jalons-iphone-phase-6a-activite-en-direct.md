@@ -151,7 +151,7 @@ L'existant (conception-djoko, règle 1) :
   entre deux : une seule Activité à la fois.
 - **V3, le contenu.** Écran verrouillé : l'anneau du plan (part de ses cases cochées), le titre de la feuille, « Phase 6
   · plan 6a · tâche 5 sur 9 », le titre de la tâche en cours (80 caractères et 240 octets au plus) et « Mac à 16:05 ».
-  Dynamic Island : compacte, l'anneau à gauche et « 5/9 » à droite ; minimale, l'anneau ; dépliée, l'anneau et « 6a »,
+  Dynamic Island : compacte, l'anneau à gauche et « 5/9 » à droite, précédé du triangle d'avertissement quand l'état est ancien ; minimale, l'anneau, remplacé par le triangle quand l'état est ancien ; dépliée, l'anneau et « 6a »,
   « Phase 6 · plan 6a », « 5/9 », puis le titre de la tâche et l'heure. Un plan sans tâche dit « 12 cases sur 40 ».
   Toucher l'Activité ouvre la frise de sa feuille (`jalons://feuille/<nom>?source=activite`).
 - **V4, l'attente et les fins (D9).** Pendant une attente : la main violette et « Plan 6a t'attend » à la place de la
