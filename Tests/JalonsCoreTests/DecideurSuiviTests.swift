@@ -320,6 +320,17 @@ import Testing
         #expect(decide(demande(), courant, suivi, a: maintenant.addingTimeInterval(60)) == nil)
     }
 
+    @Test func aMemoryOfAnotherTokenIsNotCarriedOver() throws {
+        let envoi = try #require(decide(demande(), etat(tache: 5), nil))
+        let ancienne = memoire(etat(), finie: true, arretee: true, jeton: "0011223344556677")
+        let suivi = DecideurSuivi.apres(envoi, reponse: .passagere("TooManyRequests"), memoire: ancienne, jeton: jeton,
+                                        maintenant: maintenant)
+        #expect(suivi.jeton == jeton)
+        #expect(!suivi.finie && !suivi.arretee)
+        #expect(suivi.dernierEtat == nil)
+        #expect(suivi.reprendreLe == maintenant.addingTimeInterval(900))
+    }
+
     @Test func aKeyRefusalChangesNothingInTheMemory() throws {
         let courant = etat(tache: 5)
         let envoi = try #require(decide(demande(), courant, memoire(etat())))
