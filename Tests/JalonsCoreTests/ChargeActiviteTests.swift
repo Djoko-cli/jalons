@@ -110,7 +110,11 @@ import Testing
         #expect(titre.utf8.count == 240)
         let etat = EtatSuivi(etape: .attend, phase: 999, plan: "z", tache: 999, taches: 999, titreTache: titre,
                              cochees: 99_999, cases: 99_999, calculeLe: 1_796_750_116.9)
-        let attributs = Attributs(titreFeuille: String(repeating: "€", count: 80),
+        // le titre de la feuille passe, comme dans l'app, par `Suivi.titre` : le faux suit le vrai
+        let titreFeuille = Suivi.titre(String(repeating: "€", count: 200))
+        #expect(titreFeuille.count <= Suivi.longueurTitre)
+        #expect(titreFeuille.utf8.count <= Suivi.octetsTitre)
+        let attributs = Attributs(titreFeuille: titreFeuille,
                                   feuille: "feuille-" + String(repeating: "f", count: 192),
                                   plan: String(repeating: "p", count: 197) + ".md", mac: String(repeating: "m", count: 100),
                                   debut: Date(timeIntervalSince1970: 1_796_750_116.9))

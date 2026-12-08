@@ -56,7 +56,7 @@ final class ModeleActivite {
             return
         }
         let anciennes = Activity<AttributsSuivi>.activities.filter(vivante).map(\.id)
-        let attributs = AttributsSuivi(titreFeuille: titreFeuille, feuille: nom, plan: plan, mac: mac, debut: Date())
+        let attributs = AttributsSuivi(titreFeuille: Suivi.titre(titreFeuille), feuille: nom, plan: plan, mac: mac, debut: Date())
         let contenu = ActivityContent(state: etat, staleDate: Date(timeIntervalSince1970: etat.calculeLe + Suivi.peremption))
         let activite: Activity<AttributsSuivi>
         do {
