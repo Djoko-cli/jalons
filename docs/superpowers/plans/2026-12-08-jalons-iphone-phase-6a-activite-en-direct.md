@@ -1208,7 +1208,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   `.mise-de-cote`, par motif, après avoir vérifié qu'un seul fichier y répond, sans le lire ni l'afficher. Djoko suit un
   plan : la ligne « Activité en direct : clé APNs absente » paraît dans le menu du Mac (question en alternatives). Puis
   le nom d'origine revient, et le journal écrit `cle etat=ok`. Droits relus par `stat` avant et après.
-- [ ] **Étape 12 : relevés.** Rapports de plantage après chaque étape, aucun de Jalons. Les journaux du Mac et de l'iPhone
+- [x] **Étape 12 : relevés.** Rapports de plantage après chaque étape, aucun de Jalons. Les journaux du Mac et de l'iPhone
   ne contiennent aucune chaîne hexadécimale de la longueur du jeton relevée en E1 ou plus, ni `eyJ` en tête d'un mot,
   cherchés par forme (`/usr/bin/grep -E`). La même recherche trouve d'abord une chaîne de chaque forme plantée dans une
   copie du journal : c'est son témoin positif (observation 0284).
