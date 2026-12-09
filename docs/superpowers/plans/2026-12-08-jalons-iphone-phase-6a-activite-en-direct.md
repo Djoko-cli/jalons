@@ -1175,7 +1175,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   - [x] Mesure 3
   - [x] Mesure 4
   - [x] Mesure 5
-- [ ] **Étape 7 : budget, battement et heure ancienne.**
+- [x] **Étape 7 : budget, battement et heure ancienne.**
   - Rafale (D8) : quinze cases en 30 min, réparties dans des tâches. Le journal du Mac dit la priorité de chaque envoi ;
     les lignes de `liveactivitiesd` donnent l'heure de réception. Question : « La ligne et l'anneau ont-ils suivi ? a) la
     ligne aussitôt, l'anneau à quelques minutes près ; b) un retard sur la ligne (lequel) ; c) des mises à jour
@@ -1186,7 +1186,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
     lue par `date`, Djoko lit l'écran verrouillé à 61 min (« a) l'heure en orange avec le triangle ; b) l'heure normale ;
     c) l'Activité a disparu »), puis la candidate se relance. Sans cet accord, le verdict dit l'heure ancienne prouvée
     par E2 et la galerie seulement.
-- [ ] **Étape 8 (Djoko) : l'attente (D9).** Djoko ouvre une session témoin dans `~/Dev/jalons-banc` et lui demande de
+- [x] **Étape 8 (Djoko) : l'attente (D9).** Djoko ouvre une session témoin dans `~/Dev/jalons-banc` et lui demande de
   lui poser une question.
   - La frise du Mac montre la main sur le plan, pas dans l'en-tête. Sinon, la mesure ne part pas : la session travaille
     alors dans une copie de travail du dépôt de banc.
@@ -1195,13 +1195,13 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   - Attente longue : une seconde question, sans réponse. Attendu : « t'attend » aussitôt, puis `activite | fin
     raison=attente` à 2 min ; la Dynamic Island se vide, et l'écran verrouillé garde « … t'attend » environ 15 min.
     Questions en alternatives à chacun des deux moments.
-- [ ] **Étape 9 (Djoko) : le passage d'un plan à l'autre, puis la fin par plan fini.**
+- [x] **Étape 9 (Djoko) : le passage d'un plan à l'autre, puis la fin par plan fini.**
   - Suivi du plan 1, puis, sans l'arrêter, suivi du plan 1b depuis le menu. Attendu : une seule Activité, la
     nouvelle ; le Mac écrit `demande etat=lue` pour le nouveau jeton et l'envoie ; aucune ligne `demande etat=absente`
     entre les deux.
   - Le contrôleur coche toutes les cases restantes du plan 1b. Attendu : `fin raison=fini`, « Phase 1 : plan fini »
     15 min.
-- [ ] **Étape 10 (Djoko) : arrêter et couper.**
+- [x] **Étape 10 (Djoko) : arrêter et couper.**
   - « Arrêter le suivi » : l'Activité disparaît aussitôt, et le Mac écrit `demande etat=absente` en moins de 70 s.
   - Puis un suivi et l'interrupteur coupé : même attendu. Questions en alternatives.
 - [ ] **Étape 11 : la clé absente.** Le contrôleur renomme l'unique `AuthKey_*.p8` du dossier en ajoutant
