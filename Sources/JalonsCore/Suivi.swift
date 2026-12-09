@@ -7,7 +7,7 @@ public enum Suivi {
     public static let dureeMaximale: TimeInterval = 28_200
     /// 8 h : la limite d'iOS pour une Activité.
     public static let limiteIOS: TimeInterval = 28_800
-    /// Une attente met fin au suivi au bout de 2 minutes.
+    /// Une attente met fin au suivi au bout de 2 minutes, comptées depuis le plus tardif de sa naissance et du début du suivi.
     public static let attenteMaximale: TimeInterval = 120
     /// Une Activité qui n'a rien reçu depuis une heure se dit ancienne.
     public static let peremption: TimeInterval = 3_600

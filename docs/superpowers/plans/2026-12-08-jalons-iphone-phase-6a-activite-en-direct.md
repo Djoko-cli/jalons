@@ -73,7 +73,8 @@ jusqu'à la clôture de 6b.
 - **D9, l'attente.** Dès que le plan suivi attend Djoko (une question, ou un compte rendu à relire), l'Activité dit
   « t'attend ». Réglée en moins de 2 min, le suivi reprend ; au-delà, l'Activité se termine (D3). La règle du volume
   (6b) ne notifie pas une attente de moins de 2 min : l'Activité ne finit donc jamais avant que la notification puisse
-  prendre le relais.
+  prendre le relais. Les 2 min comptent depuis le plus tardif de la naissance de l'attente et du début du suivi : suivre un
+  plan qui attend déjà depuis longtemps laisse 2 min avant la fin *(décision de Djoko, 10/12/2026)*.
 
 ## Faits relevés (08/12/2026)
 

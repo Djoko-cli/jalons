@@ -374,7 +374,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     `~/Library/Application Support/Jalons/APNs/AuthKey_<identifiant>.p8` (dossier 700, fichier 600 ou 400, contrôlés
     par Jalons, qui refuse toute autre forme et le dit dans son menu) ; l'équipe se lit dans la signature de Jalons ;
   - seules les attentes du plan suivi comptent : l'Activité dit « t'attend » dès qu'une naît, reprend si elle se règle
-    en moins de 2 min, et finit à 2 min sinon, quand la notification peut prendre le relais *(D9)* ; à sa fin, elle
+    en moins de 2 min, et finit à 2 min sinon (comptées depuis le plus tardif de la naissance de l'attente et du début
+    du suivi), quand la notification peut prendre le relais *(D9, décision de Djoko, 10/12/2026)* ; à sa fin, elle
     quitte la Dynamic Island aussitôt et reste 15 min sur l'écran verrouillé ; le Mac la termine lui-même à 7 h 50, au
     lieu des 4 h qu'iOS laisse après 8 h ;
   - un réglage « Suivre un plan en direct », coupé par défaut ; un bouton « Suivre en direct » dans la frise, qui liste

@@ -84,7 +84,7 @@ public enum DecideurSuivi {
             return envoi(.end, etat, 10, etat.etape == .fini ? "fini" : "introuvable")
         }
         if etat.etape == .attend, let depuis = attenteDepuis,
-           maintenant.timeIntervalSince(depuis) >= Suivi.attenteMaximale {
+           maintenant.timeIntervalSince(max(depuis, debut)) >= Suivi.attenteMaximale {
             return envoi(.end, etat, 10, "attente")
         }
         guard let memoire, let dernier = memoire.dernierEtat else { return envoi(.update, etat, 10, "changement") }
@@ -108,7 +108,7 @@ public enum DecideurSuivi {
         let debut = min(demande.debut, maintenant)
         var candidats = [debut.addingTimeInterval(Suivi.dureeMaximale)]
         if etat.etape == .attend, let depuis = attenteDepuis {
-            candidats.append(depuis.addingTimeInterval(Suivi.attenteMaximale))
+            candidats.append(max(depuis, debut).addingTimeInterval(Suivi.attenteMaximale))
         }
         if let envoye = memoire?.envoyeLe { candidats.append(envoye.addingTimeInterval(Suivi.battement)) }
         if let reprendreLe = memoire?.reprendreLe { candidats.append(reprendreLe) }
