@@ -1212,7 +1212,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   ne contiennent aucune chaîne hexadécimale de la longueur du jeton relevée en E1 ou plus, ni `eyJ` en tête d'un mot,
   cherchés par forme (`/usr/bin/grep -E`). La même recherche trouve d'abord une chaîne de chaque forme plantée dans une
   copie du journal : c'est son témoin positif (observation 0284).
-- [ ] **Étape 13 : registre et verdict.** Chaque critère avec sa mesure et sa source :
+- [x] **Étape 13 : registre et verdict.** Chaque critère avec sa mesure et sa source :
   - l'apparition ;
   - les cinq mesures et la rafale ;
   - le battement et l'heure ancienne ;
