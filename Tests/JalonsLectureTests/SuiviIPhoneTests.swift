@@ -86,6 +86,24 @@ import Testing
         #expect(banc.modele.macDeFeuille(nom: "F-absente") == nil)
     }
 
+    // MARK: - Un nouveau suivi et son échec
+
+    /// Décision de Djoko, 10/12/2026 : le nouveau suivi retire aussi la tuile finie d'un suivi précédent.
+    @Test func aNewFollowRemovesEveryOtherTileLiveOrFinished() {
+        let affichees = [ActiviteAffichee(id: "vivante", vivante: true), ActiviteAffichee(id: "finie", vivante: false),
+                         ActiviteAffichee(id: "nouvelle", vivante: true)]
+        #expect(ReconciliationSuivi.retraitsAuNouveauSuivi(affichees: affichees, nouvelle: "nouvelle") == ["vivante", "finie"])
+        #expect(ReconciliationSuivi.retraitsAuNouveauSuivi(affichees: [affichees[2]], nouvelle: "nouvelle").isEmpty)
+        #expect(ReconciliationSuivi.retraitsAuNouveauSuivi(affichees: [], nouvelle: "nouvelle").isEmpty)
+    }
+
+    @Test func aFailedFollowSaysWhyInAFewWords() {
+        #expect(EchecSuivi.titre == "Le suivi n'a pas pu démarrer")
+        #expect(EchecSuivi.etatIntrouvable.raison == "Le plan est introuvable dans l'état publié par le Mac.")
+        #expect(EchecSuivi.activiteRefusee.raison
+                == "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone.")
+    }
+
     // MARK: - La réconciliation
 
     @Test func turningTheSettingOffEndsEveryActivityAndWithdrawsTheDemande() {

@@ -97,18 +97,57 @@ import Testing
 
     @Test func aWaitEndsTheFollowAtTwoMinutes() throws {
         let suivi = memoire(etat(.attend))
-        #expect(decide(demande(), etat(.attend), attente: 119, suivi) == nil)
-        let fin = try #require(decide(demande(), etat(.attend), attente: 120, suivi))
+        #expect(decide(demande(debutIl: 500), etat(.attend), attente: 119, suivi) == nil)
+        let fin = try #require(decide(demande(debutIl: 500), etat(.attend), attente: 120, suivi))
         #expect(fin.evenement == .end)
         #expect(fin.raison == "attente")
         #expect(fin.priorite == 10)
         #expect(fin.etat.etape == .attend)
         // la fin d'attente l'emporte sur l'annonce d'un changement
-        let neuf = try #require(decide(demande(), etat(.attend), attente: 130, memoire(etat(.enCours))))
+        let neuf = try #require(decide(demande(debutIl: 500), etat(.attend), attente: 130, memoire(etat(.enCours))))
         #expect(neuf.evenement == .end)
         #expect(neuf.raison == "attente")
         // sans attente connue, un état `attend` ne finit pas
-        #expect(decide(demande(), etat(.attend), attente: nil, suivi) == nil)
+        #expect(decide(demande(debutIl: 500), etat(.attend), attente: nil, suivi) == nil)
+    }
+
+    /// D9 (décision de Djoko, 10/12/2026) : les 2 min comptent depuis le plus tardif de la naissance de l'attente et du
+    /// début du suivi.
+    @Test func aWaitOlderThanTheFollowCountsFromTheFollowStart() throws {
+        let d = demande(debutIl: 100)
+        let nee = d.debut.addingTimeInterval(-300)
+        let suivi = memoire(etat(.attend))
+        func a(_ secondes: TimeInterval) -> EnvoiSuivi? {
+            DecideurSuivi.decider(d, etat: etat(.attend), attenteDepuis: nee, memoire: suivi,
+                                  maintenant: d.debut.addingTimeInterval(secondes))
+        }
+        #expect(a(119) == nil)
+        let fin = try #require(a(120))
+        #expect(fin.evenement == .end)
+        #expect(fin.raison == "attente")
+    }
+
+    @Test func aWaitBornAfterTheFollowStartKeepsItsTwoMinutes() throws {
+        let d = demande(debutIl: 100)
+        let nee = d.debut.addingTimeInterval(30)
+        let suivi = memoire(etat(.attend))
+        func a(_ secondes: TimeInterval) -> EnvoiSuivi? {
+            DecideurSuivi.decider(d, etat: etat(.attend), attenteDepuis: nee, memoire: suivi,
+                                  maintenant: d.debut.addingTimeInterval(secondes))
+        }
+        #expect(a(30 + 119) == nil)
+        let fin = try #require(a(30 + 120))
+        #expect(fin.evenement == .end)
+        #expect(fin.raison == "attente")
+        // une seconde avant la fin comptée depuis le début : l'attente née plus tard ne finit pas
+        #expect(a(119) == nil)
+    }
+
+    @Test func theNextInstantOfAnOlderWaitIsTwoMinutesAfterTheFollowStart() {
+        let d = demande(debutIl: 100)
+        let prochain = DecideurSuivi.prochainInstant(d, etat: etat(.attend), attenteDepuis: d.debut.addingTimeInterval(-300),
+                                                     memoire: memoire(etat(.attend), envoyeIl: 10), maintenant: maintenant)
+        #expect(prochain == d.debut.addingTimeInterval(120))
     }
 
     @Test func aWaitResolvedBeforeTwoMinutesResumesTheFollow() throws {
@@ -250,7 +289,7 @@ import Testing
         // sans mémoire, seulement 7 h 50
         #expect(prochain(100, etat(), nil) == maintenant.addingTimeInterval(28_100))
         // une échéance passée ne compte plus : l'attente de 200 s est derrière, le battement reste
-        #expect(prochain(100, etat(.attend), attente: 200, memoire(etat(.attend), envoyeIl: 10))
+        #expect(prochain(500, etat(.attend), attente: 200, memoire(etat(.attend), envoyeIl: 10))
                 == maintenant.addingTimeInterval(1_190))
         // tout est passé
         #expect(prochain(29_000, etat(), memoire(etat(), envoyeIl: 5_000)) == nil)

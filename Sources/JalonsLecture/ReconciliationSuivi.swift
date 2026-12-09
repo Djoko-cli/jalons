@@ -25,6 +25,26 @@ public enum ActionSuivi: Sendable, Equatable {
     case terminer(id: String, immediate: Bool), deposer(id: String), retirer
 }
 
+/// Une Activité encore affichée, vivante ou finie (tuile gardée à l'écran verrouillé).
+public struct ActiviteAffichee: Sendable, Equatable {
+    public var id: String
+    public var vivante: Bool
+
+    public init(id: String, vivante: Bool) {
+        self.id = id
+        self.vivante = vivante
+    }
+}
+
+/// Pourquoi un « Suivre » n'a pas pu démarrer, et le texte de l'alerte.
+public enum EchecSuivi: Sendable, Equatable {
+    case etatIntrouvable, activiteRefusee
+
+    public static let titre = ""
+
+    public var raison: String { "" }
+}
+
 /// L'accord de ce qui tourne sur l'iPhone (les Activités) avec le réglage et la demande déposée. Fonctions pures : l'app
 /// les applique. L'iPhone ne décide rien de l'état : la fin locale lit l'état publié par le Mac.
 public enum ReconciliationSuivi {
@@ -54,6 +74,12 @@ public enum ReconciliationSuivi {
     /// la demande de la nouvelle).
     public static func surFin(_ finie: String, enCours: [ActiviteVue]) -> ActionSuivi? {
         enCours.contains { $0.id != finie } ? nil : .retirer
+    }
+
+    /// Au nouveau suivi : les identifiants de toutes les autres Activités affichées, vivantes ou finies, à terminer avec
+    /// le retrait immédiat. Jamais la nouvelle.
+    public static func retraitsAuNouveauSuivi(affichees: [ActiviteAffichee], nouvelle: String) -> [String] {
+        []
     }
 
     /// Ce que devient la mémoire du dépôt après l'exécution d'une action.
