@@ -5,7 +5,7 @@ Sujets notés en cours de route, à reprendre quand le moment s'y prête. Aucune
 ## Bancs d'essai : les repérer sur la frise et les lister tous (idée de Djoko, 04/12/2026, complétée le 08/12/2026)
 
 **Statut :** conçu, spec validée le 09/12/2026 (`docs/superpowers/specs/2026-12-09-jalons-bancs-design.md`) ; prototype du
-Mac à venir.
+Mac relu et passé au banc avec Djoko le 09/12/2026 (branche `bancs`), reprise sur `main` après la 0.7.0.
 
 - **Le besoin** : certaines étapes d'un plan demandent toujours la présence de Djoko : un banc, un geste dans un
   portail ou sur un appareil, une décision. Il veut les voir mises en valeur sur la frise, pour savoir d'un coup d'œil

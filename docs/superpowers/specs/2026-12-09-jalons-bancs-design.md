@@ -15,7 +15,7 @@ idée du 04/12/2026 complétée le 08/12/2026). Exemple : l'essai E2 du plan 6a 
 **Buts**
 
 1. Chaque étape faite avec Djoko porte une marque rose sur la frise, et garde son état.
-2. Une tâche et une phase disent combien il reste d'étapes avec lui : « 2 avec toi ».
+2. Une tâche et une phase disent combien il reste d'étapes avec lui : « encore 2 avec toi ».
 3. Une étape à passages se déplie par son propre chevron, après ceux de la phase et de la tâche, avec le compte de ses
    passages : « 3/6 ».
 4. L'iPhone montre la même chose, avec les mêmes signes (phase 2).
@@ -42,11 +42,17 @@ Les exigences sont **supposées** tenues jusqu'à leur mesure, faite dans la pha
 | Propriété | Exigence | Mesure |
 |---|---|---|
 | Repère d'un coup d'œil | Chaque étape marquée montre la silhouette rose en fin de ligne ; son glyphe d'état et son texte ne changent pas | Phase 1, banc sur les frises réelles |
-| Compte juste | « N avec toi » égale les étapes marquées ni cochées ni reportées ; rien quand il n'en reste aucune | Phase 1, tests et banc |
+| Compte juste | « encore N avec toi » égale les étapes marquées ni cochées ni reportées ; rien quand il n'en reste aucune | Phase 1, tests et banc |
 | Rien ne bouge | Pourcentages, compteurs et camemberts identiques avant et après, sur les mêmes plans | Phase 1, captures `-snapshotDir` avant et après |
 | Rose lisible | La silhouette et le compte se distinguent du violet des attentes, en apparence claire et sombre, à 280 points de large | Phase 1, captures claires et sombres, regard de Djoko |
 | Passages | Le chevron d'une étape à passages les déplie ; « k/n » suit leurs cases ; un passage ajouté au plan paraît dans la seconde | Phase 1, banc |
 | iPhone | Mêmes marques, même compte, même dépli qu'au Mac ; l'app 0.7.0 lit toujours l'instantané | Phase 2, captures côte à côte |
+
+**Mesuré en phase 1** (prototype de la branche `bancs`, banc avec Djoko du 09/12/2026, app de banc à part) : repère,
+compte et passages tenus sur une feuille inventée et sur la frise réelle de « Jalons sur l'iPhone » ; un passage ajouté
+au plan paraît aussitôt, et un dépli fait à la main tient ; rien ne bouge : comptes identiques au lecteur de `main` sur
+128 plans réels, et compteurs identiques à ceux de l'app témoin sur la feuille inventée ; le rose se distingue du violet
+et se lit rose en clair comme en sombre ; à la largeur minimale, tout se lit. Reste à mesurer : l'iPhone (phase 2).
 
 ## Contraintes
 
@@ -89,12 +95,14 @@ est la proposition du concepteur, validée avec cette spec.
 
 - Un passage est une case en retrait sous une case qui ne l'est pas, dans la même tâche ou hors tâche. Une case en
   retrait qui n'a pas de case avant elle reste une étape ordinaire. Un seul niveau : un retrait plus profond reste un
-  passage de la même étape.
+  passage de la même étape. Un titre de niveau 1 à 3 coupe les zones hors tâche, comme il ferme une tâche.
 - Les passages restent dans la liste des étapes : ils comptent dans le compteur, le camembert et l'avancement, comme les
   « Cases de mesure » d'aujourd'hui. Rien ne change de valeur.
 - Une étape à passages porte « k/n » (passages cochés sur passages non reportés, comme le compteur d'une tâche) et un
-  chevron qui les déplie, que l'étape soit marquée ou non. Repliée par défaut ; l'étape suivante de la tâche mise en
-  avant les montre d'office, comme la prochaine tâche montre ses étapes. Un clic l'emporte.
+  chevron qui les déplie, que l'étape soit marquée ou non ; sans « k/n » quand tous ses passages sont reportés, le
+  chevron restant. VoiceOver dit « 3 passages faits sur 6 ». Repliée par défaut ; l'étape suivante de la tâche mise en
+  avant les montre d'office, comme la prochaine tâche montre ses étapes. Un clic l'emporte, gardé par la tâche et le
+  rang de l'étape, jamais par sa ligne : un passage ajouté en route insère des lignes.
 - Le glyphe « étape suivante » garde sa règle (la première case ni cochée ni reportée) ; dans les passages montrés de
   l'étape suivante, le premier passage à faire le porte aussi.
 - Un passage s'écrit dans le plan, jamais dans un relevé à part (choix de Djoko, 09/12/2026). Les passages prévus sont
@@ -111,8 +119,9 @@ est la proposition du concepteur, validée avec cette spec.
 
 ### 3. Le compte rose
 
-- « N avec toi » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape compte une
-  fois, ses passages non ; une étape dont seul un passage porte le marqueur compte aussi.
+- « encore N avec toi » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape
+  compte une fois, ses passages non ; une étape dont seul un passage porte le marqueur compte aussi. L'étiquette est le
+  choix de Djoko au banc du même jour : « N avec toi » se lisait « un banc avec toi », sans dire qu'il reste à faire.
 - Sur une tâche, il va sous son titre. Sur une phase, il va sur la ligne « PHASE N », après le numéro, et compte les
   étapes de tous ses plans, cases hors tâche comprises.
 - Rien quand il n'en reste aucune ; rien non plus sur la ligne d'une phase cochée. Les tâches d'une phase cochée gardent
@@ -121,10 +130,12 @@ est la proposition du concepteur, validée avec cette spec.
 
 ### 4. Le rose
 
-- Une sixième teinte dans `JalonsSignes`, `avecToi` : le rose du système (`Color.pink`), le même sur le Mac et l'iPhone,
-  et un signe `Signes.avecToi` (silhouette, libellé « avec toi »).
-- Il colore la silhouette en fin de ligne d'une étape marquée, le compte « N avec toi », le « k/n » d'une étape marquée,
-  et le filet qui longe ses passages montrés.
+- Une sixième teinte dans `JalonsSignes`, `avecToi` : le rose framboise, le même sur le Mac et l'iPhone, en sRGB clair
+  227, 54, 127 (`#E3367F`), sombre 255, 92, 157 (`#FF5C9D`), et pour le contraste accru 194, 31, 102 et 255, 133, 184 ;
+  et un signe `Signes.avecToi` (silhouette, libellé « avec toi »). Choix de Djoko au banc du 09/12/2026 : le rose du
+  système (`Color.pink`) se lisait « entre rose et rouge » en apparence claire.
+- Il colore la silhouette en fin de ligne d'une étape marquée, le compte « encore N avec toi », le « k/n » d'une étape
+  marquée, et le filet qui longe ses passages montrés.
 - Il ne colore jamais le glyphe d'état, le texte d'une étape, ni un fond : le violet des attentes garde seul les fonds
   teintés.
 
@@ -153,6 +164,9 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 - La phase 1 se construit dans la copie `.superpowers/wt-bancs` (branche `bancs`). Elle reste hors de `main` jusqu'à la
   0.7.0, puis se reprend sur `main` après la fusion de la phase 6. Les documents (spec, plans) vont sur `main`.
 - La version qui portera ces phases se décide avec Djoko après la 0.7.0.
+- État au 09/12/2026 : prototype de la phase 1 relu par un agent neuf et passé au banc avec Djoko (branche `bancs`,
+  tête `83b9674`, suite complète verte). Restent la reprise sur `main` après la 0.7.0, en quelques commits clairs, et la
+  relecture finale par Opus.
 
 ## Risques
 
@@ -163,9 +177,10 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 - **Constaté** (même relevé) : le marquage d'aujourd'hui est irrégulier. Des étapes où Djoko agit ne sont pas marquées
   (plan 6a, tâche 9, « Étape 6 : cinq mesures » ; plan de la phase 4, étapes 3 et 5 de son banc). Le compte sera bas sur
   ces plans ; la règle du § 5 vaut pour les plans à venir.
-- **Constaté** (même relevé) : 27 cases en retrait hors des blocs de code. Dans Jalons, 15 « Cases de mesure » (phases 4,
-  5 et 6a de l'iPhone) ; dans un autre dépôt, 8 vérifications à la main sous une étape ; dans Orchestre et dans son
-  prototype, 2 « fausses cases » de leurs tests chacun. Toutes se rangeront sous leur étape, comptes inchangés.
+- **Constaté** (le lecteur lui-même, sur 128 plans réels, 09/12/2026) : 23 cases en retrait. Dans Jalons, 15 « Cases de
+  mesure » (phases 4, 5 et 6a de l'iPhone) ; dans un autre dépôt, 8 vérifications à la main sous une étape. Les
+  « fausses cases » des tests d'Orchestre sont dans du code, que le lecteur ignore. Comptes identiques à ceux du lecteur
+  de `main` sur les 128 plans.
 - **Constaté** (README) : pour chaque plan, Jalons retient la copie de travail qui a le plus d'étapes faites ou
   reportées. Un passage ajouté et coché dans une copie l'avantage, comme une case cochée aujourd'hui.
 - **Constaté** (plans 6a et 6b, branche de la phase 6, 09/12/2026) : parmi les fichiers de la phase 1, seul
@@ -173,10 +188,12 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
   `Fixtures.swift`, `captures.sh`) sont déjà modifiés sur la branche de la phase 6. **Supposé** : les mineurs m3 et m4
   du backlog (`TimelineView.swift`, `Signes.swift`), s'ils sont retenus au tri de la 6b, toucheront aussi des fichiers
   de la phase 1. Contrôle : `git diff --stat` de la phase 6 contre la branche `bancs`, avant la reprise sur `main`.
-- **Supposé** : le rose du système se distingue du violet des attentes à la taille d'un glyphe, en clair et en sombre.
-  Mesure : captures de la phase 1, regard de Djoko.
-- **Supposé** : le compte sous le titre d'une tâche reste lisible à 280 points de large, la largeur minimale de la frise.
-  Mesure : capture à cette largeur, phase 1.
+- **Constaté** (banc du 09/12/2026, regard de Djoko) : le framboise se distingue du violet des attentes et se lit rose,
+  en clair comme en sombre. **Supposé** : les variantes de contraste accru, vérifiées seulement par leur calcul ; ce
+  macOS résout les apparences à contraste accru en apparences ordinaires, et « Augmenter le contraste » n'a pas été
+  essayé.
+- **Constaté** (banc du 09/12/2026) : à 280 points de large, la largeur minimale de la frise, tout se lit, « encore 14
+  avec toi » compris.
 
 ## Laissé au constructeur
 
