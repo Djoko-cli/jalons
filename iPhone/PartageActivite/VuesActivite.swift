@@ -90,7 +90,10 @@ private struct AnneauSuivi: View {
     let cote: CGFloat
 
     var body: some View {
+        // Le trait de 3 pt de l'anneau commun est centré sur le cercle : sans cette marge, sa moitié déborde du cadre,
+        // et la compacte la voyait rognée par le capteur (banc de la phase 6a, 09/12/2026).
         AnneauDAvancement(avancement: TextesSuivi.part(etat), finie: etat.etape == .fini)
+            .padding(1.5)
             .frame(width: cote, height: cote)
             .accessibilityHidden(true)
     }
@@ -154,7 +157,8 @@ struct VueSuiviEcran: View {
 /// La Dynamic Island compacte, à gauche : l'anneau.
 struct VueSuiviCompacteGauche: View {
     let etat: EtatSuivi
-    var body: some View { AnneauSuivi(etat: etat, cote: 20) }
+    /// Une marge côté capteur : l'anneau s'y collait (banc du 09/12/2026).
+    var body: some View { AnneauSuivi(etat: etat, cote: 20).padding(.trailing, 4) }
 }
 
 /// La Dynamic Island compacte, à droite : « 5/9 ».
@@ -192,10 +196,12 @@ struct VueSuiviDepliee: View {
                 AnneauSuivi(etat: etat, cote: 34)
                 Text(TextesSuivi.libelle(etat) ?? "\(etat.phase)").font(.caption.weight(.semibold)).lineLimit(1)
             }
+            .padding(.leading, 4)
         case .centre:
             LigneEtat(etat: etat, courte: true).font(.subheadline)
         case .droite:
-            CompteurSuivi(etat: etat, ancienne: ancienne).font(.title3.weight(.semibold))
+            // Une marge loin du coin arrondi : « 5/9 » y était rogné (banc du 09/12/2026).
+            CompteurSuivi(etat: etat, ancienne: ancienne).font(.title3.weight(.semibold)).padding(.trailing, 6)
         case .bas:
             VStack(alignment: .leading, spacing: 2) {
                 if !etat.titreTache.isEmpty {
@@ -203,6 +209,7 @@ struct VueSuiviDepliee: View {
                 }
                 HeureDuMac(etat: etat, ancienne: ancienne, maintenant: maintenant, fuseau: fuseau)
             }
+            .padding(.horizontal, 6) // loin des coins arrondis : « Mac à » y était rogné (banc du 09/12/2026)
         }
     }
 }
