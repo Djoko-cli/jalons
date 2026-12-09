@@ -1121,7 +1121,7 @@ Règles :
 Chaque message du banc dit à Djoko ce qu'il fait, quand, et ce qu'il regarde ; une question appelle des alternatives ; la
 lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests-djoko, règle 18).
 
-- [ ] **Étape 1 : préparation, sans Djoko.**
+- [x] **Étape 1 : préparation, sans Djoko.**
   - **Dépôt de banc `~/Dev/jalons-banc`** :
     - `git init`, identité noreply du dépôt, aucun dépôt distant ;
     - une spec `docs/superpowers/specs/2026-12-08-banc-design.md` dont la feuille de route a une seule case, « Phase 1 :
@@ -1132,7 +1132,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   - **L'iPhone est joignable** : `devicectl list devices`, lu champ par champ. Sinon, la relance de `remotepairingd` et
     de `CoreDeviceService` se demande à Djoko (mémoire « iPhone sans fil et CoreDevice »).
   - **Aucune demande restée de l'essai** : la candidate, à son départ (étape 2), écrit `activite | demande etat=absente`.
-- [ ] **Étape 2 : la candidate du Mac (I9).**
+- [x] **Étape 2 : la candidate du Mac (I9).**
   - `git grep -n -E '0\.6\.0'` dans toute la copie, chaque occurrence classée (à monter, historique, autre composant ;
     `scripts/tests/test_publication.py` en porte) ; `VERSION="0.7.0"` dans `scripts/build-app.sh` ; les tests Python
     (102) passent ; commit.
@@ -1148,11 +1148,11 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   - Djoko donne son « prêt » dans un message à lui. Puis `pgrep -x Jalons`, deux fois à 10 s d'écart. Le journal porte
     `depart`, `publication raison=depart`, `activite | depart`, `activite | demande etat=absente`.
   - La candidate suit la spec du banc : `open -g -a Jalons <spec du banc>`.
-- [ ] **Étape 3 : l'iPhone.** `iPhone/construire.sh` (Production). L'app installée se reconnaît par son numéro de
+- [x] **Étape 3 : l'iPhone.** `iPhone/construire.sh` (Production). L'app installée se reconnaît par son numéro de
   compilation. Djoko active « Suivre un plan en direct » ; le journal porte `activite reglage=actif`.
-- [ ] **Étape 4 : témoin du producteur.** Le contrôleur coche une case du plan du banc à une heure notée : ligne
+- [x] **Étape 4 : témoin du producteur.** Le contrôleur coche une case du plan du banc à une heure notée : ligne
   `changement` dans `publication.log`, frise du Mac à jour.
-- [ ] **Étape 5 (Djoko) : suivre.** Frise du banc sur l'iPhone, bouton « Suivre en direct », « Phase 1 — <titre> ».
+- [x] **Étape 5 (Djoko) : suivre.** Frise du banc sur l'iPhone, bouton « Suivre en direct », « Phase 1 — <titre> ».
   Attendu :
   - l'Activité paraît aussitôt ;
   - le Mac écrit `activite | demande etat=lue`, `cle etat=ok`, puis `envoi … raison=changement statut=200`, moins de 70 s
@@ -1160,7 +1160,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
 
   Question : « Que montre l'écran verrouillé ? a) Phase 1 · tâche k sur 4 avec l'heure ; b) autre chose (quoi) ;
   c) rien. »
-- [ ] **Étape 6 : cinq mesures.** Avant une mesure « fermée », Djoko ferme l'app. Le contrôleur termine une tâche (ses
+- [x] **Étape 6 : cinq mesures.** Avant une mesure « fermée », Djoko ferme l'app. Le contrôleur termine une tâche (ses
   deux cases) à une heure notée par `date`, et note `changement`, puis `envoi … statut=200`. La réception se date dans
   les lignes de `liveactivitiesd`. Djoko touche l'Activité dès qu'il voit la ligne changer : la ligne
   `lien source=activite` date son regard (observation 0370). Le toucher ouvre l'app : l'état de la mesure suivante se
@@ -1170,11 +1170,11 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
     pour deux mesures.
 
   Cases de mesure :
-  - [ ] Mesure 1
-  - [ ] Mesure 2
-  - [ ] Mesure 3
-  - [ ] Mesure 4
-  - [ ] Mesure 5
+  - [x] Mesure 1
+  - [x] Mesure 2
+  - [x] Mesure 3
+  - [x] Mesure 4
+  - [x] Mesure 5
 - [ ] **Étape 7 : budget, battement et heure ancienne.**
   - Rafale (D8) : quinze cases en 30 min, réparties dans des tâches. Le journal du Mac dit la priorité de chaque envoi ;
     les lignes de `liveactivitiesd` donnent l'heure de réception. Question : « La ligne et l'anneau ont-ils suivi ? a) la
