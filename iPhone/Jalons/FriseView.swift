@@ -17,6 +17,7 @@ struct FriseView: View {
     @State private var phases: [Int: Bool] = [:]
     @State private var taches: [String: Bool] = [:]
     @State private var suivreActif = Composition.reglageActivite
+    @State private var echecSuivi: EchecSuivi?
     @Environment(\.openURL) private var ouvrirURL
 
     var body: some View {
@@ -45,6 +46,15 @@ struct FriseView: View {
                     }
                 }
                 .background(Color(.systemGroupedBackground))
+                .alert(
+                    EchecSuivi.titre,
+                    isPresented: Binding(get: { echecSuivi != nil }, set: { if !$0 { echecSuivi = nil } }),
+                    presenting: echecSuivi
+                ) { _ in
+                    Button("OK", role: .cancel) {}
+                } message: { echec in
+                    Text(echec.raison)
+                }
                 .task {
                     // Le défilement attend que la frise soit mise en page.
                     guard versLePied else { return }
@@ -95,7 +105,7 @@ extension FriseView {
             } else {
                 ForEach(frise.plansSuivables) { plan in
                     Button(plan.libelle) {
-                        Task { await activite.suivre(nom: nom, titreFeuille: frise.titre, plan: plan.nom) }
+                        Task { echecSuivi = await activite.suivre(nom: nom, titreFeuille: frise.titre, plan: plan.nom) }
                     }
                 }
                 if frise.plansSuivables.isEmpty { Button("Aucun plan à suivre") {}.disabled(true) }

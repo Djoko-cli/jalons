@@ -379,7 +379,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     quitte la Dynamic Island aussitôt et reste 15 min sur l'écran verrouillé ; le Mac la termine lui-même à 7 h 50, au
     lieu des 4 h qu'iOS laisse après 8 h ;
   - un réglage « Suivre un plan en direct », coupé par défaut ; un bouton « Suivre en direct » dans la frise, qui liste
-    les plans non finis ; une seule Activité à la fois ;
+    les plans non finis ; une seule Activité à la fois : un nouveau suivi retire aussitôt toute autre tuile, vivante ou
+    finie ; un « Suivre » qui échoue ouvre une alerte « Le suivi n'a pas pu démarrer » avec la raison *(décisions de
+    Djoko, 10/12/2026)* ;
   - contenu : l'anneau du plan, « Phase 6 · plan 6a · tâche 5 sur 9 », le titre de la tâche, « Mac à 16:05 », en
     orange avec le triangle une heure après le dernier envoi ; pendant une attente, « Plan 6a t'attend » et la main
     violette ; fins « Plan 6a fini », « Plan 6a t'attend », « Plan introuvable sur le Mac », « Suivi arrêté après

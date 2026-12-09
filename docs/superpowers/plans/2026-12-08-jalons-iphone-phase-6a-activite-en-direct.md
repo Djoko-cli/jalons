@@ -65,6 +65,8 @@ jusqu'à la clôture de 6b.
   selon la règle du volume (plan 6b).
 - **D3, la disparition.** À sa fin, l'Activité quitte la Dynamic Island aussitôt et reste 15 min sur l'écran verrouillé.
   Le Mac la termine lui-même à 7 h 50, avec la même règle, au lieu des 4 h qu'iOS laisse après sa limite de 8 h.
+  Un nouveau suivi retire aussitôt (retrait immédiat) toutes les autres tuiles, vivantes ou finies d'un suivi précédent :
+  la tuile finie ne reste pas 15 min au-dessus de la nouvelle *(décision de Djoko, 10/12/2026)*.
 - **D4, le périmètre.** La phase 6 prend aussi le volume des notifications, les mineurs reportés et la version unique :
   ce sont l'objet du plan 6b, qui suit celui-ci dans la même session.
 - **D8, les priorités.** Priorité 10 (immédiate, dans le budget d'Apple) pour un changement de tâche, de phase ou d'étape
@@ -149,7 +151,10 @@ L'existant (conception-djoko, règle 1) :
   « Suivre en direct ») qui ouvre un menu : un élément par plan non fini de la feuille, dans l'ordre des phases (« Plan
   6a — Activité en direct » ; « Phase 6 — <titre> » quand le nom du plan n'a pas de lettre) ; s'il y a un suivi en cours
   sur cette feuille, « Arrêter le suivi ». Un nouveau suivi remplace l'ancien, même d'un plan à l'autre sans arrêt
-  entre deux : une seule Activité à la fois.
+  entre deux : une seule Activité à la fois. Un « Suivre » qui échoue (plan introuvable dans l'état publié par le Mac,
+  ou Activité refusée par iOS) ouvre une alerte dans la frise, titrée « Le suivi n'a pas pu démarrer », avec la raison en
+  quelques mots ; pour le refus d'iOS : l'Activité en direct a été refusée et s'autorise dans les Réglages de l'iPhone
+  *(décision de Djoko, 10/12/2026)*.
 - **V3, le contenu.** Écran verrouillé : l'anneau du plan (part de ses cases cochées), le titre de la feuille, « Phase 6
   · plan 6a · tâche 5 sur 9 », le titre de la tâche en cours (80 caractères et 240 octets au plus) et « Mac à 16:05 ».
   Dynamic Island : compacte, l'anneau à gauche et « 5/9 » à droite, précédé du triangle d'avertissement quand l'état est ancien ; minimale, l'anneau, remplacé par le triangle quand l'état est ancien ; dépliée, l'anneau et « 6a »,

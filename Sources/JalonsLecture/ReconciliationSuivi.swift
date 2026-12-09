@@ -40,9 +40,14 @@ public struct ActiviteAffichee: Sendable, Equatable {
 public enum EchecSuivi: Sendable, Equatable {
     case etatIntrouvable, activiteRefusee
 
-    public static let titre = ""
+    public static let titre = "Le suivi n'a pas pu démarrer"
 
-    public var raison: String { "" }
+    public var raison: String {
+        switch self {
+        case .etatIntrouvable: return "Le plan est introuvable dans l'état publié par le Mac."
+        case .activiteRefusee: return "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone."
+        }
+    }
 }
 
 /// L'accord de ce qui tourne sur l'iPhone (les Activités) avec le réglage et la demande déposée. Fonctions pures : l'app
@@ -79,7 +84,7 @@ public enum ReconciliationSuivi {
     /// Au nouveau suivi : les identifiants de toutes les autres Activités affichées, vivantes ou finies, à terminer avec
     /// le retrait immédiat. Jamais la nouvelle.
     public static func retraitsAuNouveauSuivi(affichees: [ActiviteAffichee], nouvelle: String) -> [String] {
-        []
+        affichees.filter { $0.id != nouvelle }.map(\.id)
     }
 
     /// Ce que devient la mémoire du dépôt après l'exécution d'une action.

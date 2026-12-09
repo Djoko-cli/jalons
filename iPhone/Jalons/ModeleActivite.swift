@@ -49,13 +49,13 @@ final class ModeleActivite {
 
     // MARK: - Interface
 
-    /// Démarre la nouvelle Activité (état initial : celui du Mac à l'heure de sa publication), puis termine l'ancienne.
-    func suivre(nom: String, titreFeuille: String, plan: String) async {
+    /// Démarre la nouvelle Activité (état initial : celui du Mac à l'heure de sa publication), puis termine toutes les
+    /// autres, vivantes ou finies encore affichées. Rend la raison de l'échec, ou nil : la frise la présente.
+    func suivre(nom: String, titreFeuille: String, plan: String) async -> EchecSuivi? {
         guard let mac = modele.macDeFeuille(nom: nom), let etat = modele.etatSuivi(nom: nom, plan: plan) else {
             journal("echec etape=etat")
-            return
+            return .etatIntrouvable
         }
-        let anciennes = Activity<AttributsSuivi>.activities.filter(vivante).map(\.id)
         let attributs = AttributsSuivi(titreFeuille: Suivi.titre(titreFeuille), feuille: nom, plan: plan, mac: mac, debut: Date())
         let contenu = ActivityContent(state: etat, staleDate: Date(timeIntervalSince1970: etat.calculeLe + Suivi.peremption))
         let activite: Activity<AttributsSuivi>
@@ -63,12 +63,17 @@ final class ModeleActivite {
             activite = try Activity.request(attributes: attributs, content: contenu, pushType: .token)
         } catch {
             journal("echec etape=demarrage code=\((error as NSError).code)")
-            return
+            return .activiteRefusee
         }
         journal("demarree")
         observer(activite)
-        for id in anciennes { await Self.terminer(id: id, contenu: nil, politique: .immediate) }
+        let affichees = Activity<AttributsSuivi>.activities.filter { $0.activityState != .dismissed }
+            .map { ActiviteAffichee(id: $0.id, vivante: vivante($0)) }
+        for id in ReconciliationSuivi.retraitsAuNouveauSuivi(affichees: affichees, nouvelle: activite.id) {
+            await Self.terminer(id: id, contenu: nil, politique: .immediate)
+        }
         actualiser()
+        return nil
     }
 
     /// Termine toute Activité, puis retire la demande.
