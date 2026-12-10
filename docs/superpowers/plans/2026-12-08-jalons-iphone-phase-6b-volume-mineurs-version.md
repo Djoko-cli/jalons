@@ -639,13 +639,13 @@ sources :
 
 Items retenus au tri du 11/12/2026 (Tâche 5) :
 
-- [ ] **A8** — `publishedAt` futur bloque le battement (`PublicationPlanner.swift:139 ; ICloudPublisher.swift:374` à `4b73b30`) : Après une horloge du Mac avancée puis recalée, une feuille inchangée n'est plus réécrite et l'âge affiché au pied de l'iPhone grandit à tort (petit).
-- [ ] **A14** — `requestTooLarge` d'un enregistrement seul devient permanent (`ICloudPublisher.swift:388-394` à `4b73b30`) : Un enregistrement seul trop gros est réessayé sans fin, espacé par le plafond, avec le code brut comme raison (petit).
-- [ ] **A20** — `partialFailure` classé `permanent("CKError 2")` (`CloudKitStore.swift:190 (`failure(for:)` 179-191)` à `4b73b30`) : Un échec partiel de requête se lit comme un échec permanent (code brut dans le menu) ; porté au banc par le registre (moyen).
-- [ ] **A28** — Échec d'`open` du verrou = « une autre Jalons publie déjà » (`PublicationLock.swift:28-29 ; PublicationSetup.swift:36-38` à `4b73b30`) : Un dossier non inscriptible affiche à tort « une autre Jalons publie déjà » et coupe la publication (petit).
-- [ ] **m2** — Place retenue relue sur un autre écran de même taille (`hors code (AppKit) ; AppModelTests.swift:234-238` à `4b73b30`) : Une frise masquée peut rouvrir sur un autre écran de même taille (moyen).
-- [ ] **G10 (Mac)** — Dates d'un autre jour : forme datée écrite plusieurs fois, ligne du Mac sans date (`ICloudPublisher.swift:92, 98-103` à `4b73b30`) : ligne « Publication iCloud en échec depuis » sans date pour un échec d'un autre jour (moyen).
-- [ ] **G9-2** — Mineur hérité 9 (M8) : ACL étendues non lues (`Sources/Jalons/CleAPNs.swift` à `4b73b30`) : Une ACL héritée pourrait ouvrir la clé APNs sans que le contrôle des droits la voie (moyen).
+- [x] **A8** — `publishedAt` futur bloque le battement (`PublicationPlanner.swift:139 ; ICloudPublisher.swift:374` à `4b73b30`) : Après une horloge du Mac avancée puis recalée, une feuille inchangée n'est plus réécrite et l'âge affiché au pied de l'iPhone grandit à tort (petit).
+- [x] **A14** — `requestTooLarge` d'un enregistrement seul devient permanent (`ICloudPublisher.swift:388-394` à `4b73b30`) : Un enregistrement seul trop gros est réessayé sans fin, espacé par le plafond, avec le code brut comme raison (petit).
+- [x] **A20** — `partialFailure` classé `permanent("CKError 2")` (`CloudKitStore.swift:190 (`failure(for:)` 179-191)` à `4b73b30`) : Un échec partiel de requête se lit comme un échec permanent (code brut dans le menu) ; porté au banc par le registre (moyen).
+- [x] **A28** — Échec d'`open` du verrou = « une autre Jalons publie déjà » (`PublicationLock.swift:28-29 ; PublicationSetup.swift:36-38` à `4b73b30`) : Un dossier non inscriptible affiche à tort « une autre Jalons publie déjà » et coupe la publication (petit).
+- [-] **m2** — Place retenue relue sur un autre écran de même taille (`hors code (AppKit) ; AppModelTests.swift:234-238` à `4b73b30`) : Une frise masquée peut rouvrir sur un autre écran de même taille (moyen). Reporté au backlog au lot 1 (11/12/2026) : défaut d'AppKit (place relue par taille d'écran), la correction retiendrait l'identifiant d'écran et ne se prouve pas sans deux écrans de même taille.
+- [x] **G10 (Mac)** — Dates d'un autre jour : forme datée écrite plusieurs fois, ligne du Mac sans date (`ICloudPublisher.swift:92, 98-103` à `4b73b30`) : ligne « Publication iCloud en échec depuis » sans date pour un échec d'un autre jour (moyen).
+- [x] **G9-2** — Mineur hérité 9 (M8) : ACL étendues non lues (`Sources/Jalons/CleAPNs.swift` à `4b73b30`) : Une ACL héritée pourrait ouvrir la clé APNs sans que le contrôle des droits la voie (moyen).
 
 
 
