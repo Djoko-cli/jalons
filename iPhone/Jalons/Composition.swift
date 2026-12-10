@@ -75,7 +75,7 @@ enum Composition {
     }
 
     /// Après chaque lecture : les widgets se rechargent quand l'état a changé, et les notifications dont l'attente est
-    /// résolue se retirent (jamais après une lecture en échec : `aRetirer` rend alors rien). Jamais en mode `-fixture`.
+    /// résolue et les alertes de trop (toutes sauf la plus récente) se retirent (jamais après une lecture en échec : `aRetirer` rend alors rien). Jamais en mode `-fixture`.
     private static func brancher(_ modele: ModeleZone) {
         guard arguments.fixture == nil else { return }
         modele.apresLecture = { etat, lien, resultat in

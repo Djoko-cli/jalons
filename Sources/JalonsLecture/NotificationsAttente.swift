@@ -43,7 +43,12 @@ public enum NotificationEntrante: Sendable, Equatable {
     case alerte(NotificationAlerte)
 
     /// La feuille que la notification désigne, pour le toucher.
-    public var feuille: String? { nil }
+    public var feuille: String? {
+        switch self {
+        case .attente(let attente): attente.feuille
+        case .alerte(let alerte): alerte.feuille
+        }
+    }
 }
 
 /// Ce qu'une notification déjà livrée annonce.
@@ -75,12 +80,20 @@ public struct ContenuNotification: Sendable, Equatable {
 
 public enum NotificationsAttente {
     public static let ageMinimal: TimeInterval = 60
+    /// Une attente de cet âge ou plus garde l'alerte (strict en dessous : 119 s ne la garde pas).
+    public static let ageAttenteDue: TimeInterval = 120
 
-    /// Une notification de requête de l'abonnement aux attentes, avec son enregistrement ; toute autre charge rend nil.
+    /// Une notification de requête de l'abonnement `abonnement`, avec son enregistrement ; toute autre charge rend nil.
+    private static func requete(_ userInfo: [AnyHashable: Any], abonnement: String) -> CKQueryNotification? {
+        guard let requete = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification,
+              requete.subscriptionID == abonnement, requete.recordID != nil else { return nil }
+        return requete
+    }
+
+    /// Une notification de requête de l'ancien abonnement aux attentes, avec son enregistrement ; toute autre charge rend nil.
     /// Les champs viennent de `recordFields` (les `desiredKeys` de l'abonnement) : un champ absent ou d'un autre type est nil.
     public static func lire(_ userInfo: [AnyHashable: Any]) -> NotificationAttente? {
-        guard let requete = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification,
-              requete.subscriptionID == CloudKitSourceZone.abonnementAttentesID,
+        guard let requete = requete(userInfo, abonnement: CloudKitSourceZone.abonnementAttentesID),
               let enregistrement = requete.recordID else { return nil }
         let champs = requete.recordFields ?? [:]
         return NotificationAttente(nomAttente: enregistrement.recordName,
@@ -90,22 +103,54 @@ public enum NotificationsAttente {
     }
 
     /// Une notification de requête de l'abonnement aux alertes, avec son enregistrement ; toute autre charge rend nil.
-    public static func lireAlerte(_ userInfo: [AnyHashable: Any]) -> NotificationAlerte? { nil }
+    /// Un champ absent ou d'un autre type est nil, comme pour une attente ; un niveau inconnu aussi.
+    public static func lireAlerte(_ userInfo: [AnyHashable: Any]) -> NotificationAlerte? {
+        guard let requete = requete(userInfo, abonnement: CloudKitSourceZone.abonnementAlertesID),
+              let enregistrement = requete.recordID else { return nil }
+        let champs = requete.recordFields ?? [:]
+        return NotificationAlerte(nom: enregistrement.recordName,
+                                  niveau: (champs[CloudSchema.Alerte.niveau] as? String).flatMap(NiveauAlerte.init(rawValue:)),
+                                  nombre: champs[CloudSchema.Alerte.nombre] as? Int,
+                                  feuille: champs[CloudSchema.Alerte.feuille] as? String,
+                                  titreFeuille: champs[CloudSchema.Alerte.titreFeuille] as? String,
+                                  question: champs[CloudSchema.Alerte.question] as? String)
+    }
 
-    /// Une attente d'abord, puis une alerte.
-    public static func lireEntrante(_ userInfo: [AnyHashable: Any]) -> NotificationEntrante? { nil }
+    /// Une attente d'abord (l'ancien abonnement), puis une alerte.
+    public static func lireEntrante(_ userInfo: [AnyHashable: Any]) -> NotificationEntrante? {
+        if let attente = lire(userInfo) { return .attente(attente) }
+        if let alerte = lireAlerte(userInfo) { return .alerte(alerte) }
+        return nil
+    }
 
     /// Le genre d'une notification livrée, d'après sa charge.
-    public static func genre(_ userInfo: [AnyHashable: Any]) -> GenreNotification { .autre }
+    public static func genre(_ userInfo: [AnyHashable: Any]) -> GenreNotification {
+        switch lireEntrante(userInfo) {
+        case .attente(let attente)?: .attente(attente.nomAttente)
+        case .alerte(let alerte)?: .alerte(alerte.nom)
+        case nil: .autre
+        }
+    }
 
-    /// Les identifiants des notifications livrées dont l'attente est résolue. Seulement après une lecture réussie : une
-    /// lecture en échec ne retire rien. Une notification de moins d'`ageMinimal` secondes reste, car l'attente qu'elle
-    /// annonce peut ne pas être encore dans la lecture qui précède.
+    /// Les identifiants des notifications livrées à retirer. Seulement après une lecture réussie : une lecture en échec ne
+    /// retire rien.
+    /// - Une attente (l'ancien abonnement) se retire quand elle est résolue, et que la notification a plus d'`ageMinimal`
+    ///   secondes : l'attente qu'elle annonce peut ne pas être encore dans la lecture qui précède.
+    /// - Une alerte se retire quand une plus récente est livrée. La plus récente se retire quand aucune attente n'a
+    ///   `ageAttenteDue` secondes ou plus, et qu'elle a plus d'`ageMinimal` secondes.
+    /// - Une notification d'un autre genre reste.
     public static func aRetirer(_ livrees: [NotificationLivree], etat: EtatZone, lien: Lien, maintenant: Date) -> [String] {
         guard case .lu = lien else { return [] }
+        let plusRecente = livrees.filter { if case .alerte = $0.genre { true } else { false } }
+            .max(by: { $0.date < $1.date })?.identifiant
+        let uneAttenteDure = etat.attentes.values.contains { maintenant.timeIntervalSince($0.depuis) >= ageAttenteDue }
         return livrees.filter { livree in
-            guard case .attente(let nom) = livree.genre else { return false }
-            return etat.attentes[nom] == nil && maintenant.timeIntervalSince(livree.date) > ageMinimal
+            let ancienne = maintenant.timeIntervalSince(livree.date) > ageMinimal
+            switch livree.genre {
+            case .attente(let nom): return etat.attentes[nom] == nil && ancienne
+            case .alerte: return livree.identifiant != plusRecente || (!uneAttenteDure && ancienne)
+            case .autre: return false
+            }
         }.map(\.identifiant)
     }
 }
@@ -114,22 +159,41 @@ public enum TexteNotification {
     public static let cle = "ATTENTE_ALERTE"
     public static let cleAlerte = "ALERTE"
 
-    /// Le texte d'une alerte : celui d'une attente pour une seule, « N plans t'attendent — … » au-delà.
-    public static func alerte(nombre: Int, titreFeuille: String, question: String) -> String { "" }
-
     /// La forme de `ATTENTE_ALERTE` dans `Localizable.strings` de l'app : le texte que montre l'extension.
     public static func attente(titreFeuille: String, question: String) -> String {
         "Un plan t'attend — \(titreFeuille) : \(question)"
     }
+
+    /// Le texte d'une alerte : celui d'une attente pour une seule, « N plans t'attendent — … » au-delà.
+    public static func alerte(nombre: Int, titreFeuille: String, question: String) -> String {
+        nombre <= 1 ? attente(titreFeuille: titreFeuille, question: question)
+            : "\(nombre) plans t'attendent — \(titreFeuille) : \(question)"
+    }
 }
 
 public enum TraitementNotification {
-    /// Le contenu pour l'expiration : pure, sans lecture de la zone.
+    /// Le contenu pour l'expiration : pure, sans lecture de la zone. Le texte vient des champs lus (nil : celui de CloudKit
+    /// reste) ; le niveau, d'une alerte seulement (nil : celui de CloudKit reste).
     public static func deSecours(_ notification: NotificationEntrante?) -> ContenuNotification {
-        ContenuNotification(texte: nil, niveau: nil)
+        switch notification {
+        case .attente(let attente)?:
+            guard let titre = attente.titreFeuille, let question = attente.question else {
+                return ContenuNotification(texte: nil, niveau: nil)
+            }
+            return ContenuNotification(texte: TexteNotification.attente(titreFeuille: titre, question: question), niveau: nil)
+        case .alerte(let alerte)?:
+            guard let nombre = alerte.nombre, let titre = alerte.titreFeuille, let question = alerte.question else {
+                return ContenuNotification(texte: nil, niveau: alerte.niveau)
+            }
+            return ContenuNotification(texte: TexteNotification.alerte(nombre: nombre, titreFeuille: titre, question: question),
+                                       niveau: alerte.niveau)
+        case nil:
+            return ContenuNotification(texte: nil, niveau: nil)
+        }
     }
 
-    /// Le contenu à montrer, après lecture, retrait et rechargement, dans cet ordre.
+    /// Le contenu à montrer, après lecture, retrait et rechargement, dans cet ordre. Une alerte entrante est la plus récente :
+    /// toute alerte déjà livrée se retire, après une lecture réussie seulement.
     public static func traiter(_ entrante: NotificationEntrante?,
                                rafraichir: @escaping @Sendable () async -> RafraichisseurPartage.Resultat,
                                livrees: @escaping @Sendable () async -> [NotificationLivree],
@@ -137,24 +201,31 @@ public enum TraitementNotification {
                                rechargerWidgets: @escaping @Sendable () -> Void,
                                horloge: @escaping @Sendable () -> Date,
                                journal: @escaping @Sendable (String, String) -> Void) async -> ContenuNotification {
-        // Sans notification d'attente, seuls les widgets se rechargent.
-        guard let entrante, case .attente(let notification) = entrante else {
+        // Sans notification d'attente ni d'alerte, seuls les widgets se rechargent.
+        guard let entrante else {
             rechargerWidgets()
             journal("notification", "widgets=recharges")
-            return ContenuNotification(texte: nil, niveau: nil)
+            return deSecours(nil)
         }
-        var texte: String?
-        if let titre = notification.titreFeuille, let question = notification.question {
-            texte = TexteNotification.attente(titreFeuille: titre, question: question)
+        let contenu = deSecours(entrante)
+        let champs = contenu.texte == nil ? "non" : "oui"
+        switch entrante {
+        case .attente(let attente): journal("notification", "attente=\(attente.nomAttente) champs=\(champs)")
+        case .alerte(let alerte):
+            journal("notification", "alerte=\(alerte.nom) niveau=\(alerte.niveau?.rawValue ?? "inconnu") champs=\(champs)")
         }
-        journal("notification", "attente=\(notification.nomAttente) champs=\(texte == nil ? "non" : "oui")")
         let lu = await rafraichir()
         let presentes = await livrees()
-        let retraits = NotificationsAttente.aRetirer(presentes, etat: lu.etat, lien: lu.lien, maintenant: horloge())
+        var retraits = NotificationsAttente.aRetirer(presentes, etat: lu.etat, lien: lu.lien, maintenant: horloge())
+        if case .alerte = entrante, case .lu = lu.lien {
+            for livree in presentes where !retraits.contains(livree.identifiant) {
+                if case .alerte = livree.genre { retraits.append(livree.identifiant) }
+            }
+        }
         await retirer(retraits)
         journal("retrait", "nombre=\(retraits.count)")
         rechargerWidgets()
         journal("notification", "widgets=recharges")
-        return ContenuNotification(texte: texte, niveau: nil)
+        return contenu
     }
 }

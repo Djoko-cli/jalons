@@ -1,4 +1,3 @@
-import CloudKit
 import Foundation
 import JalonsLecture
 import UserNotifications
@@ -13,27 +12,25 @@ final class ServiceNotification: UNNotificationServiceExtension, @unchecked Send
 
     private let journal = JournalFichier(dossier: JournalFichier.dossierDuGroupe(ServiceNotification.groupe),
                                          nom: "jalons-notification.log")
-    /// Protège `livraison` : le garde de livraison unique, partagé par les deux chemins.
+    /// Protège `livraison` et `entrante` : le garde de livraison unique, partagé par les deux chemins.
     private let verrou = NSLock()
     private var livraison: ((UNNotificationContent) -> Void)?
     private var original: UNNotificationContent?
-    /// Témoin du plan 6b (Tâche 1), remplacé à la Tâche 4 : le niveau `passif` lu dans les champs de la charge.
-    private var passif = false
+    private var entrante: NotificationEntrante?
 
     override func didReceive(_ request: UNNotificationRequest,
                              withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
+        let notification = NotificationsAttente.lireEntrante(request.content.userInfo)
         verrou.lock()
         livraison = contentHandler
         original = request.content
-        passif = Self.niveau(request.content.userInfo) == "passif"
+        entrante = notification
         verrou.unlock()
-        journal.ecrire("alerte-temoin", "niveau=\(passif ? "passif" : "autre")")
-        let notification = NotificationsAttente.lire(request.content.userInfo)
         let journal = self.journal
         let fichier = (JournalFichier.dossierDuGroupe(Self.groupe) ?? FileManager.default.temporaryDirectory)
             .appendingPathComponent("jalons-zone.json")
         Task {
-            let texte = await TraitementNotification.traiter(
+            let contenu = await TraitementNotification.traiter(
                 notification,
                 // Le conteneur CloudKit n'est créé qu'ici, dans la vraie exécution.
                 rafraichir: {
@@ -45,45 +42,44 @@ final class ServiceNotification: UNNotificationServiceExtension, @unchecked Send
                 rechargerWidgets: { WidgetCenter.shared.reloadAllTimelines() },
                 horloge: { Date() },
                 journal: { journal.ecrire($0, $1) })
-            self.livrerUneFois(texte: texte, par: "lecture")
+            self.livrerUneFois(contenu: contenu, par: "lecture")
         }
     }
 
+    /// À l'expiration : le texte et le niveau composés par la fonction pure, sans lecture de la zone.
     override func serviceExtensionTimeWillExpire() {
-        livrerUneFois(texte: nil, par: "expiration")
+        verrou.lock()
+        let recue = entrante
+        verrou.unlock()
+        livrerUneFois(contenu: TraitementNotification.deSecours(recue), par: "expiration")
     }
 
     /// Le seul endroit qui rend le contenu : le premier appel prend la livraison, les suivants ne font rien.
-    private func livrerUneFois(texte: String?, par origine: String) {
+    private func livrerUneFois(contenu: ContenuNotification, par origine: String) {
         verrou.lock()
         let aLivrer = livraison
-        let contenu = original
-        let doitEtrePassif = passif
+        let original = original
         livraison = nil
         verrou.unlock()
-        guard let aLivrer, let contenu else { return }
-        journal.ecrire("livraison", "par=\(origine) texte=\(texte == nil ? "non" : "oui")")
-        aLivrer(Self.contenu(contenu, texte: texte, passif: doitEtrePassif))
+        guard let aLivrer, let original else { return }
+        journal.ecrire("livraison", "par=\(origine) texte=\(contenu.texte == nil ? "non" : "oui") niveau=\(contenu.niveau?.rawValue ?? "aucun")")
+        aLivrer(Self.contenu(original, contenu))
     }
 
-    /// Le champ `niveau` de la charge de CloudKit : `recordFields` d'une notification de requête (`ck` > `qry` > `af`),
-    /// sinon le même chemin lu dans le dictionnaire.
-    private static func niveau(_ userInfo: [AnyHashable: Any]) -> String? {
-        if let requete = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification,
-           let niveau = requete.recordFields?["niveau"] as? String { return niveau }
-        let ck = userInfo["ck"] as? [String: Any]
-        let champs = (ck?["qry"] as? [String: Any])?["af"] as? [String: Any]
-        return champs?["niveau"] as? String
-    }
-
-    /// Un texte rendu remplace le corps (titre vide) ; sans texte, le contenu de CloudKit reste tel quel.
-    private static func contenu(_ original: UNNotificationContent, texte: String?, passif: Bool) -> UNNotificationContent {
-        guard texte != nil || passif, let copie = original.mutableCopy() as? UNMutableNotificationContent else { return original }
-        if let texte {
+    /// Un texte rendu remplace le corps (titre vide) ; un niveau rendu se pose (`passif` : ni son ni écran allumé) ; sans
+    /// l'un ni l'autre, le contenu de CloudKit reste tel quel.
+    private static func contenu(_ original: UNNotificationContent, _ contenu: ContenuNotification) -> UNNotificationContent {
+        guard contenu.texte != nil || contenu.niveau != nil,
+              let copie = original.mutableCopy() as? UNMutableNotificationContent else { return original }
+        if let texte = contenu.texte {
             copie.title = ""
             copie.body = texte
         }
-        if passif { copie.interruptionLevel = .passive }
+        switch contenu.niveau {
+        case .passif?: copie.interruptionLevel = .passive
+        case .actif?: copie.interruptionLevel = .active
+        case nil: break
+        }
         return copie
     }
 }

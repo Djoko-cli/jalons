@@ -24,11 +24,11 @@ enum CentreNotifications {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    /// Les notifications livrées : leur identifiant, l'attente qu'elles annoncent (par la charge de CloudKit) et leur date.
+    /// Les notifications livrées : leur identifiant, leur genre, attente ou alerte (par la charge de CloudKit) et leur date.
     static func livrees() async -> [NotificationLivree] {
         await UNUserNotificationCenter.current().deliveredNotifications().map { livree in
             NotificationLivree(identifiant: livree.request.identifier,
-                               nomAttente: NotificationsAttente.lire(livree.request.content.userInfo)?.nomAttente,
+                               genre: NotificationsAttente.genre(livree.request.content.userInfo),
                                date: livree.date)
         }
     }

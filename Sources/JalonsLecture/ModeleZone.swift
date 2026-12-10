@@ -23,6 +23,9 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     @ObservationIgnored private var attentesEnregistrees = false
     @ObservationIgnored private var attentesARefaire = false
     @ObservationIgnored private var attentesEnVol = false
+    /// L'ancien abonnement `jalons-attentes` : son retrait a échoué (à refaire après une lecture réussie), ou est en vol.
+    @ObservationIgnored private var heritageARefaire = false
+    @ObservationIgnored private var heritageEnVol = false
     @ObservationIgnored private var zoneARefaire = false
 
     /// Avance à chaque recalcul de l'horloge : une frise ouverte, qui lit ce compteur, se redessine sans lecture d'iCloud.
@@ -73,6 +76,7 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         _ = await rafraichir(.lancement)
         await abonner()
         await appliquerAttentes()
+        await retirerHeritage()
     }
 
     /// Enregistre ou retire l'abonnement aux attentes tout de suite, et retient le voulu pour le rattrapage.
@@ -285,7 +289,7 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         while true {
             let voulu = attentesVoulues
             do {
-                let compte = voulu ? try await source.abonnerAlertes() : try await source.desabonnerAttentes()
+                let compte = voulu ? try await source.abonnerAlertes() : try await source.desabonnerAlertes()
                 journal("abonnement-alertes", TexteSource.filtrer(compte))
                 attentesEnregistrees = voulu
                 attentesARefaire = false
@@ -302,6 +306,21 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     private func rattraper() async {
         if zoneARefaire { await abonner() }
         if attentesARefaire { await appliquerAttentes() }
+        if heritageARefaire { await retirerHeritage() }
+    }
+
+    /// Retire l'ancien abonnement aux attentes, quel que soit le réglage ; un échec se rattrape après une lecture réussie.
+    private func retirerHeritage() async {
+        guard !heritageEnVol else { return }
+        heritageEnVol = true
+        defer { heritageEnVol = false }
+        do {
+            journal("abonnement-attentes", TexteSource.filtrer(try await source.desabonnerAttentes()))
+            heritageARefaire = false
+        } catch {
+            journal("abonnement-attentes", "echec erreur=\(LectureZone.nom(LectureZone.erreurLecture(error)))")
+            heritageARefaire = true
+        }
     }
 
     private func majEnAttente() {

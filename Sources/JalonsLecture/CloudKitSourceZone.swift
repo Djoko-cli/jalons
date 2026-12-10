@@ -8,7 +8,7 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
     public static let abonnementID = "jalons-zone"
     /// L'ancien abonnement, retiré au premier lancement de l'app des alertes.
     public static let abonnementAttentesID = "jalons-attentes"
-    public static let abonnementAlertesID = ""
+    public static let abonnementAlertesID = "jalons-alertes"
     private static let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zone, ownerName: CKCurrentUserDefaultName)
 
     private let base: CKDatabase
@@ -59,10 +59,20 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
     }
 
     /// L'abonnement aux alertes : enregistré puis relu, comme celui de la zone.
-    public func abonnerAlertes() async throws -> String { "" }
+    public func abonnerAlertes() async throws -> String {
+        let base = self.base
+        return try await Self.abonner(
+            sauver: { try await base.modifySubscriptions(saving: [Self.abonnementAlertes()], deleting: []).saveResults },
+            lister: { try await base.allSubscriptions() }, pour: Self.abonnementAlertesID)
+    }
 
     /// Le retrait de l'abonnement aux alertes ; un abonnement déjà absent est un retrait réussi.
-    public func desabonnerAlertes() async throws -> String { "" }
+    public func desabonnerAlertes() async throws -> String {
+        let base = self.base
+        return try await Self.desabonner(
+            pour: Self.abonnementAlertesID,
+            retirer: { try await base.modifySubscriptions(saving: [], deleting: [Self.abonnementAlertesID]).deleteResults })
+    }
 
     /// Le retrait de l'ancien abonnement aux attentes ; un abonnement déjà absent est un retrait réussi.
     public func desabonnerAttentes() async throws -> String {
@@ -90,7 +100,6 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
 
     /// `unknownItem` (code 11), par élément ou dans l'échec partiel, est un retrait réussi : l'abonnement n'existait plus.
     static func desabonner(pour id: CKSubscription.ID = abonnementAttentesID, retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
-        let id = abonnementAttentesID
         do {
             let resultats = try await retirer()
             guard let resultat = resultats[id] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
@@ -209,9 +218,23 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
         return abonnement
     }
 
-    /// L'abonnement aux alertes (I2).
+    /// L'abonnement aux alertes (I2) : une notification visible (texte localisé, son) à chaque `Alerte` créée, jamais à sa
+    /// modification ; `mutable-content` laisse l'extension remplacer le texte et poser le niveau, et `desiredKeys` lui
+    /// donne les champs sans relire iCloud.
     public static func abonnementAlertes() -> CKQuerySubscription {
-        CKQuerySubscription(recordType: CloudSchema.Attente.type, predicate: NSPredicate(value: true), subscriptionID: abonnementAttentesID, options: [.firesOnRecordUpdate])
+        let abonnement = CKQuerySubscription(recordType: CloudSchema.Alerte.type, predicate: NSPredicate(value: true),
+                                             subscriptionID: abonnementAlertesID, options: [.firesOnRecordCreation])
+        abonnement.zoneID = zoneID
+        let info = CKSubscription.NotificationInfo()
+        info.alertLocalizationKey = TexteNotification.cleAlerte
+        info.alertLocalizationArgs = [CloudSchema.Alerte.titreFeuille, CloudSchema.Alerte.question]
+        info.soundName = "default"
+        info.desiredKeys = [CloudSchema.Alerte.niveau, CloudSchema.Alerte.nombre, CloudSchema.Alerte.feuille,
+                            CloudSchema.Alerte.titreFeuille, CloudSchema.Alerte.question]
+        info.shouldSendMutableContent = true
+        info.shouldSendContentAvailable = true
+        abonnement.notificationInfo = info
+        return abonnement
     }
 
     /// Le compte rendu de l'enregistrement de l'abonnement de la zone, pour le journal.
