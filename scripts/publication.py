@@ -357,14 +357,31 @@ def fin_du_certificat(o, der):
                              int(m.group(3)), int(m.group(4)), int(m.group(5)))
 
 
-def lire_profil(o, chemin):
-    """Le contenu (plist) du profil d'approvisionnement, lu par security cms -D -i (par lancer_muet : sa sortie porte
-    l'équipe et n'est jamais recopiée). Il porte en plus FIN_CERTIFICAT, la fin du certificat qu'il contient, quand il
-    en contient un seul. Lève Refus, en nommant PROFIL_APPROVISIONNEMENT quand le fichier manque."""
+def octets_du_profil(chemin):
+    """Les octets du profil d'approvisionnement, lus une seule fois : ce sont eux qui sont contrôlés, embarqués et
+    comparés ensuite (le fichier peut changer entre-temps). Lève Refus, en nommant PROFIL_APPROVISIONNEMENT quand le
+    fichier manque."""
     if not os.path.isfile(chemin):
         raise Refus("le profil d'approvisionnement Developer ID est absent : le poser à son emplacement (%s) ou "
                     "désigner son fichier par PROFIL_APPROVISIONNEMENT" % PROFIL_DEFAUT)
-    sortie = o.lancer_muet([o.security, 'cms', '-D', '-i', chemin], 'security cms')
+    try:
+        with open(chemin, 'rb') as f:
+            return f.read()
+    except OSError:
+        raise Refus("le profil d'approvisionnement ne se lit pas : rien n'est publié")
+
+
+def lire_profil(o, octets, empreinte):
+    """Le contenu (plist) du profil d'approvisionnement, donné par ses octets et lu par security cms -D -i (par
+    lancer_muet : sa sortie porte l'équipe et n'est jamais recopiée), sur une copie privée de ces octets. Il porte en
+    plus FIN_CERTIFICAT, la fin du certificat d'empreinte donnée parmi ceux qu'il contient (une rotation en porte deux),
+    quand il y en a un."""
+    with tempfile.TemporaryDirectory() as dossier:
+        chemin = os.path.join(dossier, 'profil.provisionprofile')
+        fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(octets)
+        sortie = o.lancer_muet([o.security, 'cms', '-D', '-i', chemin], 'security cms')
     try:
         profil = plistlib.loads(sortie.encode())
     except Exception:  # noqa: BLE001 - le texte de l'erreur peut citer le profil
@@ -372,8 +389,11 @@ def lire_profil(o, chemin):
     if not isinstance(profil, dict):
         raise Refus("le profil d'approvisionnement ne se lit pas (security cms -D -i : un plist de dictionnaire attendu)")
     certificats = profil.get('DeveloperCertificates')
-    if isinstance(certificats, list) and len(certificats) == 1 and isinstance(certificats[0], bytes):
-        profil[FIN_CERTIFICAT] = fin_du_certificat(o, certificats[0])
+    if isinstance(certificats, list) and all(isinstance(c, bytes) for c in certificats):
+        for certificat in certificats:
+            if hashlib.sha1(certificat).hexdigest().upper() == empreinte:
+                profil[FIN_CERTIFICAT] = fin_du_certificat(o, certificat)
+                break
     return profil
 
 
@@ -381,8 +401,8 @@ def verifier_profil(profil, empreinte, maintenant):
     """Le profil est celui d'un Developer ID de Mac, fait pour cette app et ce certificat. Rend la liste des
     avertissements (échéance du certificat ou du profil à moins de AVERTIR_JOURS jours). Lève Refus, sans recopier
     une valeur du profil, dans ces cas : appareils listés ou pas « tous les appareils » (profil de développement) ;
-    plateforme sans OSX ; autre chose qu'un seul certificat ; certificat qui n'est pas celui de l'identité qui signe
-    (SHA-1) ; environnement iCloud autre que « Production » ; conteneur absent ; services sans CloudKit ni « * » ;
+    plateforme sans OSX ; aucun certificat ; aucun certificat qui soit celui de l'identité qui signe
+    (SHA-1, la rotation en porte deux) ; environnement iCloud autre que « Production » ; conteneur absent ; services sans CloudKit ni « * » ;
     identifiant d'app autre que <équipe>.io.github.djoko-cli.jalons ; profil ou certificat expirés."""
     if profil.get('ProvisionsAllDevices') is not True or 'ProvisionedDevices' in profil:
         raise Refus("profil de développement : un profil Developer ID vaut pour tous les appareils (ProvisionsAllDevices) "
@@ -391,9 +411,9 @@ def verifier_profil(profil, empreinte, maintenant):
     if not isinstance(plateforme, list) or 'OSX' not in plateforme:
         raise Refus("le profil n'est pas celui d'une app de Mac (plateforme OSX attendue)")
     certificats = profil.get('DeveloperCertificates')
-    if not (isinstance(certificats, list) and len(certificats) == 1 and isinstance(certificats[0], bytes)):
-        raise Refus('le profil doit porter un seul certificat (DeveloperCertificates)')
-    if hashlib.sha1(certificats[0]).hexdigest().upper() != empreinte:
+    if not (isinstance(certificats, list) and certificats and all(isinstance(c, bytes) for c in certificats)):
+        raise Refus('le profil doit porter au moins un certificat (DeveloperCertificates)')
+    if empreinte not in [hashlib.sha1(c).hexdigest().upper() for c in certificats]:
         raise Refus("le certificat du profil n'est pas celui de l'identité qui signe (empreinte)")
     droits = profil.get('Entitlements')
     if not isinstance(droits, dict):
@@ -443,15 +463,13 @@ def ecrire_droits(chemin, droits):
         plistlib.dump(droits, f)
 
 
-def verifier_profil_embarque(app, source):
-    """Le profil de l'app est identique, octet pour octet, à la source. Lève Refus."""
+def verifier_profil_embarque(app, original):
+    """Le profil de l'app est identique, octet pour octet, aux octets contrôlés (original). Lève Refus."""
     try:
         with open(os.path.join(app, PROFIL_EMBARQUE), 'rb') as f:
             embarque = f.read()
-        with open(source, 'rb') as f:
-            original = f.read()
     except OSError:
-        raise Refus("le profil embarqué ou sa source ne se lit pas : rien n'est publié")
+        raise Refus("le profil embarqué ne se lit pas : rien n'est publié")
     if embarque != original:
         raise Refus("le profil embarqué n'est pas identique à sa source : rien n'est publié")
 
@@ -719,10 +737,14 @@ def publier(a, o=None, env=None):
     empreinte = identite_verifiee(o, identite) if developer_id(identite) else AD_HOC
     # Le profil suit l'identité, pas la répétition : signée Developer ID, l'app lit et contrôle le profil, l'embarque et
     # signe ses droits ; signée ad hoc (répétition seulement), rien de tout cela.
-    source_profil = droits = None
+    source_profil = octets_profil = droits = None
     if developer_id(identite):
-        source_profil = e.get('PROFIL_APPROVISIONNEMENT') or os.path.expanduser(PROFIL_DEFAUT)
-        contenu_profil = lire_profil(o, source_profil)
+        source_profil = e.get('PROFIL_APPROVISIONNEMENT')
+        if not source_profil:
+            source_profil = os.path.expanduser(PROFIL_DEFAUT)
+            dire('PROFIL_APPROVISIONNEMENT non posée (ou vide) : le profil par défaut est pris (%s)' % PROFIL_DEFAUT)
+        octets_profil = octets_du_profil(source_profil)
+        contenu_profil = lire_profil(o, octets_profil, empreinte)
         for avertissement in verifier_profil(contenu_profil, empreinte, o.maintenant()):
             dire('avertissement : ' + avertissement)
         droits = droits_du_profil(contenu_profil)
@@ -756,7 +778,8 @@ def publier(a, o=None, env=None):
     # 1c. Developer ID : le profil dans l'app, puis le fichier des droits (600, dans le travail, hors du dépôt)
     fichier_droits = None
     if droits is not None:
-        shutil.copyfile(source_profil, os.path.join(app, PROFIL_EMBARQUE))
+        with open(os.path.join(app, PROFIL_EMBARQUE), 'wb') as f:
+            f.write(octets_profil)
         fichier_droits = os.path.join(travail, 'droits.plist')
         ecrire_droits(fichier_droits, droits)
 
@@ -768,7 +791,7 @@ def publier(a, o=None, env=None):
     # 3. la vérification : droits, profil embarqué, certificat feuille, exigence
     verifier_droits(o, app, droits)
     if droits is not None:
-        verifier_profil_embarque(app, source_profil)
+        verifier_profil_embarque(app, octets_profil)
     if developer_id(identite):
         prefixe = os.path.join(travail, 'certificat-')
         o.lancer([o.codesign, '-d', '--extract-certificates=' + prefixe, app])
