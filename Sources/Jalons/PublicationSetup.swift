@@ -9,7 +9,7 @@ enum PublicationSetup {
     static func make(model: AppModel, options: LaunchOptions,
                      entitlements: () -> String? = { ICloudEntitlements.missingReason() },
                      identity: () -> String? = { MacIdentity.current() },
-                     lock: () -> PublicationLock? = { PublicationLock.acquire(at: PublicationLock.defaultURL) },
+                     lock: () -> Result<PublicationLock, PublicationLock.Refus> = { PublicationLock.essayer(at: PublicationLock.defaultURL) },
                      store: () -> any PublicationStore = { CloudKitStore() },
                      journal: PublicationJournal? = PublicationJournal.standard,
                      window: Duration = ICloudPublisher.defaultWindow,
@@ -33,7 +33,7 @@ enum PublicationSetup {
             let reason = "identité du Mac illisible"
             return refuse(journal, "iCloud indisponible, rien n'est publié : \(reason)", reason)
         }
-        guard let held = lock() else {
+        guard case .success(let held) = lock() else {
             return refuse(journal, "iCloud : une autre Jalons publie déjà, rien n'est publié ici",
                           "une autre Jalons publie déjà")
         }

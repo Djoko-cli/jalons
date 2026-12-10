@@ -33,6 +33,16 @@ private func writeKey(_ key: P256.Signing.PrivateKey = P256.Signing.PrivateKey()
     try write(key.pemRepresentation, in: folder, named: name, mode: mode)
 }
 
+/// Pose une entrée d'ACL étendue sur un fichier du test, par l'outil du système.
+private func addACL(_ entry: String, to file: URL) throws {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/chmod")
+    process.arguments = ["+a", entry, file.path]
+    try process.run()
+    process.waitUntilExit()
+    try #require(process.terminationStatus == 0, "chmod +a a échoué")
+}
+
 private func problem(_ result: Result<CleAPNs, ProblemeCle>) -> ProblemeCle? {
     if case .failure(let problem) = result { return problem }
     return nil
@@ -44,6 +54,22 @@ private func loaded(_ result: Result<CleAPNs, ProblemeCle>) -> CleAPNs? {
 }
 
 @Suite struct CleAPNsTests {
+    @Test func anExtendedACLGrantingOthersIsRefusedLikeALooseMode() throws {
+        try withFolder { folder in
+            let file = try writeKey(in: folder)
+            try addACL("everyone allow read,write", to: file)
+            #expect(problem(CleAPNs.charger(dossier: folder)) == .droits)
+        }
+    }
+
+    @Test func aDenyOnlyACLDoesNotRefuseTheKey() throws {
+        try withFolder { folder in
+            let file = try writeKey(in: folder)
+            try addACL("everyone deny delete", to: file)
+            #expect(loaded(CleAPNs.charger(dossier: folder)) != nil)
+        }
+    }
+
     @Test func aSingleKeyWithMode600Loads() throws {
         try withFolder { folder in
             let original = P256.Signing.PrivateKey()

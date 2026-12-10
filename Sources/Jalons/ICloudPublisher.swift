@@ -37,6 +37,7 @@ final class ICloudPublisher {
     @ObservationIgnored private let retryCap: Duration
     @ObservationIgnored private let requestLimit: (records: Int, bytes: Int)
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let fuseau: TimeZone
     /// Ce que l'éditeur garde vivant toute sa vie : le verrou de la Tâche 6.
     @ObservationIgnored private let resource: AnyObject?
 
@@ -66,7 +67,8 @@ final class ICloudPublisher {
          journal: PublicationJournal?, window: Duration = ICloudPublisher.defaultWindow,
          heartbeatCheck: Duration = .seconds(60), retryBase: Duration = .seconds(5), retryCap: Duration = .seconds(300),
          requestLimit: (records: Int, bytes: Int) = (400, 1_500_000), now: @escaping () -> Date = Date.init,
-         holding resource: AnyObject? = nil) {
+         fuseau: TimeZone = .current, holding resource: AnyObject? = nil) {
+        self.fuseau = fuseau
         self.store = store
         self.mac = mac
         self.home = home

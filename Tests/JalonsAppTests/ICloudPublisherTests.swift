@@ -29,6 +29,15 @@ private final class TestClock: @unchecked Sendable {
     }
 }
 
+/// Une horloge à date fixée, déplacée à la main : le fuseau et le jour d'un test ne dépendent pas de l'heure réelle.
+private final class FixedClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: Date
+    init(_ date: Date) { current = date }
+    func set(_ date: Date) { lock.withLock { current = date } }
+    func date() -> Date { lock.withLock { current } }
+}
+
 private func source(_ stem: String, watchUnavailable: Bool = false) -> PublicationSource {
     PublicationSource(path: "\(home)/Dev/depot-\(stem)/\(stem).md", state: .failed(.noSpecChosen),
                       place: WaitPlace(repository: "/depot-fictif-\(stem)", copyRoots: ["/depot-fictif-\(stem)"],
@@ -104,11 +113,11 @@ private final class Rig {
     func make(mac: String = macOne, window: Duration = .milliseconds(50), heartbeat: Duration = .seconds(3600),
               retryBase: Duration = .milliseconds(100), retryCap: Duration = .seconds(300),
               limit: (records: Int, bytes: Int) = (400, 1_500_000),
-              now: @escaping () -> Date = Date.init) -> ICloudPublisher {
+              now: @escaping () -> Date = Date.init, fuseau: TimeZone = .current) -> ICloudPublisher {
         let feed = self.feed
         let publisher = ICloudPublisher(store: store, mac: mac, home: home, input: { feed.input }, journal: journal,
                                         window: window, heartbeatCheck: heartbeat, retryBase: retryBase,
-                                        retryCap: retryCap, requestLimit: limit, now: now)
+                                        retryCap: retryCap, requestLimit: limit, now: now, fuseau: fuseau)
         publishers.append(publisher)
         return publisher
     }
@@ -484,6 +493,37 @@ private final class Rig {
         #expect(rig.store.batches.count == 2)
         #expect(rig.store.batches.last == FakePublicationStore.Batch(saves: [failedName], deletes: []))
         #expect(Set(rig.store.records.keys) == Set(desired.map(\.name)))
+    }
+
+    @Test func aSingleRecordRefusedAsTooLargeIsSaidInFrenchNotByItsCode() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        rig.store.setRecordLimit(0)
+        rig.feed.input = inputOf([source("a")])
+        let publisher = rig.make(retryBase: .seconds(60))
+        publisher.start()
+        try #require(await eventually { isFailing(publisher) })
+        let line = try #require(publisher.menuLine)
+        #expect(line.hasSuffix(" : un enregistrement est trop gros pour iCloud"), "ligne : \(line)")
+        #expect(rig.lines(of: "echec").contains { $0.contains("detail=enregistrement_trop_gros") })
+        #expect(!rig.lines(of: "echec").contains { $0.contains("detail=requestTooLarge") })
+    }
+
+    @Test func theFailingLineCarriesTheDateOfAnOlderFailure() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        // 15 nov. 2023, 07:13 à Tokyo.
+        let debut = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = FixedClock(debut)
+        rig.store.setScript([.thrown(.transient(retryAfter: nil))])
+        rig.feed.input = inputOf([source("a")])
+        let publisher = rig.make(retryBase: .seconds(60), now: clock.date, fuseau: tokyo)
+        publisher.start()
+        try #require(await eventually { isFailing(publisher) })
+        #expect(publisher.menuLine == "Publication iCloud en échec depuis 07:13 : iCloud ne répond pas")
+        clock.set(debut.addingTimeInterval(86_400))
+        #expect(publisher.menuLine == "Publication iCloud en échec depuis 15 nov. à 07:13 : iCloud ne répond pas")
     }
 
     // MARK: - Battement

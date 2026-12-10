@@ -22,6 +22,15 @@ final class PublicationLock {
             .appendingPathComponent("Library/Application Support/Jalons/publication.verrou")
     }
 
+    /// Pourquoi le verrou n'a pas été pris : tenu par un autre descripteur, ou fichier impossible à ouvrir.
+    enum Refus: Error, Equatable { case tenu, inscriptible }
+
+    /// Comme `acquire`, mais dit pourquoi le verrou manque.
+    static func essayer(at url: URL) -> Result<PublicationLock, Refus> {
+        if let verrou = acquire(at: url) { return .success(verrou) }
+        return .failure(.tenu)
+    }
+
     /// Crée le dossier, ouvre le fichier et pose le verrou ; nil si un autre descripteur le tient, même dans ce processus.
     static func acquire(at url: URL) -> PublicationLock? {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -164,6 +164,21 @@ private func outcome(_ result: Result<Void, StoreFailure>?) -> String {
         }
     }
 
+    @Test func aPartialFailureIsClassifiedByItsItemsNotAsAPermanentCode() {
+        func id(_ name: String) -> CKRecord.ID { CKRecord.ID(recordName: name, zoneID: CloudKitStore.zoneID) }
+        func partial(_ items: [CKRecord.ID: Error]) -> Error {
+            CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: items])
+        }
+        #expect(CloudKitStore.failure(for: partial([id("a"): CKError(.zoneNotFound)])) == .zoneMissing)
+        // Plusieurs causes : celle qui commande l'emporte, quel que soit l'ordre du dictionnaire.
+        let mixed = partial([id("a"): CKError(.networkFailure), id("b"): CKError(.zoneNotFound), id("c"): CKError(.internalError)])
+        #expect(CloudKitStore.failure(for: mixed) == .zoneMissing)
+        #expect(CloudKitStore.failure(for: partial([id("a"): CKError(.internalError)])) == .permanent("CKError 1"))
+        // Sans cause lisible, l'échec est passager : il n'affiche pas un code brut permanent.
+        #expect(CloudKitStore.failure(for: CKError(.partialFailure))
+                == .transient(retryAfter: nil, code: CKError.Code.partialFailure.rawValue))
+    }
+
     @Test func perRecordAnswersAreTranslated() {
         func id(_ name: String) -> CKRecord.ID { CKRecord.ID(recordName: name, zoneID: CloudKitStore.zoneID) }
         func record(_ name: String) -> CKRecord { CKRecord(recordType: "Feuille", recordID: id(name)) }

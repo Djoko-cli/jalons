@@ -71,7 +71,7 @@ private final class Bench {
     /// `make` avec des paramètres factices ; `entitlements`, `identity` et `lock` se règlent. `window` vaut 3 s, la
     /// valeur sur laquelle ces tests sont calés, indépendante de la fenêtre de production.
     func make(arguments: [String] = ["Jalons"], entitlements: String? = nil, identity: String? = "mac-0000000000000001",
-              lockHeldElsewhere: Bool = false, window: Duration = .seconds(3), source: Source? = nil,
+              lockHeldElsewhere: Bool = false, lockRefus: PublicationLock.Refus? = nil, window: Duration = .seconds(3), source: Source? = nil,
               inactivite: Inactivite? = nil)
         -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?, alertes: AlertesMac?) {
         let calls = self.calls
@@ -81,7 +81,8 @@ private final class Bench {
             model: model, options: LaunchOptions(arguments: arguments),
             entitlements: { calls.entitlements += 1; return entitlements },
             identity: { calls.identity += 1; return identity },
-            lock: { calls.lock += 1; return lockHeldElsewhere ? nil : PublicationLock.acquire(at: lockURL) },
+            lock: { calls.lock += 1; if let lockRefus { return .failure(lockRefus) }
+                return lockHeldElsewhere ? .failure(.tenu) : PublicationLock.essayer(at: lockURL) },
             store: { calls.store += 1; return calls.fake },
             journal: journal, window: window, cle: { .failure(.absente) }, equipe: { nil },
             envoyeur: { calls.envoyeur },
@@ -311,6 +312,44 @@ private func input(notices: [String] = []) -> PublicationInput {
         let locked = bench.make(lockHeldElsewhere: true)
         #expect(locked.offLine == "iCloud : une autre Jalons publie déjà, rien n'est publié ici")
         #expect(bench.calls.store == 0)
+    }
+
+    @Test func aLockFileThatCannotBeOpenedDoesNotSayAnotherJalonsPublishes() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let result = bench.make(lockRefus: .inscriptible)
+        #expect(result.publisher == nil)
+        #expect(result.offLine == "iCloud : le verrou de publication est impossible à ouvrir, rien n'est publié ici")
+        #expect(bench.journalLines.contains { $0.contains("raison=verrou de publication impossible à ouvrir") })
+        #expect(!bench.journalLines.contains { $0.contains("une autre Jalons") })
+        #expect(bench.calls.store == 0)
+    }
+
+    @Test func anUnwritableFolderIsNotAHeldLock() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("jalons-verrou-ferme-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let url = folder.appendingPathComponent("Jalons/publication.verrou")
+        guard case .failure(let refus) = PublicationLock.essayer(at: url) else {
+            Issue.record("le verrou est pris dans un dossier fermé")
+            return
+        }
+        #expect(refus == .inscriptible)
+        // Un verrou réellement tenu reste « tenu ».
+        let ouvert = folder.deletingLastPathComponent().appendingPathComponent("jalons-verrou-tenu-\(UUID().uuidString)/x.verrou")
+        defer { try? FileManager.default.removeItem(at: ouvert.deletingLastPathComponent()) }
+        let premier = try #require(PublicationLock.acquire(at: ouvert))
+        guard case .failure(let second) = PublicationLock.essayer(at: ouvert) else {
+            Issue.record("un second verrou est pris")
+            return
+        }
+        #expect(second == .tenu)
+        withExtendedLifetime(premier) {}
     }
 
     @Test func theTestProcessItselfHasNoICloudEntitlement() {

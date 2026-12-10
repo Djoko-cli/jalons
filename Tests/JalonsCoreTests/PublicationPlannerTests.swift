@@ -37,6 +37,16 @@ import Testing
         MirrorEntry(kind: kind, digest: text.map(digest), publishedAt: now.addingTimeInterval(-age))
     }
 
+    // MARK: - Date de publication future (A8)
+
+    @Test func aFeuilleStampedInTheFutureIsRewrittenAtTheNextBeat() {
+        // Une horloge avancée puis recalée laisse une date future : elle ne doit pas bloquer le battement.
+        let planned = plan([feuille("f")], ["f": entry(.feuille, age: -7_200)])
+        #expect(planned.saves.map(\.name) == ["f"])
+        // Une feuille récente et inchangée reste en l'état.
+        #expect(plan([feuille("f")], ["f": entry(.feuille, age: 10)]).saves.isEmpty)
+    }
+
     // MARK: - Écrire
 
     @Test func aNewRecordIsSaved() throws {
