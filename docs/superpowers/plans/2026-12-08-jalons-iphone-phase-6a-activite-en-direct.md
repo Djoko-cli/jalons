@@ -1236,7 +1236,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
     vu, heure ancienne). La case « Phase 6 » reste vide : elle se coche à la fin de 6b.
   - Backlog : une section « Phase 6a : reste du banc et mineurs », s'il y en a.
   - Commit sur `activite-en-direct`.
-- [ ] **Étape 2 : clôture**, liste fixe recopiée (plans-djoko, règle 20) :
+- [x] **Étape 2 : clôture**, liste fixe recopiée (plans-djoko, règle 20) :
   1. contrôle Jalons (`frise.png` non vide, `barre-des-menus.png` lue), statut du backlog posé ;
   2. inventaire de tout l'arbre ignoré de la copie (`git status --porcelain --ignored`) ; chaque fichier absent de la
      destination est copié sans écraser (`cp -pn`), prouvé par `diff -rq` au code 0 ;
