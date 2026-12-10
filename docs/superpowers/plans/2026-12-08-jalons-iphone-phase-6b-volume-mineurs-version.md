@@ -694,7 +694,7 @@ widgets se jugent posés sur l'écran d'accueil du simulateur, pas dans la galer
   - les journaux (aucun titre, question ni feuille dans les lignes `alertes`) ;
   - le balayage d'anonymat de chaque commit ;
   - la cohérence spec et code pour chaque mineur retenu.
-- [ ] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan ; corrections à un agent neuf, relues.
+- [x] **Étape 3 : rapport** dans `relecture-finale.md` de l'espace du plan ; corrections à un agent neuf, relues.
 - [ ] **Étape 4 : suites vertes sur la tête corrigée** : six bilans, Python, `verifier.sh`, `captures.sh`.
 
 ### Tâche 10 : banc avec Djoko (volume)
