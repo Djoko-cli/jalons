@@ -35,6 +35,6 @@ public enum RecordNaming {
     /// Une alerte s'appelle d'après l'instant de sa création, en millisecondes : chaque alerte neuve est un enregistrement
     /// neuf, que l'iPhone range par sa date.
     public static func alerte(creeeLe: Date) -> String {
-        ""
+        "alerte-" + String(Int((creeeLe.timeIntervalSince1970 * 1000).rounded()))
     }
 }

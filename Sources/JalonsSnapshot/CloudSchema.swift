@@ -23,6 +23,19 @@ public enum CloudSchema {
         public static let mac = "mac"
     }
 
+    /// L'alerte que le Mac publie et que l'iPhone montre : un enregistrement neuf par alerte (`alerte-<millisecondes>`).
+    /// Né en Development, déployé en Production par Djoko.
+    public enum Alerte {
+        public static let type = "Alerte"
+        public static let niveau = "niveau"
+        public static let nombre = "nombre"
+        public static let feuille = "feuille"
+        public static let titreFeuille = "titreFeuille"
+        public static let question = "question"
+        public static let depuis = "depuis"
+        public static let mac = "mac"
+    }
+
     /// La demande d'Activité que l'app iOS dépose et que le Mac lit. Né en Development, déployé en Production par Djoko.
     public enum Suivi {
         public static let type = "Suivi"

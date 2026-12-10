@@ -6,7 +6,8 @@ public enum Presence: Sendable, Equatable, Codable {
     case absent
 
     public static func evaluer(inactivite: TimeInterval, verrouillee: Bool) -> Presence {
-        .devant
+        if verrouillee || inactivite >= DecideurAlertes.seuilAbsence { return .absent }
+        return .devant
     }
 }
 
@@ -76,13 +77,54 @@ public enum DecideurAlertes {
     /// Délai minimal entre deux alertes sonores.
     public static let intervalleSonore: TimeInterval = 900
 
+    /// Les règles, dans l'ordre : 1 lecture incomplète, 2 mémoire réduite, 3 aucune attente due, 4 devant, 5 attente
+    /// neuve, 6 compte qui baisse, 7 rien. La nouvelle mémoire porte l'alerte voulue dans `courante`.
     public static func decider(attentes: [AttenteVue], presence: Presence, lectureComplete: Bool,
                                memoire: MemoireAlertes, maintenant: Date) -> MemoireAlertes {
-        memoire
+        guard lectureComplete else { return memoire }
+        var suivante = memoire
+        suivante.annoncees = memoire.annoncees.intersection(attentes.map(\.nom))
+        let dues = attentes.filter { estDue($0, maintenant: maintenant) }
+        guard let recente = dues.max(by: { ($0.depuis, $0.nom) < ($1.depuis, $1.nom) }) else {
+            suivante.courante = nil
+            return suivante
+        }
+        guard presence == .absent else { return suivante }
+        let neuves = dues.filter { !suivante.annoncees.contains($0.nom) }
+        if !neuves.isEmpty {
+            let sonore = suivante.derniereSonore.map { maintenant.timeIntervalSince($0) >= intervalleSonore } ?? true
+            suivante.courante = alerte(recente, nombre: dues.count, niveau: sonore ? .actif : .passif,
+                                       maintenant: maintenant)
+            suivante.annoncees.formUnion(dues.map(\.nom))
+            if sonore { suivante.derniereSonore = maintenant }
+        } else if let courante = suivante.courante, courante.nombre != dues.count || !courante.designe(recente) {
+            suivante.courante = alerte(recente, nombre: dues.count, niveau: .passif, maintenant: maintenant)
+        }
+        return suivante
     }
 
+    /// Absent, le plus proche instant où une attente encore jeune devient due ; nil sinon. Aucun rappel n'est minuté.
     public static func prochainInstant(attentes: [AttenteVue], presence: Presence, memoire: MemoireAlertes,
                                        maintenant: Date) -> Date? {
-        nil
+        guard presence == .absent else { return nil }
+        return attentes.filter { !estDue($0, maintenant: maintenant) }.map { $0.depuis.addingTimeInterval(dureeMinimale) }.min()
+    }
+
+    private static func estDue(_ attente: AttenteVue, maintenant: Date) -> Bool {
+        maintenant.timeIntervalSince(attente.depuis) >= dureeMinimale
+    }
+
+    private static func alerte(_ attente: AttenteVue, nombre: Int, niveau: NiveauAlerte, maintenant: Date) -> AlerteVoulue {
+        AlerteVoulue(nom: RecordNaming.alerte(creeeLe: maintenant), niveau: niveau, nombre: nombre,
+                     feuille: attente.feuille, titreFeuille: attente.titreFeuille, question: attente.question,
+                     depuis: attente.depuis)
+    }
+}
+
+extension AlerteVoulue {
+    /// Vrai quand l'alerte parle de cette attente : même moment, même feuille, même question.
+    fileprivate func designe(_ attente: AttenteVue) -> Bool {
+        depuis == attente.depuis && feuille == attente.feuille && titreFeuille == attente.titreFeuille
+            && question == attente.question
     }
 }
