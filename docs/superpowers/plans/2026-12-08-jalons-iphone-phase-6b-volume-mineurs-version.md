@@ -671,12 +671,12 @@ Items retenus au tri du 11/12/2026 (Tâche 5) :
 
 Items retenus au tri du 11/12/2026 (Tâche 5) :
 
-- [ ] **m20** — Titre de plan orphelin d'une phase à plusieurs plans, absent du Mac (`Frise.swift:138 ; TimelineView.swift:293` à `4b73b30`) : Mise en page différente entre Mac et iPhone pour ce cas (petit).
-- [ ] **m21** — Renvoi affiché même si sa cible n'est pas ouvrable (`FriseView.swift:156-173, 83 ; ListeView.swift:61` à `4b73b30`) : Le renvoi peut mener à tort à un écran « n'est plus publiée » (petit).
-- [ ] **m23** — Titre et avancement de phase non testés ; clé de dépliage positionnelle (`FriseView.swift:287 ; FriseTests.swift:57-60` à `4b73b30`) : Un dépliage manuel peut changer de tâche si un plan apparaît ou disparaît (petit).
-- [ ] **G2** — M8 : texte de refus trop large (`iPhone/Jalons/ModeleActivite.swift:62-66 ; ReconciliationSuivi.swift:48` à `4b73b30`) : Une limite atteinte ou un état mal formé dit à tort d'autoriser dans les Réglages (petit).
-- [ ] **G6** — Attente ancienne dans la compacte : ni triangle ni orange (`iPhone/PartageActivite/VuesActivite.swift:114, 168, 176` à `4b73b30`) : Dans un cas rare, la compacte ne dit pas que l'attente est ancienne ; largeur réelle non mesurée (moyen).
-- [ ] **G10 (iPhone)** — Dates d'un autre jour : forme datée écrite plusieurs fois, ligne du Mac sans date (`VuesActivite.swift:37-43, 136-150` à `4b73b30`) : une Activité ancienne qui passe minuit affiche l'heure sans la date (moyen).
+- [x] **m20** — Titre de plan orphelin d'une phase à plusieurs plans, absent du Mac (`Frise.swift:138 ; TimelineView.swift:293` à `4b73b30`) : Mise en page différente entre Mac et iPhone pour ce cas (petit).
+- [x] **m21** — Renvoi affiché même si sa cible n'est pas ouvrable (`FriseView.swift:156-173, 83 ; ListeView.swift:61` à `4b73b30`) : Le renvoi peut mener à tort à un écran « n'est plus publiée » (petit).
+- [x] **m23** — Titre et avancement de phase non testés ; clé de dépliage positionnelle (`FriseView.swift:287 ; FriseTests.swift:57-60` à `4b73b30`) : Un dépliage manuel peut changer de tâche si un plan apparaît ou disparaît (petit).
+- [x] **G2** — M8 : texte de refus trop large (`iPhone/Jalons/ModeleActivite.swift:62-66 ; ReconciliationSuivi.swift:48` à `4b73b30`) : Une limite atteinte ou un état mal formé dit à tort d'autoriser dans les Réglages (petit).
+- [x] **G6** — Attente ancienne dans la compacte : ni triangle ni orange (`iPhone/PartageActivite/VuesActivite.swift:114, 168, 176` à `4b73b30`) : Dans un cas rare, la compacte ne dit pas que l'attente est ancienne ; largeur réelle non mesurée (moyen).
+- [x] **G10 (iPhone)** — Dates d'un autre jour : forme datée écrite plusieurs fois, ligne du Mac sans date (`VuesActivite.swift:37-43, 136-150` à `4b73b30`) : une Activité ancienne qui passe minuit affiche l'heure sans la date (moyen). Réduit à l'unification de la forme datée (Tâche 8) : l'effet décrit venait d'un rendu absent au passage de minuit, que seule la date de péremption déclenche (arbitrage de la Tâche 8 au registre).
 
  Même méthode ; `verifier.sh` et `captures.sh` en fin de lot. Les
 widgets se jugent posés sur l'écran d'accueil du simulateur, pas dans la galerie (observation 0366).
