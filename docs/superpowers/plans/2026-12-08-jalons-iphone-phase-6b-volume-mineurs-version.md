@@ -622,7 +622,7 @@ sources :
 - `FinDeToucher` par convention ;
 - m25.
 
-- [ ] **Étape 1 : pointage.** Un agent en lecture seule (Sonnet, copie détachée à la tête, fiche nommant la révision et
+- [x] **Étape 1 : pointage.** Un agent en lecture seule (Sonnet, copie détachée à la tête, fiche nommant la révision et
   les gestes interdits) refait le pointage de chaque candidat : fichier, ligne et preuve à la tête. Rapport dans
   `mineurs-a-la-tete.md` de l'espace de 6b. Chaque « encore là » se classe en comportement, test ou style.
 - [ ] **Étape 2 (Djoko) : le choix.** La liste se présente par paquet, comportement d'abord, avec pour chacun l'effet
