@@ -274,7 +274,7 @@ Elle prouve, avant toute construction :
     journal système (observation 0353).
 
   Relevé des plantages.
-- [ ] **Étape 4 (Djoko) : E2, le niveau.** Jeton d'appareil copié par `devicectl` dans l'espace du plan, droits 600
+- [x] **Étape 4 (Djoko) : E2, le niveau.** Jeton d'appareil copié par `devicectl` dans l'espace du plan, droits 600
   relus par `stat`, jamais affiché ; l'outil réduit toute erreur de transport à son code. iPhone verrouillé, app fermée
   (fermée d'abord par Djoko) :
   - `essai-activite alerte actif` : question « Bandeau et son ? a) les deux ; b) bandeau sans son ; c) rien » ;
