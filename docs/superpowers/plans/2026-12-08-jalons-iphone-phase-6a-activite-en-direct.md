@@ -1243,7 +1243,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   3. report sur `main` et copie des fichiers ignorés soumis à Djoko dans une même question ;
   4. l'espace du plan se garde jusqu'à la clôture de 6b (outils, vérifications, candidate, dépôt de banc) : la
      suppression se pose dans la liste de clôture de 6b.
-- [ ] **Étape 3 : report sur `main`**, sur l'accord de Djoko. Relire d'abord la tête de `main` et la branche
+- [x] **Étape 3 : report sur `main`**, sur l'accord de Djoko. Relire d'abord la tête de `main` et la branche
   `capture-entiere` : si une autre session a fait bouger `main` sur les fichiers touchés, dire à Djoko ce qui change avant
   d'enchaîner (observation 0346). Puis :
   - `git -C ~/Dev/jalons merge --ff-only activite-en-direct`, ou un rebasage soumis à Djoko ;
