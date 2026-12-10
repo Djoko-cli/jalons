@@ -255,7 +255,7 @@ Elle prouve, avant toute construction :
 - [x] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-volume-mineurs -b
   volume-mineurs main`, `main` au report de 6a ou après (relu, observation 0346). `Local.xcconfig` par `cp -n`. Suite de
   départ : compter les bilans (six) et les tests, noter les nombres au registre ; ils remplacent ceux des contraintes.
-- [ ] **Étape 2 : le témoin.** L'argument `-temoinAlerte` :
+- [x] **Étape 2 : le témoin.** L'argument `-temoinAlerte` :
   - écrit une `Alerte` (champs de I1, valeurs inventées, `mac` inventé) ;
   - enregistre `jalons-alertes` dans l'environnement de la construction ;
   - écrit le jeton d'appareil de l'app en hexadécimal dans `Library/Caches/jeton-appareil.txt` du groupe ;
