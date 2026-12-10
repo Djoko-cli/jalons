@@ -683,9 +683,9 @@ widgets se jugent posés sur l'écran d'accueil du simulateur, pas dans la galer
 
 ### Tâche 9 : relecture finale de la branche (Opus)
 
-- [ ] **Étape 1 : préparer**, comme en 6a : mineurs pointés, révision figée (`git rev-parse volume-mineurs`), copie
+- [x] **Étape 1 : préparer**, comme en 6a : mineurs pointés, révision figée (`git rev-parse volume-mineurs`), copie
   détachée `.superpowers/wt-relecture-finale-6b`, gestes interdits, coût annoncé à Djoko.
-- [ ] **Étape 2 : la fiche demande** :
+- [x] **Étape 2 : la fiche demande** :
   - les cinq points de relecture et les anti-buts de la spec ;
   - la table de scénarios de la Tâche 2, rejouée ;
   - toutes les sorties de `DecideurAlertes.decider` et `prochainInstant`, `Presence.evaluer`,
