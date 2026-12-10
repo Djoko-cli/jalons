@@ -234,6 +234,7 @@ final class ICloudPublisher {
         if initial, previous == nil { return }
         var feuilles = 0
         var attentes = 0
+        var alertes = 0
         for name in Set(fresh.keys).union(previous.map { Array($0.keys) } ?? []) {
             let before = previous?[name]
             let after = fresh[name]
@@ -241,11 +242,12 @@ final class ICloudPublisher {
             switch (after ?? before)?.kind {
             case .feuille?: feuilles += 1
             case .attente?: attentes += 1
-            case .alerte?, nil: break
+            case .alerte?: alertes += 1
+            case nil: break
             }
         }
-        guard feuilles + attentes > 0 else { return }
-        journal?.write("changement", "feuilles=\(feuilles) attentes=\(attentes)")
+        guard feuilles + attentes + alertes > 0 else { return }
+        journal?.write("changement", "feuilles=\(feuilles) attentes=\(attentes) alertes=\(alertes)")
         requestPublication(reason: "changement")
     }
 
@@ -475,7 +477,7 @@ final class ICloudPublisher {
         switch record.payload {
         case .feuille(_, let instantane, _): instantane.count
         case .attente(_, let titreFeuille, let question, _): titreFeuille.utf8.count + question.utf8.count
-        case .alerte: 0
+        case .alerte(let alerte): alerte.titreFeuille.utf8.count + alerte.question.utf8.count
         }
     }
 

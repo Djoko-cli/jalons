@@ -89,13 +89,13 @@ enum ICloudSurvey {
             case .attente:
                 lines.append("Attente | \(head) | format \(record.format.map(String.init) ?? "-") | octets -")
             case .alerte:
-                break
+                lines.append("Alerte | \(head) | format - | octets -")
             case nil:
                 lines.append("Autre | \(head) | format \(record.format.map(String.init) ?? "-") | octets -")
             }
         }
-        for kind in [RecordKind.feuille, .attente] {
-            let label = kind == .feuille ? "feuilles" : "attentes"
+        for kind in [RecordKind.feuille, .attente, .alerte] {
+            let label = kind == .feuille ? "feuilles" : kind == .attente ? "attentes" : "alertes"
             let here = Set(desired.filter { $0.kind == kind }.map(\.name))
             let there = Set(stored.filter { $0.kind == kind && $0.mac == mac }.map(\.name))
             let missing = here.subtracting(there).sorted()
@@ -141,8 +141,10 @@ enum ICloudSurvey {
         var scanner = SessionsScanner(directory: AppModel.defaultSessionsDirectory,
                                       briefs: SessionBriefs(directory: AppModel.defaultTranscriptsDirectory),
                                       agents: SessionAgents(directory: AppModel.defaultTranscriptsDirectory))
-        let input = PublicationInput.make(sources: sources, sessions: scanner.scan(), sessionsWatchUnavailable: false,
+        var input = PublicationInput.make(sources: sources, sessions: scanner.scan(), sessionsWatchUnavailable: false,
                                           now: Date())
+        // L'alerte que ce Mac veut est celle que ses réglages ont rangée : le relevé ne la recalcule pas.
+        input.alerte = AlertesMac.memoireRangee(dans: .standard).courante
         let desired: [DesiredRecord]
         do { desired = try PublicationPlanner.desired(input, home: home, mac: mac) } catch {
             return save("calcul des instantanés impossible\n", "calcul des instantanés impossible\n", to: directory, code: 1)

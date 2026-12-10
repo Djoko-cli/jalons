@@ -145,8 +145,16 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
             record[CloudSchema.Attente.depuis] = depuis
             record[CloudSchema.Attente.mac] = mac
             return record
-        case .alerte:
-            return CKRecord(recordType: CloudSchema.Alerte.type, recordID: id)
+        case .alerte(let alerte):
+            let record = CKRecord(recordType: CloudSchema.Alerte.type, recordID: id)
+            record[CloudSchema.Alerte.niveau] = alerte.niveau.rawValue
+            record[CloudSchema.Alerte.nombre] = Int64(alerte.nombre)
+            record[CloudSchema.Alerte.feuille] = alerte.feuille
+            record[CloudSchema.Alerte.titreFeuille] = alerte.titreFeuille
+            record[CloudSchema.Alerte.question] = alerte.question
+            record[CloudSchema.Alerte.depuis] = alerte.depuis
+            record[CloudSchema.Alerte.mac] = mac
+            return record
         }
     }
 
@@ -155,6 +163,7 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
         switch record.recordType {
         case CloudSchema.Feuille.type: kind = .feuille
         case CloudSchema.Attente.type: kind = .attente
+        case CloudSchema.Alerte.type: kind = .alerte
         default: kind = nil
         }
         return StoredRecord(

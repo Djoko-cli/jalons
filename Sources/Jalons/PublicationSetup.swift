@@ -37,9 +37,13 @@ enum PublicationSetup {
         }
         let magasin = store()
         let home = FileManager.default.homeDirectoryForCurrentUser.path
+        // Les alertes naissent après tous les gardes, avant l'éditeur qui publie leur alerte voulue.
+        let alertes = AlertesMac(presence: presence(), mac: mac, home: home,
+                                 input: { [weak model] in model?.publicationInput }, reglages: reglages,
+                                 journal: journal)
         let publisher = ICloudPublisher(store: magasin, mac: mac, home: home,
-                                        input: { [weak model] in model?.publicationInput }, journal: journal,
-                                        window: window, holding: held)
+                                        input: { [weak model] in AlertesMac.avecAlerte(model?.publicationInput, alertes.voulue) },
+                                        journal: journal, window: window, holding: held)
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak publisher] _ in
             MainActor.assumeIsolated { publisher?.accountChanged() }
         }
@@ -48,7 +52,8 @@ enum PublicationSetup {
         let suivi = SuiviEnDirect(lecteur: magasin, envoyeur: envoyeur(), cle: cle, equipe: equipe, mac: mac, home: home,
                                   input: { [weak model] in model?.publicationInput }, journal: journal)
         suivi.start()
-        return (publisher, nil, suivi, nil)
+        alertes.start()
+        return (publisher, nil, suivi, alertes)
     }
 
     private static func refuse(_ journal: PublicationJournal?, _ line: String, _ reason: String)

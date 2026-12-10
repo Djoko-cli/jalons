@@ -78,9 +78,10 @@ public enum PublicationPlanner {
     public static let heartbeat: TimeInterval = 1200
     public static let sizeLimit = 800_000
 
-    /// Ce que ce Mac veut publier : une feuille par source, une attente par attente, triés par nom.
+    /// Ce que ce Mac veut publier : une feuille par source, une attente par attente, l'alerte voulue, triés par nom.
     /// Le `digest` d'une feuille est l'instantané encodé avec `computedAt` à la date 0 ; celui d'une attente, ses
-    /// quatre champs encodés. Le champ `mac` et l'heure de publication sont posés par le magasin.
+    /// quatre champs encodés ; celui d'une alerte, ses sept champs. Le champ `mac` et l'heure de publication sont
+    /// posés par le magasin.
     public static func desired(_ input: PublicationInput, home: String, mac: String) throws -> [DesiredRecord] {
         var records: [DesiredRecord] = []
         for snapshot in SnapshotBuilder.roadmaps(input, home: home) {
@@ -99,11 +100,15 @@ public enum PublicationPlanner {
                 payload: .attente(feuille: feuille, titreFeuille: wait.homeTitle, question: wait.detail, depuis: wait.since),
                 digest: try encode(fields)))
         }
+        if let alerte = input.alerte {
+            records.append(DesiredRecord(name: alerte.nom, payload: .alerte(alerte), digest: try encode(alerte)))
+        }
         return records.sorted { $0.name < $1.name }
     }
 
     /// Ce qu'il faut écrire et effacer. Une feuille trop grosse n'est ni écrite ni effacée : la version d'avant reste.
-    /// Une attente n'est jamais réécrite par le battement, et jamais effacée quand les fiches sont incomplètes.
+    /// Une attente n'est jamais réécrite par le battement, et jamais effacée quand les fiches sont incomplètes ; une
+    /// alerte non plus, et elle n'est écrite qu'une fois (création = notification).
     public static func plan(desired: [DesiredRecord], mirror: [String: MirrorEntry], sessionsComplete: Bool,
                             now: Date) -> PublicationPlan {
         var saves: [DesiredRecord] = []
@@ -119,13 +124,15 @@ public enum PublicationPlanner {
         var deletes: [String] = []
         var keptWaits: [String] = []
         for (name, entry) in mirror where !wanted.contains(name) {
-            if entry.kind == .attente, !sessionsComplete { keptWaits.append(name) } else { deletes.append(name) }
+            if entry.kind == .attente || entry.kind == .alerte, !sessionsComplete { keptWaits.append(name) } else { deletes.append(name) }
         }
         return PublicationPlan(saves: saves.sorted { $0.name < $1.name }, deletes: deletes.sorted(),
                                tooLarge: tooLarge.sorted { $0.name < $1.name }, keptWaits: keptWaits.sorted())
     }
 
     private static func needsSave(_ record: DesiredRecord, known: MirrorEntry?, now: Date) -> Bool {
+        // Une alerte est créée une fois : lue dans la zone après un redémarrage, elle est déjà celle que l'iPhone a reçue.
+        if record.kind == .alerte, known != nil { return false }
         guard let known, let digest = known.digest, digest == record.digest else { return true }
         guard record.kind == .feuille else { return false }
         guard let publishedAt = known.publishedAt else { return true }
@@ -139,7 +146,7 @@ public enum PublicationPlanner {
         var depuis: Date
     }
 
-    private static func encode(_ fields: WaitFields) throws -> Data {
+    private static func encode<Fields: Encodable>(_ fields: Fields) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601
