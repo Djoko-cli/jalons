@@ -115,9 +115,10 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         else { return nil }
         var frise = Lecture.frise(instantane, mac: feuille.mac, publieLe: feuille.publieLe, lien: lien, maintenant: horloge(),
                                   fuseau: fuseau)
-        // Un renvoi dont la cible ne s'ouvre pas (absente, illisible, d'un format plus récent) mènerait à « n'est plus publiée ».
+        // Un renvoi dont la cible ne s'ouvre pas (absente, illisible, d'un format plus récent) mènerait à « n'est plus publiée » :
+        // la ligne reste, en texte seul, sans lien.
         if let renvoi = frise.renvoi, !liste.groupes.contains(where: { $0.lignes.contains { $0.id == renvoi.nomCible && $0.ouvrable } }) {
-            frise.renvoi = nil
+            frise.renvoi?.ouvrable = false
         }
         return frise
     }
