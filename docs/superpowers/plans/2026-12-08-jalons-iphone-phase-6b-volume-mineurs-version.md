@@ -290,12 +290,12 @@ Elle prouve, avant toute construction :
 
   Relevé des plantages. Puis `-temoinAlerteFin` (Production et Development), et la copie du jeton d'appareil supprimée
   de l'espace du plan dans un appel à part, avec l'accord de Djoko, absence relue.
-- [ ] **Étape 5 : E3, la présence.** `outils/sonde-presence.swift` écrit chaque seconde l'inactivité arrondie et le
+- [x] **Étape 5 : E3, la présence.** `outils/sonde-presence.swift` écrit chaque seconde l'inactivité arrondie et le
   verrou, et le registre note les heures des événements.
   - Djoko verrouille sa session puis la rouvre : le verrou paraît et disparaît, et la notification distribuée arrive.
     Question en alternatives sur ce qu'il a fait et quand.
   - Djoko laisse le Mac 6 min sans y toucher : l'inactivité franchit 300 s.
-- [ ] **Étape 6 : registre et cases**, chaque E avec sa mesure et sa source, commit.
+- [x] **Étape 6 : registre et cases**, chaque E avec sa mesure et sa source, commit.
 
 ### Tâche 2 : la règle (`JalonsCore`)
 
