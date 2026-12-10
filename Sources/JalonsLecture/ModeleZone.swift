@@ -16,7 +16,7 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
     /// Appelé après chaque lecture, réussie ou non, avec l'état, le lien et le résultat.
     @ObservationIgnored public var apresLecture: (@MainActor (EtatZone, Lien, ResultatLecture) async -> Void)?
     /// Vrai tant que l'abonnement aux attentes voulu actif n'est pas enregistré.
-    public private(set) var abonnementAttentesEnAttente = false
+    public private(set) var abonnementAlertesEnAttente = false
 
     // Les abonnements : le dernier voulu, ce qui est enregistré, et ce qu'il reste à refaire après un échec.
     @ObservationIgnored private var attentesVoulues = false
@@ -285,12 +285,12 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         while true {
             let voulu = attentesVoulues
             do {
-                let compte = voulu ? try await source.abonnerAttentes() : try await source.desabonnerAttentes()
-                journal("abonnement-attentes", TexteSource.filtrer(compte))
+                let compte = voulu ? try await source.abonnerAlertes() : try await source.desabonnerAttentes()
+                journal("abonnement-alertes", TexteSource.filtrer(compte))
                 attentesEnregistrees = voulu
                 attentesARefaire = false
             } catch {
-                journal("abonnement-attentes", "echec erreur=\(LectureZone.nom(LectureZone.erreurLecture(error)))")
+                journal("abonnement-alertes", "echec erreur=\(LectureZone.nom(LectureZone.erreurLecture(error)))")
                 attentesARefaire = true
             }
             majEnAttente()
@@ -306,7 +306,7 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
 
     private func majEnAttente() {
         let enAttente = attentesVoulues && !attentesEnregistrees
-        if abonnementAttentesEnAttente != enAttente { abonnementAttentesEnAttente = enAttente }
+        if abonnementAlertesEnAttente != enAttente { abonnementAlertesEnAttente = enAttente }
     }
 
     // MARK: - La publication

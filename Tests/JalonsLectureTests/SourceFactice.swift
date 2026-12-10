@@ -13,8 +13,8 @@ actor SourceFactice: SourceZone {
     private var reponses: [Reponse]
     private let reponseAbonnement: Result<String, ErreurLecture>
     private var reponsesZone: [Result<String, ErreurLecture>]
-    private var reponsesAbonnerAttentes: [Result<String, ErreurLecture>]
-    private var reponsesDesabonnerAttentes: [Result<String, ErreurLecture>]
+    private var reponsesAbonnerAlertes: [Result<String, ErreurLecture>]
+    private var reponsesDesabonnerAlertes: [Result<String, ErreurLecture>]
     private var porteFermee: Bool
     private var retenus: [CheckedContinuation<Void, Never>] = []
     private var guetteurs: [UUID: (Int, CheckedContinuation<Void, Never>)] = [:]
@@ -25,20 +25,25 @@ actor SourceFactice: SourceZone {
     private(set) var maxEnVol = 0
     private(set) var depuisRecus: [Data?] = []
     private(set) var abonnements = 0
-    private(set) var abonnementsAttentes = 0
-    private(set) var desabonnementsAttentes = 0
+    private(set) var abonnementsAlertes = 0
+    private(set) var desabonnementsAlertes = 0
     /// L'ordre des appels d'abonnement : `zone`, `+` (attentes enregistrées), `-` (attentes retirées).
     private(set) var appelsAbonnement: [String] = []
+    /// Les retraits de l'ancien abonnement `jalons-attentes` (hors de `appelsAbonnement`).
+    private(set) var retraitsHeritage = 0
+    private var reponsesHeritage: [Result<String, ErreurLecture>]
 
     init(_ reponses: [Reponse], porteFermee: Bool = false,
          abonnement: Result<String, ErreurLecture> = .success("abonnement=ok"),
          abonnementsZone: [Result<String, ErreurLecture>] = [],
-         abonnerAttentes: [Result<String, ErreurLecture>] = [],
-         desabonnerAttentes: [Result<String, ErreurLecture>] = []) {
+         abonnerAlertes: [Result<String, ErreurLecture>] = [],
+         desabonnerAlertes: [Result<String, ErreurLecture>] = [],
+         heritage: [Result<String, ErreurLecture>] = []) {
+        self.reponsesHeritage = heritage
         self.reponses = reponses
         self.reponsesZone = abonnementsZone
-        self.reponsesAbonnerAttentes = abonnerAttentes
-        self.reponsesDesabonnerAttentes = desabonnerAttentes
+        self.reponsesAbonnerAlertes = abonnerAlertes
+        self.reponsesDesabonnerAlertes = desabonnerAlertes
         self.porteFermee = porteFermee
         self.reponseAbonnement = abonnement
     }
@@ -98,17 +103,23 @@ actor SourceFactice: SourceZone {
         return try reponseAbonnement.get()
     }
 
-    func abonnerAttentes() async throws -> String {
-        abonnementsAttentes += 1
+    func abonnerAlertes() async throws -> String {
+        abonnementsAlertes += 1
         appelsAbonnement.append("+")
-        if !reponsesAbonnerAttentes.isEmpty { return try reponsesAbonnerAttentes.removeFirst().get() }
-        return "abonnement=jalons-attentes etat=enregistre"
+        if !reponsesAbonnerAlertes.isEmpty { return try reponsesAbonnerAlertes.removeFirst().get() }
+        return "abonnement=jalons-alertes etat=enregistre"
+    }
+
+    func desabonnerAlertes() async throws -> String {
+        desabonnementsAlertes += 1
+        appelsAbonnement.append("-")
+        if !reponsesDesabonnerAlertes.isEmpty { return try reponsesDesabonnerAlertes.removeFirst().get() }
+        return "abonnement=jalons-alertes etat=retire"
     }
 
     func desabonnerAttentes() async throws -> String {
-        desabonnementsAttentes += 1
-        appelsAbonnement.append("-")
-        if !reponsesDesabonnerAttentes.isEmpty { return try reponsesDesabonnerAttentes.removeFirst().get() }
+        retraitsHeritage += 1
+        if !reponsesHeritage.isEmpty { return try reponsesHeritage.removeFirst().get() }
         return "abonnement=jalons-attentes etat=retire"
     }
 }

@@ -14,7 +14,7 @@ struct ReglagesView: View {
     @State private var autorisation = AutorisationNotifications.nonDecidee
 
     private var refusee: Bool { actif && autorisation == .refusee }
-    private var enAttente: Bool { actif && modele.abonnementAttentesEnAttente }
+    private var enAttente: Bool { actif && modele.abonnementAlertesEnAttente }
 
     var body: some View {
         NavigationStack {

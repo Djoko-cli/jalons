@@ -27,8 +27,10 @@ public protocol SourceZone: Sendable {
     func changements(depuis jeton: Data?) async throws -> PageZone
     /// Un compte rendu pour le journal, sans titre ni question.
     func abonner() async throws -> String
-    /// Enregistre l'abonnement aux attentes (une notification visible à chaque attente créée) ; même forme de compte rendu.
-    func abonnerAttentes() async throws -> String
-    /// Retire l'abonnement aux attentes ; un abonnement déjà absent est un retrait réussi.
+    /// Enregistre l'abonnement aux alertes (une notification visible à chaque alerte créée) ; même forme de compte rendu.
+    func abonnerAlertes() async throws -> String
+    /// Retire l'abonnement aux alertes ; un abonnement déjà absent est un retrait réussi.
+    func desabonnerAlertes() async throws -> String
+    /// Retire l'ancien abonnement `jalons-attentes` (d'avant les alertes) ; un abonnement déjà absent est un retrait réussi.
     func desabonnerAttentes() async throws -> String
 }

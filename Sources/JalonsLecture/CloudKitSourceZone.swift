@@ -6,7 +6,9 @@ import JalonsSnapshot
 /// Tout texte d'erreur a la forme `clé=valeur` du filtre du journal (`TexteSource`) : un code, jamais un message.
 public final class CloudKitSourceZone: SourceZone, Sendable {
     public static let abonnementID = "jalons-zone"
+    /// L'ancien abonnement, retiré au premier lancement de l'app des alertes.
     public static let abonnementAttentesID = "jalons-attentes"
+    public static let abonnementAlertesID = ""
     private static let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zone, ownerName: CKCurrentUserDefaultName)
 
     private let base: CKDatabase
@@ -56,15 +58,13 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
             lister: { try await base.allSubscriptions() })
     }
 
-    /// L'abonnement aux attentes : enregistré puis relu, comme celui de la zone.
-    public func abonnerAttentes() async throws -> String {
-        let base = self.base
-        return try await Self.abonner(
-            sauver: { try await base.modifySubscriptions(saving: [Self.abonnementAttentes()], deleting: []).saveResults },
-            lister: { try await base.allSubscriptions() }, pour: Self.abonnementAttentesID)
-    }
+    /// L'abonnement aux alertes : enregistré puis relu, comme celui de la zone.
+    public func abonnerAlertes() async throws -> String { "" }
 
-    /// Le retrait de l'abonnement aux attentes ; un abonnement déjà absent est un retrait réussi.
+    /// Le retrait de l'abonnement aux alertes ; un abonnement déjà absent est un retrait réussi.
+    public func desabonnerAlertes() async throws -> String { "" }
+
+    /// Le retrait de l'ancien abonnement aux attentes ; un abonnement déjà absent est un retrait réussi.
     public func desabonnerAttentes() async throws -> String {
         let base = self.base
         return try await Self.desabonner(
@@ -89,7 +89,7 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
     }
 
     /// `unknownItem` (code 11), par élément ou dans l'échec partiel, est un retrait réussi : l'abonnement n'existait plus.
-    static func desabonner(retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
+    static func desabonner(pour id: CKSubscription.ID = abonnementAttentesID, retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
         let id = abonnementAttentesID
         do {
             let resultats = try await retirer()
@@ -209,22 +209,9 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
         return abonnement
     }
 
-    /// L'abonnement aux attentes, comme celui du témoin de la Tâche 1 : une notification visible (texte localisé, son) à
-    /// chaque `Attente` créée, jamais à sa modification ; `mutable-content` laisse l'extension remplacer le texte, et
-    /// `desiredKeys` lui donne les champs sans relire iCloud.
-    public static func abonnementAttentes() -> CKQuerySubscription {
-        let abonnement = CKQuerySubscription(recordType: CloudSchema.Attente.type, predicate: NSPredicate(value: true),
-                                             subscriptionID: abonnementAttentesID, options: [.firesOnRecordCreation])
-        abonnement.zoneID = zoneID
-        let info = CKSubscription.NotificationInfo()
-        info.alertLocalizationKey = TexteNotification.cle
-        info.alertLocalizationArgs = [CloudSchema.Attente.titreFeuille, CloudSchema.Attente.question]
-        info.soundName = "default"
-        info.desiredKeys = [CloudSchema.Attente.feuille, CloudSchema.Attente.titreFeuille, CloudSchema.Attente.question]
-        info.shouldSendMutableContent = true
-        info.shouldSendContentAvailable = true
-        abonnement.notificationInfo = info
-        return abonnement
+    /// L'abonnement aux alertes (I2).
+    public static func abonnementAlertes() -> CKQuerySubscription {
+        CKQuerySubscription(recordType: CloudSchema.Attente.type, predicate: NSPredicate(value: true), subscriptionID: abonnementAttentesID, options: [.firesOnRecordUpdate])
     }
 
     /// Le compte rendu de l'enregistrement de l'abonnement de la zone, pour le journal.
