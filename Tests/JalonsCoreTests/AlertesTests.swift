@@ -122,6 +122,18 @@ import Testing
         #expect(m.annoncees == ["W2"])
     }
 
+    /// Même compte, autre attente : inatteignable par la seule règle, mais possible avec une mémoire relue qui n'a pas
+    /// suivi (écriture perdue). L'alerte se met à jour en silence sur l'attente qui reste.
+    @Test func aCurrentAlertAboutAnotherAttenteIsRenamedSilently() {
+        let w1 = attente("W1", depuis: 0)
+        let w2 = attente("W2", depuis: 60)
+        let memoire = MemoireAlertes(annoncees: ["W1", "W2"], derniereSonore: at(120),
+                                     courante: alerte(w1, .actif, 1, a: 120))
+        let m = decide([w2], memoire, a: 400)
+        #expect(neuve(m, a: 400, .passif, compte: 1, de: w2))
+        #expect(m.derniereSonore == at(120))
+    }
+
     // MARK: - devant le Mac
 
     @Test func presentNothingIsAnnounced() {
