@@ -209,6 +209,27 @@ private func input(notices: [String] = []) -> PublicationInput {
         withExtendedLifetime(publisher) {}
     }
 
+    /// Le montage démarre les alertes : une alerte rangée dont plus aucune attente ne dure tombe, dite au journal, et
+    /// n'est pas publiée.
+    @Test func theSetupStartsTheAlerts() async throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let nom = "alerte-1700000000000"
+        let rangee = AlerteVoulue(nom: nom, niveau: .actif, nombre: 1, feuille: "feuille-0000000000000001",
+                                  titreFeuille: "Feuille fictive", question: "Question fictive ?",
+                                  depuis: Date(timeIntervalSince1970: 1_699_999_000))
+        bench.reglages.set(try JSONEncoder().encode(MemoireAlertes(courante: rangee)), forKey: "alertesMemoire")
+        bench.model.start()
+        defer { bench.model.sessions.stop() }
+        try #require(await eventually(.seconds(5)) { bench.model.sessions.snapshot != nil })
+        let result = bench.make(window: .milliseconds(50))
+        let alertes = try #require(result.alertes)
+        try #require(await eventually(.seconds(5)) { alertes.voulue == nil })
+        #expect(bench.details(of: "alertes") == ["aucune"])
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(bench.calls.fake.records[nom] == nil)
+    }
+
     @Test func aMissingEntitlementNeverBuildsTheStore() throws {
         let bench = try Bench()
         defer { bench.tearDown() }

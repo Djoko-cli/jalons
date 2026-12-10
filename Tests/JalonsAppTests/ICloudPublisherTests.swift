@@ -948,6 +948,8 @@ private final class Rig {
         #expect(first.kind == .alerte)
         #expect(first.mac == macOne)
         #expect(rig.lines(of: "changement") == ["feuilles=0 attentes=0 alertes=1"])
+        // Les octets de l'alerte comptent son titre et sa question : 16 + 19.
+        #expect(rig.lines(of: "publication").last?.contains(" octets=35 ") == true)
         // Une plus récente : l'ancienne s'efface (un enregistrement ajouté, un retiré).
         input.alerte = voulue("alerte-1700000900000", count: 2)
         rig.feed.input = input

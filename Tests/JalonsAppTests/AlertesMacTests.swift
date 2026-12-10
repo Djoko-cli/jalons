@@ -392,6 +392,35 @@ private final class Banc {
         #expect(alertes.voulue == nil)
     }
 
+    /// `start` démarre la présence : le verrou de la session suffit à faire partir l'alerte, sans relevé à la main.
+    @Test func theAlertsFollowTheLockAtOnce() async throws {
+        let banc = Banc(inactivite: 0)
+        defer { banc.tearDown() }
+        banc.reel.maintenant = t0.addingTimeInterval(200)
+        banc.source.input = entree(waits: [question()])
+        let alertes = banc.creer()
+        alertes.start()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(alertes.voulue == nil)
+        banc.reel.verrouillee = true
+        banc.centre.post(name: nomVerrouillee, object: nil)
+        try #require(await eventually { alertes.voulue != nil })
+    }
+
+    /// `stop` arrête aussi la présence : plus d'écoute de la notification de verrou.
+    @Test func stoppingTheAlertsStopsThePresence() async throws {
+        let banc = Banc(inactivite: 0)
+        defer { banc.tearDown() }
+        let presence = banc.presence()
+        let alertes = banc.creer(presence: presence)
+        alertes.start()
+        alertes.stop()
+        banc.reel.verrouillee = true
+        banc.centre.post(name: nomVerrouillee, object: nil)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(presence.presence == .devant)
+    }
+
     @Test func aTimerReevaluatesWhenTheYoungestWaitTurnsTwoMinutesOld() async throws {
         let banc = Banc()
         defer { banc.tearDown() }
