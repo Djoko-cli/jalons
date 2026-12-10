@@ -530,4 +530,26 @@ import Testing
         // Le même contenu que celui de la lecture.
         #expect(await Self.traiter(Self.alerte(), Enregistreur()) == TraitementNotification.deSecours(Self.alerte()))
     }
+
+    /// Les lecteurs d'autres types côté iPhone : `CloudKitSourceZone.enregistrement` ne connaît que `Feuille` et `Attente`
+    /// (donc `EtatZone.appliquer` ne reçoit jamais d'alerte) ; une `Alerte`, même complète, est ignorée de la zone.
+    @Test func anAlertRecordIsIgnoredByTheZoneReader() {
+        let alerte = CKRecord(recordType: CloudSchema.Alerte.type, recordID: CKRecord.ID(recordName: "alerte-1", zoneID: Self.zone))
+        alerte[CloudSchema.Alerte.niveau] = "passif"
+        alerte[CloudSchema.Alerte.nombre] = 2
+        alerte[CloudSchema.Alerte.feuille] = "F-1"
+        alerte[CloudSchema.Alerte.titreFeuille] = "Feuille inventée"
+        alerte[CloudSchema.Alerte.question] = "Question inventée ?"
+        alerte[CloudSchema.Alerte.depuis] = Self.maintenant
+        alerte[CloudSchema.Alerte.mac] = "MAC-1"
+        #expect(CloudKitSourceZone.enregistrement(alerte) == nil)
+        // Le témoin : le même enregistrement sous le type `Attente`, avec ses champs, est lu.
+        let attente = CKRecord(recordType: CloudSchema.Attente.type, recordID: CKRecord.ID(recordName: "A-1", zoneID: Self.zone))
+        attente[CloudSchema.Attente.feuille] = "F-1"
+        attente[CloudSchema.Attente.titreFeuille] = "Feuille inventée"
+        attente[CloudSchema.Attente.question] = "Question inventée ?"
+        attente[CloudSchema.Attente.depuis] = Self.maintenant
+        attente[CloudSchema.Attente.mac] = "MAC-1"
+        #expect(CloudKitSourceZone.enregistrement(attente) != nil)
+    }
 }
