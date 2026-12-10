@@ -113,6 +113,34 @@ private func outcome(_ result: Result<Void, StoreFailure>?) -> String {
         #expect(CloudKitStore.stored(stranger).kind == nil)
     }
 
+    private func alerte() -> AlerteVoulue {
+        AlerteVoulue(nom: "alerte-1700000000000", niveau: .passif, nombre: 3, feuille: "feuille-0000000000000001",
+                     titreFeuille: "Feuille fictive", question: "Question fictive ?", depuis: since)
+    }
+
+    @Test func anAlertRecordCarriesTheSchemaFieldsOnly() {
+        let wanted = DesiredRecord(name: "alerte-1700000000000", payload: .alerte(alerte()), digest: Data())
+        let record = CloudKitStore.record(for: wanted, mac: macOne, publishedAt: published)
+        #expect(Set(record.allKeys()) == ["niveau", "nombre", "feuille", "titreFeuille", "question", "depuis", "mac"])
+        #expect(record.recordType == "Alerte")
+        #expect(record.recordID.recordName == "alerte-1700000000000")
+        #expect(record.recordID.zoneID.zoneName == "Jalons")
+        #expect(record["niveau"] as? String == "passif")
+        #expect(record["nombre"] as? Int64 == 3)
+        #expect(record["feuille"] as? String == "feuille-0000000000000001")
+        #expect(record["titreFeuille"] as? String == "Feuille fictive")
+        #expect(record["question"] as? String == "Question fictive ?")
+        #expect(record["depuis"] as? Date == since)
+        #expect(record["mac"] as? String == macOne)
+    }
+
+    @Test func aStoredAlertReadsAsAlerte() {
+        let wanted = DesiredRecord(name: "alerte-1700000000000", payload: .alerte(alerte()), digest: Data())
+        #expect(CloudKitStore.stored(CloudKitStore.record(for: wanted, mac: macOne, publishedAt: published))
+                == StoredRecord(name: "alerte-1700000000000", kind: .alerte, mac: macOne, publishedAt: nil,
+                                createdAt: nil, format: nil, instantane: nil))
+    }
+
     @Test func errorsAreClassified() {
         func ck(_ code: CKError.Code) -> Error { CKError(code, userInfo: [CKErrorRetryAfterKey: 7.0]) }
         let cases: [(Error, StoreFailure)] = [

@@ -16,6 +16,7 @@ private final class Calls {
     var identity = 0
     var lock = 0
     var store = 0
+    var presence = 0
     let fake = FakePublicationStore()
     var heldLock: PublicationLock?
     let envoyeur = FakeEnvoyeurAPNs()
@@ -31,6 +32,9 @@ private final class Bench {
     let calls = Calls()
     private(set) var publishers: [ICloudPublisher] = []
     private(set) var suivis: [SuiviEnDirect] = []
+    private(set) var alertesFaites: [AlertesMac] = []
+    let reglagesSuite = "jalons-reglages-\(UUID().uuidString)"
+    lazy var reglages = UserDefaults(suiteName: reglagesSuite)!
 
     init() throws {
         _ = NSApplication.shared
@@ -50,8 +54,9 @@ private final class Bench {
     /// valeur sur laquelle ces tests sont calés, indépendante de la fenêtre de production.
     func make(arguments: [String] = ["Jalons"], entitlements: String? = nil, identity: String? = "mac-0000000000000001",
               lockHeldElsewhere: Bool = false, window: Duration = .seconds(3))
-        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?) {
+        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?, alertes: AlertesMac?) {
         let calls = self.calls
+        let reglages = self.reglages
         let lockURL = self.lockURL
         let result = PublicationSetup.make(
             model: model, options: LaunchOptions(arguments: arguments),
@@ -60,9 +65,16 @@ private final class Bench {
             lock: { calls.lock += 1; return lockHeldElsewhere ? nil : PublicationLock.acquire(at: lockURL) },
             store: { calls.store += 1; return calls.fake },
             journal: journal, window: window, cle: { .failure(.absente) }, equipe: { nil },
-            envoyeur: { calls.envoyeur })
+            envoyeur: { calls.envoyeur },
+            presence: {
+                calls.presence += 1
+                return PresenceMac(inactivite: { 400 }, verrouillee: { false }, notifications: NotificationCenter(),
+                                   intervalle: .seconds(3600))
+            },
+            reglages: reglages)
         if let publisher = result.publisher { publishers.append(publisher) }
         if let suivi = result.suivi { suivis.append(suivi) }
+        if let alertes = result.alertes { alertesFaites.append(alertes) }
         return result
     }
 
@@ -81,6 +93,8 @@ private final class Bench {
     func tearDown() {
         publishers.forEach { $0.stop() }
         suivis.forEach { $0.stop() }
+        alertesFaites.forEach { $0.stop() }
+        reglages.removePersistentDomain(forName: reglagesSuite)
         try? FileManager.default.removeItem(at: folder)
     }
 }
@@ -147,6 +161,52 @@ private func input(notices: [String] = []) -> PublicationInput {
         #expect(result.suivi != nil)
         #expect(bench.calls.store == 1)
         #expect(bench.journalLines.contains { $0.contains(" | activite | depart relecture_s=60") })
+    }
+
+    /// Le suivi des alertes naît après tous les gardes : un refus de droits, d'identité ou de verrou n'en crée aucun,
+    /// et ne crée pas la présence.
+    @Test func theAlertsStartOnlyAfterEveryGuard() throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        #expect(bench.make(entitlements: "droits fictifs absents").alertes == nil)
+        #expect(bench.make(identity: nil).alertes == nil)
+        #expect(bench.make(lockHeldElsewhere: true).alertes == nil)
+        #expect(bench.make(arguments: ["Jalons", "-noWatch"]).alertes == nil)
+        #expect(bench.calls.presence == 0)
+        #expect(bench.alertesFaites.isEmpty)
+        #expect(bench.journalLines.allSatisfy { !$0.contains(" | alertes | ") })
+        // Le témoin : sans refus, la présence et les alertes existent, une fois.
+        let result = bench.make()
+        #expect(result.alertes != nil)
+        #expect(bench.calls.presence == 1)
+    }
+
+    /// L'alerte voulue par le Mac est celle de l'entrée de l'éditeur : elle arrive dans la zone. Les fiches illisibles
+    /// gardent l'alerte rangée dans les réglages ; elle est publiée telle quelle.
+    @Test func theWantedAlertReachesThePublisherInput() async throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let nom = "alerte-1700000000000"
+        let rangee = AlerteVoulue(nom: nom, niveau: .actif, nombre: 1, feuille: "feuille-0000000000000001",
+                                  titreFeuille: "Feuille fictive", question: "Question fictive ?",
+                                  depuis: Date(timeIntervalSince1970: 1_699_999_000))
+        let memoire = MemoireAlertes(annoncees: ["attente-session-1-tour-1"],
+                                     derniereSonore: Date(timeIntervalSince1970: 1_700_000_000), courante: rangee)
+        bench.reglages.set(try JSONEncoder().encode(memoire), forKey: "alertesMemoire")
+        // Le dossier des fiches manque : la lecture est incomplète, l'alerte rangée reste voulue.
+        try FileManager.default.removeItem(at: bench.folder.appendingPathComponent("fiches"))
+        bench.model.start()
+        defer { bench.model.sessions.stop() }
+        try #require(await eventually(.seconds(5)) { bench.model.sessions.snapshot != nil })
+        let result = bench.make(window: .milliseconds(50))
+        let alertes = try #require(result.alertes)
+        #expect(alertes.voulue == rangee)
+        let publisher = try #require(result.publisher)
+        try #require(await eventually(.seconds(8)) { bench.calls.fake.records[nom] != nil })
+        let record = try #require(bench.calls.fake.records[nom])
+        #expect(record.kind == .alerte)
+        #expect(record.mac == "mac-0000000000000001")
+        withExtendedLifetime(publisher) {}
     }
 
     @Test func aMissingEntitlementNeverBuildsTheStore() throws {

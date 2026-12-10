@@ -2,7 +2,7 @@ import Foundation
 import JalonsSnapshot
 
 /// Le genre d'un enregistrement publié.
-public enum RecordKind: String, Sendable { case feuille, attente }
+public enum RecordKind: String, Sendable { case feuille, attente, alerte }
 
 /// Un enregistrement que ce Mac veut voir dans iCloud.
 public struct DesiredRecord: Sendable, Equatable {
@@ -10,6 +10,8 @@ public struct DesiredRecord: Sendable, Equatable {
         /// `specName` sert au menu, jamais à l'enregistrement.
         case feuille(format: Int, instantane: Data, specName: String)
         case attente(feuille: String, titreFeuille: String, question: String, depuis: Date)
+        /// Le nom de l'enregistrement est `AlerteVoulue.nom` ; le champ `mac` est posé par le magasin.
+        case alerte(AlerteVoulue)
     }
 
     public var name: String
@@ -26,6 +28,7 @@ public struct DesiredRecord: Sendable, Equatable {
         switch payload {
         case .feuille: .feuille
         case .attente: .attente
+        case .alerte: .alerte
         }
     }
 }

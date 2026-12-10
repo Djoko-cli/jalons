@@ -241,7 +241,7 @@ final class ICloudPublisher {
             switch (after ?? before)?.kind {
             case .feuille?: feuilles += 1
             case .attente?: attentes += 1
-            case nil: break
+            case .alerte?, nil: break
             }
         }
         guard feuilles + attentes > 0 else { return }
@@ -475,6 +475,7 @@ final class ICloudPublisher {
         switch record.payload {
         case .feuille(_, let instantane, _): instantane.count
         case .attente(_, let titreFeuille, let question, _): titreFeuille.utf8.count + question.utf8.count
+        case .alerte: 0
         }
     }
 

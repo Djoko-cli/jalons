@@ -145,6 +145,8 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
             record[CloudSchema.Attente.depuis] = depuis
             record[CloudSchema.Attente.mac] = mac
             return record
+        case .alerte:
+            return CKRecord(recordType: CloudSchema.Alerte.type, recordID: id)
         }
     }
 

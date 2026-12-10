@@ -30,14 +30,17 @@ public struct PublicationInput: Sendable, Equatable {
     public var sessionsNotices: [String]
     public var sessionsComplete: Bool
     public var now: Date
+    /// L'alerte que le Mac veut voir sur l'iPhone ; nil quand aucune. Posée par `AlertesMac`, jamais par `make`.
+    public var alerte: AlerteVoulue?
 
     public init(sources: [PublicationSource], layout: WaitBoard.Layout, sessionsNotices: [String],
-                sessionsComplete: Bool, now: Date) {
+                sessionsComplete: Bool, now: Date, alerte: AlerteVoulue? = nil) {
         self.sources = sources
         self.layout = layout
         self.sessionsNotices = sessionsNotices
         self.sessionsComplete = sessionsComplete
         self.now = now
+        self.alerte = alerte
     }
 
     public static func make(sources: [PublicationSource], sessions: SessionsSnapshot, sessionsWatchUnavailable: Bool,

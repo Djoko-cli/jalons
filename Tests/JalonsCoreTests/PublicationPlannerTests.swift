@@ -171,4 +171,80 @@ import Testing
         #expect(since == Date(timeIntervalSince1970: 1_000))
         #expect(records.contains { $0.name == home && $0.kind == .feuille })
     }
+
+    // MARK: - Les alertes
+
+    private func voulue(_ name: String = "alerte-1700000000000", count: Int = 2) -> AlerteVoulue {
+        AlerteVoulue(nom: name, niveau: .actif, nombre: count, feuille: "feuille-x", titreFeuille: "Projet",
+                     question: "Une question ?", depuis: Date(timeIntervalSince1970: 1_000))
+    }
+
+    private func alerte(_ name: String = "alerte-1700000000000", digest text: String = "al1") -> DesiredRecord {
+        DesiredRecord(name: name, payload: .alerte(voulue(name)), digest: digest(text))
+    }
+
+    @Test func aNewAlertIsSaved() {
+        let result = plan([alerte()], [:])
+        #expect(result.saves.map(\.name) == ["alerte-1700000000000"])
+        #expect(result.saves.first?.kind == .alerte)
+        #expect(result.deletes.isEmpty)
+    }
+
+    @Test func anAlertIsNeverRewrittenByTheHeartbeat() {
+        let result = plan([alerte()], ["alerte-1700000000000": entry(.alerte, "al1", age: 3 * 3600)])
+        #expect(result.saves.isEmpty)
+        #expect(result.deletes.isEmpty)
+    }
+
+    /// Un enregistrement `Alerte` est créé une fois (création = notification) : lu dans la zone après un redémarrage, il
+    /// n'est pas réécrit, sinon l'iPhone le recevrait de nouveau.
+    @Test func anAlertReadBackFromTheZoneIsNotRewritten() {
+        let result = plan([alerte()], ["alerte-1700000000000": entry(.alerte, nil)])
+        #expect(result.saves.isEmpty)
+    }
+
+    @Test func anAlertIsKeptOnAnIncompleteReading() {
+        let mirror = ["alerte-1700000000000": entry(.alerte), "feuille-b": entry(.feuille)]
+        let incomplete = plan([], mirror, complete: false)
+        #expect(incomplete.deletes == ["feuille-b"])
+        #expect(incomplete.keptWaits == ["alerte-1700000000000"])
+        let complete = plan([], mirror)
+        #expect(complete.deletes == ["alerte-1700000000000", "feuille-b"])
+        #expect(complete.keptWaits.isEmpty)
+        // Une alerte neuve s'écrit, l'ancienne reste tant que la lecture est incomplète.
+        let renewed = plan([alerte("alerte-1700000900000")], ["alerte-1700000000000": entry(.alerte)], complete: false)
+        #expect(renewed.saves.map(\.name) == ["alerte-1700000900000"])
+        #expect(renewed.deletes.isEmpty)
+    }
+
+    @Test func theOlderAlertIsDeletedWhenANewOneIsWanted() {
+        let result = plan([alerte("alerte-1700000900000")],
+                          ["alerte-1700000000000": entry(.alerte), "alerte-1700000900000": entry(.alerte, nil)])
+        #expect(result.deletes == ["alerte-1700000000000"])
+        let fresh = plan([alerte("alerte-1700000900000")], ["alerte-1700000000000": entry(.alerte)])
+        #expect(fresh.saves.map(\.name) == ["alerte-1700000900000"])
+        #expect(fresh.deletes == ["alerte-1700000000000"])
+    }
+
+    @Test func theWantedAlertBecomesARecordOfItsOwn() throws {
+        let source = try loaded(readAt: Date(timeIntervalSince1970: 1_700_000_000))
+        var plain = input([source])
+        let without = try PublicationPlanner.desired(plain, home: home, mac: mac)
+        #expect(!without.contains { $0.kind == .alerte })
+        plain.alerte = voulue()
+        let records = try PublicationPlanner.desired(plain, home: home, mac: mac)
+        let record = try #require(records.first { $0.kind == .alerte })
+        #expect(record.name == "alerte-1700000000000")
+        #expect(record.payload == .alerte(voulue()))
+        #expect(records.map(\.name) == records.map(\.name).sorted())
+        #expect(records.filter { $0.kind == .alerte }.count == 1)
+        // Le condensé suit le contenu : le même, tant que rien ne change.
+        var again = plain
+        again.alerte = voulue()
+        let same = try PublicationPlanner.desired(again, home: home, mac: mac).first { $0.kind == .alerte }
+        #expect(same?.digest == record.digest)
+        again.alerte = voulue(count: 3)
+        let other = try PublicationPlanner.desired(again, home: home, mac: mac).first { $0.kind == .alerte }
+        #expect(other?.digest != record.digest)
+    }
 }

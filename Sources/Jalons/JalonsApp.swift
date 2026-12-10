@@ -25,6 +25,7 @@ struct JalonsApp: App {
         model.publisher = publication.publisher
         model.publicationOffLine = publication.offLine
         model.suiviEnDirect = publication.suivi
+        model.alertes = publication.alertes
         SpecInbox.shared.connect(to: model)
         _model = State(initialValue: model)
     }

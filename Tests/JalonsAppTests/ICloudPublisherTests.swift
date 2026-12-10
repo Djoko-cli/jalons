@@ -768,7 +768,7 @@ private final class Rig {
         let expected: [String: [String]] = [
             "depart": ["mac", "fenetre_s", "battement_s"],
             "zone": ["enregistrements", "de_ce_mac"],
-            "changement": ["feuilles", "attentes"],
+            "changement": ["feuilles", "attentes", "alertes"],
             "publication": ["raison", "enregistrees", "effacees", "octets", "duree_ms", "lots"],
             "taille": ["feuille", "octets"],
             "echec": ["code", "detail", "nouvel_essai_s"],
@@ -921,5 +921,78 @@ private final class Rig {
         #expect(published[1].contains(" effacees=1 "))
         #expect(published[1].hasSuffix(" gardees=1"))
         #expect(rig.lines(of: "taille").count == 1)
+    }
+
+    // MARK: - Les alertes
+
+    private func voulue(_ name: String, count: Int = 1) -> AlerteVoulue {
+        AlerteVoulue(nom: name, niveau: .actif, nombre: count, feuille: "feuille-0000000000000001",
+                     titreFeuille: "Titre-ESSAI-7f3a", question: "Question-ESSAI-91c2",
+                     depuis: Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func anAlertIsWrittenCountedAndReplaced() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        var input = inputOf([source("a")])
+        rig.feed.input = input
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually { rig.store.applyCount == 1 && isUpToDate(publisher) })
+        #expect(rig.lines(of: "changement").isEmpty)
+        // Une alerte voulue : écrite, et comptée dans la ligne « changement ».
+        input.alerte = voulue("alerte-1700000000000")
+        rig.feed.input = input
+        try #require(await eventually { rig.store.applyCount == 2 && isUpToDate(publisher) })
+        let first = try #require(rig.store.records["alerte-1700000000000"])
+        #expect(first.kind == .alerte)
+        #expect(first.mac == macOne)
+        #expect(rig.lines(of: "changement") == ["feuilles=0 attentes=0 alertes=1"])
+        // Une plus récente : l'ancienne s'efface (un enregistrement ajouté, un retiré).
+        input.alerte = voulue("alerte-1700000900000", count: 2)
+        rig.feed.input = input
+        try #require(await eventually { rig.store.applyCount == 3 && isUpToDate(publisher) })
+        #expect(rig.store.records["alerte-1700000000000"] == nil)
+        #expect(rig.store.records["alerte-1700000900000"]?.kind == .alerte)
+        #expect(rig.lines(of: "changement").last == "feuilles=0 attentes=0 alertes=2")
+        // Plus aucune : la dernière s'efface.
+        input.alerte = nil
+        rig.feed.input = input
+        try #require(await eventually { rig.store.applyCount == 4 && isUpToDate(publisher) })
+        #expect(rig.store.records.values.filter { $0.kind == .alerte }.isEmpty)
+        #expect(rig.lines(of: "changement").last == "feuilles=0 attentes=0 alertes=1")
+        // Le journal ne dit ni le titre ni la question de l'alerte.
+        #expect(!rig.log.contains("Titre-ESSAI-7f3a"))
+        #expect(!rig.log.contains("Question-ESSAI-91c2"))
+        publisher.stop()
+    }
+
+    @Test func anAlertSurvivesAnIncompleteReadingAndARestart() async throws {
+        let rig = Rig()
+        defer { rig.tearDown() }
+        var input = inputOf([source("a")])
+        input.alerte = voulue("alerte-1700000000000")
+        rig.feed.input = input
+        let publisher = rig.make()
+        publisher.start()
+        try #require(await eventually { rig.store.applyCount == 1 && isUpToDate(publisher) })
+        // Les fiches deviennent illisibles et l'alerte n'est plus voulue : elle reste dans la zone.
+        var unread = inputOf([source("a")], complete: false)
+        unread.alerte = nil
+        rig.feed.input = unread
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(rig.store.records["alerte-1700000000000"]?.kind == .alerte)
+        publisher.stop()
+        // Un redémarrage : la zone relue, la même alerte voulue, aucune réécriture.
+        let creations = rig.store.creations.count
+        let applies = rig.store.applyCount
+        rig.feed.input = input
+        let restarted = rig.make()
+        restarted.start()
+        try #require(await eventually { rig.store.fetchAllCount == 2 && isUpToDate(restarted) })
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(rig.store.applyCount == applies + 1)
+        #expect(rig.store.creations.count == creations)
+        #expect(rig.store.batches.last?.saves.contains("alerte-1700000000000") == false)
     }
 }

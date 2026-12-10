@@ -231,6 +231,9 @@ final class FakePublicationStore: PublicationStore, @unchecked Sendable {
         case .attente:
             zone[save.name] = StoredRecord(name: save.name, kind: .attente, mac: mac, publishedAt: nil,
                                            createdAt: createdAt, format: nil, instantane: nil)
+        case .alerte:
+            zone[save.name] = StoredRecord(name: save.name, kind: .alerte, mac: mac, publishedAt: nil,
+                                           createdAt: createdAt, format: nil, instantane: nil)
         }
     }
 

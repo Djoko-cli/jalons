@@ -14,11 +14,15 @@ enum PublicationSetup {
                      window: Duration = ICloudPublisher.defaultWindow,
                      cle: @escaping () -> Result<CleAPNs, ProblemeCle> = { CleAPNs.charger(dossier: CleAPNs.dossierStandard) },
                      equipe: @escaping () -> String? = { EquipeSignature.lire() },
-                     envoyeur: () -> any EnvoyeurAPNs = { ClientAPNs() })
-        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?) {
+                     envoyeur: () -> any EnvoyeurAPNs = { ClientAPNs() },
+                     presence: () -> PresenceMac = {
+                         PresenceMac(inactivite: PresenceMac.inactiviteSysteme, verrouillee: PresenceMac.sessionVerrouillee)
+                     },
+                     reglages: UserDefaults = .standard)
+        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?, alertes: AlertesMac?) {
         // Ordre fixe : aucun refus n'appelle `store()`, qui crée un `CKContainer` et ferait planter un processus sans droits.
         guard options.publishes else {
-            return (nil, "Publication iCloud coupée : option de mise au point", nil)
+            return (nil, "Publication iCloud coupée : option de mise au point", nil, nil)
         }
         if let reason = entitlements() {
             return refuse(journal, "iCloud indisponible, rien n'est publié : \(reason)", reason)
@@ -44,12 +48,12 @@ enum PublicationSetup {
         let suivi = SuiviEnDirect(lecteur: magasin, envoyeur: envoyeur(), cle: cle, equipe: equipe, mac: mac, home: home,
                                   input: { [weak model] in model?.publicationInput }, journal: journal)
         suivi.start()
-        return (publisher, nil, suivi)
+        return (publisher, nil, suivi, nil)
     }
 
     private static func refuse(_ journal: PublicationJournal?, _ line: String, _ reason: String)
-        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?) {
+        -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?, alertes: AlertesMac?) {
         journal?.write("refus", "raison=\(reason)")
-        return (nil, line, nil)
+        return (nil, line, nil, nil)
     }
 }

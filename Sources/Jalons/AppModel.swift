@@ -26,6 +26,8 @@ final class AppModel {
     var publicationLine: String? { publisher?.menuLine ?? publicationOffLine }
     /// Le suivi en direct de l'Activité, quand la publication tourne ici.
     var suiviEnDirect: SuiviEnDirect?
+    /// Les alertes du Mac (présence, règle, mémoire), quand la publication tourne ici.
+    var alertes: AlertesMac?
     /// La ligne « Activité en direct : … » du menu ; nil quand rien n'empêche l'envoi.
     var activiteLine: String? { suiviEnDirect?.menuLine }
 

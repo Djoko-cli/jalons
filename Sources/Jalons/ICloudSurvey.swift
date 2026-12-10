@@ -88,6 +88,8 @@ enum ICloudSurvey {
                              + decoded(record))
             case .attente:
                 lines.append("Attente | \(head) | format \(record.format.map(String.init) ?? "-") | octets -")
+            case .alerte:
+                break
             case nil:
                 lines.append("Autre | \(head) | format \(record.format.map(String.init) ?? "-") | octets -")
             }

@@ -139,6 +139,38 @@ private func storedSheet(_ name: String, mac: String, data: Data?, format: Int? 
         }
     }
 
+    @Test func theSurveyCountsAlerts() throws {
+        let mine = AlerteVoulue(nom: "alerte-1700000000000", niveau: .actif, nombre: 2, feuille: nameOf(sheetA),
+                                titreFeuille: titleMark, question: questionMark,
+                                depuis: Date(timeIntervalSince1970: 1_699_900_000))
+        let desired = [try desiredSheet(sheetA),
+                       DesiredRecord(name: mine.nom, payload: .alerte(mine), digest: Data())]
+        func stored(_ name: String, mac: String) -> StoredRecord {
+            StoredRecord(name: name, kind: .alerte, mac: mac, publishedAt: nil, createdAt: created, format: nil,
+                         instantane: nil)
+        }
+        let records = [storedSheet(nameOf(sheetA), mac: macOne, data: try sheetA.encoded()),
+                       stored("alerte-1700000000000", mac: macOne), stored("alerte-1600000000000", mac: macOne),
+                       stored("alerte-1500000000000", mac: macTwo)]
+        let report = ICloudSurvey.report(snapshots: [sheetA], desired: desired, stored: records, missingReason: nil,
+                                         mac: macOne)
+        let cloud = report.icloud.split(separator: "\n").map(String.init)
+        #expect(cloud.contains("Alerte | alerte-1700000000000 | ce Mac | publié - | créé \(local(created)) | format - | octets -"))
+        #expect(cloud.contains("Alerte | alerte-1500000000000 | autre Mac | publié - | créé \(local(created)) | format - | octets -"))
+        #expect(cloud.contains("comparaison alertes | calculées 1 | dans iCloud 2 | manquantes 0 | en trop 1"))
+        #expect(cloud.contains("en trop | alerte-1600000000000"))
+        #expect(!cloud.contains { $0.hasPrefix("Autre | alerte-") })
+        // Le témoin : l'alerte voulue absente de la zone se dit manquante.
+        let lacking = ICloudSurvey.report(snapshots: [sheetA], desired: desired, stored: [records[0]], missingReason: nil,
+                                          mac: macOne)
+        #expect(lacking.icloud.split(separator: "\n").contains("manquante | alerte-1700000000000"))
+        #expect(lacking.icloud.contains("comparaison alertes | calculées 1 | dans iCloud 0 | manquantes 1 | en trop 0"))
+        for text in [report.instantanes, report.icloud, lacking.icloud] {
+            #expect(!text.contains(titleMark))
+            #expect(!text.contains(questionMark))
+        }
+    }
+
     @Test func theSurveyWithoutEntitlementsSaysSoAndNothingElse() throws {
         let report = ICloudSurvey.report(snapshots: [sheetA, sheetB], desired: [try desiredSheet(sheetA)], stored: nil,
                                          missingReason: "app construite sans profil", mac: macOne)
