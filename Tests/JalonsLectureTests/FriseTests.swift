@@ -149,8 +149,10 @@ import Testing
         }
         let cible = plan("p2", titre: "Cible", taches: [tache("A"), tache("B")])
         let seul = try cles([cible])
-        let apres = try cles([plan("p1", titre: "Nouveau", taches: [tache("Z")]), cible])
+        let apres = try cles([plan("p1", titre: "Nouveau", taches: [tache("A")]), cible])
         #expect(seul["p2"] == apres["p2"])
+        // Le même libellé dans deux plans : deux clés.
+        #expect(Set(apres.values.flatMap { $0 }).count == 3)
         #expect(Set(try #require(seul["p2"])).count == 2)
         let doublons = try cles([plan("p3", taches: [tache("Même"), tache("Même")])])
         #expect(Set(try #require(doublons["p3"])).count == 2)
