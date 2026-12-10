@@ -52,7 +52,7 @@ public enum EchecSuivi: Sendable, Equatable {
         switch self {
         case .etatIntrouvable: return "Le plan est introuvable dans l'état publié par le Mac."
         case .activiteRefusee: return "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone."
-        case .activiteImpossible: return "iOS n'a pas pu lancer l'Activité en direct (limite atteinte ou demande refusée). Réessaie dans un moment."
+        case .activiteImpossible: return "iOS n'a pas pu lancer l'Activité en direct (trop d'Activités en cours ou demande invalide). Réessaie dans un moment."
         }
     }
 }
