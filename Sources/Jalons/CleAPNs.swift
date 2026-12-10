@@ -24,7 +24,8 @@ struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
     var customMirror: Mirror { Mirror(self, children: [], displayStyle: .struct) }
 
     /// Charge l'unique clé du dossier. La clé est relue à chaque appel. Rien de son contenu n'entre dans un résultat.
-    static func charger(dossier: URL) -> Result<CleAPNs, ProblemeCle> {
+    static func charger(dossier: URL, lireAcl: (String) -> acl_t? = { acl_get_link_np($0, ACL_TYPE_EXTENDED) })
+        -> Result<CleAPNs, ProblemeCle> {
         let noms = ((try? FileManager.default.contentsOfDirectory(atPath: dossier.path)) ?? [])
             .filter { identifiant(dansNom: $0) != nil }
             .sorted()
@@ -43,7 +44,7 @@ struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
               [0o600, 0o400].contains(Int(infosFichier.st_mode & 0o777)) else { return .failure(.droits) }
 
         // Une ACL étendue qui accorde un droit ouvre la clé à d'autres, sans que le mode la montre.
-        guard !accordeParAcl(fichier.path) else { return .failure(.droits) }
+        guard !accordeParAcl(fichier.path, lireAcl: lireAcl) else { return .failure(.droits) }
 
         guard let donnees = try? Data(contentsOf: fichier), let texte = String(data: donnees, encoding: .utf8),
               let privee = try? P256.Signing.PrivateKey(pemRepresentation: texte),
@@ -54,8 +55,8 @@ struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
     }
 
     /// Vrai si le fichier porte une entrée d'ACL étendue qui accorde (`allow`) ; une entrée `deny` seule n'ouvre rien.
-    private static func accordeParAcl(_ chemin: String) -> Bool {
-        guard let acl = acl_get_link_np(chemin, ACL_TYPE_EXTENDED) else { return false }
+    private static func accordeParAcl(_ chemin: String, lireAcl: (String) -> acl_t?) -> Bool {
+        guard let acl = lireAcl(chemin) else { return false }
         defer { acl_free(UnsafeMutableRawPointer(acl)) }
         var entree: acl_entry_t?
         var rang = Int32(ACL_FIRST_ENTRY.rawValue)

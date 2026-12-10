@@ -113,6 +113,9 @@ import Testing
         #expect(!EchecSuivi.activiteImpossible.raison.contains("Réglages"))
         #expect(!EchecSuivi.activiteImpossible.raison.contains("Autorise"))
         #expect(EchecSuivi.activiteImpossible.raison != EchecSuivi.etatIntrouvable.raison)
+        // M9 : « refusée » est le mot du refus de l'utilisateur ; la limite et la demande invalide se disent autrement.
+        #expect(EchecSuivi.activiteImpossible.raison
+                == "iOS n'a pas pu lancer l'Activité en direct (trop d'Activités en cours ou demande invalide). Réessaie dans un moment.")
     }
 
     // MARK: - La réconciliation

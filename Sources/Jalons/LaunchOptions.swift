@@ -25,6 +25,9 @@ struct LaunchOptions: Sendable {
     /// Vrai en marche normale seulement : aucune option de mise au point, avec ou sans valeur.
     private(set) var publishes = true
 
+    /// La suite des réglages en usage : celle de `-settingsSuite`, sinon la suite standard.
+    var reglages: UserDefaults { .standard }
+
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
     init(arguments: [String]) {

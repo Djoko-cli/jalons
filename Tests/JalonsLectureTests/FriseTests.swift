@@ -318,8 +318,8 @@ import Testing
         #expect(banc.modele.frise(nom: try #require(a.renvoi).nomCible)?.titre == "Ailleurs du Mac A")
     }
 
-    /// m21 : le renvoi n'est montré que si sa cible est une ligne ouvrable de la liste (spec, renvoi : « fait venir sa frise »).
-    @Test func aPointerToAnUnopenableRoadmapIsNotShown() async throws {
+    /// m21, arbitrage de la relecture finale (M8) : la ligne du renvoi reste en texte seul, sans lien, quand sa cible ne s'ouvre pas.
+    @Test func aPointerToAnUnopenableRoadmapStaysAsPlainText() async throws {
         let renvoi = WaitPointerSnapshot(homeKey: "cle-ailleurs", text: "1 attente du dépôt", kind: .question, count: 1)
         let cible = RecordNaming.feuille(mac: "MAC-A", key: "cle-ailleurs")
         func feuille(_ cle: String, renvoi: WaitPointerSnapshot? = nil) -> FeuilleLue {
@@ -329,17 +329,19 @@ import Testing
         let nomSource = RecordNaming.feuille(mac: "MAC-A", key: "cle-1")
         let ouvrable = await banc([feuille("cle-1", renvoi: renvoi), feuille("cle-ailleurs")])
         #expect(ouvrable.modele.frise(nom: nomSource)?.renvoi?.nomCible == cible)
+        #expect(ouvrable.modele.frise(nom: nomSource)?.renvoi?.ouvrable == true)
 
         let absente = await banc([feuille("cle-1", renvoi: renvoi)])
-        #expect(absente.modele.frise(nom: nomSource)?.renvoi == nil)
+        #expect(absente.modele.frise(nom: nomSource)?.renvoi?.ouvrable == false)
+        #expect(absente.modele.frise(nom: nomSource)?.renvoi?.texte == "1 attente du dépôt")
 
         let illisible = await banc([feuille("cle-1", renvoi: renvoi), Temoin.feuille(cible, mac: "MAC-A", json: "pas du JSON")])
         #expect(illisible.modele.frise(nom: nomSource) != nil)
-        #expect(illisible.modele.frise(nom: nomSource)?.renvoi == nil)
+        #expect(illisible.modele.frise(nom: nomSource)?.renvoi?.ouvrable == false)
 
         let recente = await banc([feuille("cle-1", renvoi: renvoi),
                                   Temoin.feuille(cible, mac: "MAC-A", format: 99, json: #"{"format":99}"#)])
-        #expect(recente.modele.frise(nom: nomSource)?.renvoi == nil)
+        #expect(recente.modele.frise(nom: nomSource)?.renvoi?.ouvrable == false)
     }
 
     @Test func aFriseOfTheModelUsesItsLinkAndClock() async throws {

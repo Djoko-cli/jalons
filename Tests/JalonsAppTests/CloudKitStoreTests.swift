@@ -179,6 +179,33 @@ private func outcome(_ result: Result<Void, StoreFailure>?) -> String {
                 == .transient(retryAfter: nil, code: CKError.Code.partialFailure.rawValue))
     }
 
+    /// M3 : deux causes de même rang donnent le même résultat quel que soit l'ordre du dictionnaire ; le code 22 (écho
+    /// du lot) n'est pas une cause.
+    @Test func aPartialFailureWithSeveralCausesOfRankThreeIsDeterministic() {
+        let transitoire = StoreFailure.transient(retryAfter: nil, code: CKError.Code.networkFailure.rawValue)
+        let cas: [(causes: [CKError.Code], attendu: StoreFailure)] = [
+            ([.internalError, .networkFailure], transitoire),
+            ([.limitExceeded, .internalError], .requestTooLarge),
+            ([.networkFailure, .limitExceeded], transitoire),
+            ([.batchRequestFailed, .networkFailure], transitoire),
+            ([.batchRequestFailed, .limitExceeded], .requestTooLarge),
+            ([.batchRequestFailed, .internalError], .permanent("CKError 1")),
+            ([.batchRequestFailed, .internalError, .networkFailure, .limitExceeded], transitoire),
+        ]
+        for (causes, attendu) in cas {
+            for ordre in [causes, causes.reversed()] {
+                for essai in 0..<40 {
+                    var items: [CKRecord.ID: Error] = [:]
+                    for (i, code) in ordre.enumerated() {
+                        items[CKRecord.ID(recordName: "e\(essai)-\(i)", zoneID: CloudKitStore.zoneID)] = CKError(code)
+                    }
+                    let echec = CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: items])
+                    #expect(CloudKitStore.failure(for: echec) == attendu, "causes \(ordre.map(\.rawValue)), essai \(essai)")
+                }
+            }
+        }
+    }
+
     @Test func perRecordAnswersAreTranslated() {
         func id(_ name: String) -> CKRecord.ID { CKRecord.ID(recordName: name, zoneID: CloudKitStore.zoneID) }
         func record(_ name: String) -> CKRecord { CKRecord(recordType: "Feuille", recordID: id(name)) }

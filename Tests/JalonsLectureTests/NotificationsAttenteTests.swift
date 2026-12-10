@@ -431,6 +431,47 @@ import Testing
         #expect(NotificationsAttente.aRetirer(avecAlertes, etat: EtatZone(), lien: Self.lu, maintenant: Self.maintenant) == ["N-1", "N-2"])
     }
 
+    // MARK: - M2 : la plus récente se juge à l'instant de création que porte le nom
+
+    static func livreeCreee(_ id: String, creeeLe: Date, livreeIlYa age: TimeInterval) -> NotificationLivree {
+        NotificationLivree(identifiant: id, genre: .alerte(RecordNaming.alerte(creeeLe: creeeLe)),
+                           date: maintenant.addingTimeInterval(-age))
+    }
+
+    static func alerteEntrante(creeeLe: Date) -> NotificationEntrante {
+        .alerte(NotificationAlerte(nom: RecordNaming.alerte(creeeLe: creeeLe), niveau: .passif, nombre: 2, feuille: "F-1",
+                                   titreFeuille: "Feuille inventée", question: "Question inventée ?"))
+    }
+
+    @Test func theNewestAlertIsTheOneCreatedLastNotTheOneDeliveredLast() {
+        // Créée en premier, livrée en dernier : elle ne l'emporte pas.
+        let ancienne = Self.livreeCreee("N-ancienne", creeeLe: Self.maintenant.addingTimeInterval(-300), livreeIlYa: 5)
+        let recente = Self.livreeCreee("N-recente", creeeLe: Self.maintenant.addingTimeInterval(-290), livreeIlYa: 100)
+        for livrees in [[recente, ancienne], [ancienne, recente]] {
+            #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu,
+                                                  maintenant: Self.maintenant) == ["N-ancienne"])
+        }
+    }
+
+    @Test func anIncomingAlertRemovesOnlyTheAlertsCreatedBeforeIt() async {
+        let t0 = Self.maintenant.addingTimeInterval(-300)
+        let t1 = t0.addingTimeInterval(10)
+        // La plus ancienne finit en dernier : elle voit la plus récente, déjà livrée, et la laisse.
+        let e1 = Enregistreur()
+        _ = await Self.traiter(Self.alerteEntrante(creeeLe: t0), e1, etat: Self.etatAvecAttente(depuis: 130),
+                               livrees: [Self.livreeCreee("N-recente", creeeLe: t1, livreeIlYa: 100)])
+        #expect(e1.appels == ["rafraichir", "livrees", "retirer:", "recharger"])
+        // La plus récente finit en dernier : elle retire l'ancienne.
+        let e2 = Enregistreur()
+        _ = await Self.traiter(Self.alerteEntrante(creeeLe: t1), e2, etat: Self.etatAvecAttente(depuis: 130),
+                               livrees: [Self.livreeCreee("N-ancienne", creeeLe: t0, livreeIlYa: 100)])
+        #expect(e2.appels == ["rafraichir", "livrees", "retirer:N-ancienne", "recharger"])
+        // Aucune ne voit l'autre : à la lecture suivante, la plus récente par création reste, quel que soit l'ordre de livraison.
+        let livrees = [Self.livreeCreee("N-recente", creeeLe: t1, livreeIlYa: 100), Self.livreeCreee("N-ancienne", creeeLe: t0, livreeIlYa: 5)]
+        #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu,
+                                              maintenant: Self.maintenant) == ["N-ancienne"])
+    }
+
     // MARK: - L'extension
 
     /// Les appels d'une extension, dans l'ordre.

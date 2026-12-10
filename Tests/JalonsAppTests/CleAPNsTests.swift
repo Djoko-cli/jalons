@@ -54,6 +54,34 @@ private func loaded(_ result: Result<CleAPNs, ProblemeCle>) -> CleAPNs? {
 }
 
 @Suite struct CleAPNsTests {
+    /// M4 (constat) : sans ACL, le système rend nil avec `errno` à `ENOENT` (valeur lue sur un vrai fichier neuf).
+    @Test func aFileWithoutACLReportsENOENT() throws {
+        try withFolder { folder in
+            let file = try writeKey(in: folder)
+            errno = 0
+            let acl = acl_get_link_np(file.path, ACL_TYPE_EXTENDED)
+            let code = errno
+            #expect(acl == nil)
+            #expect(code == ENOENT, "errno constaté : \(code)")
+        }
+    }
+
+    /// M4 : une ACL illisible ne passe pas pour absente ; seuls `ENOENT` et `ENOTSUP` disent « aucune ACL ».
+    @Test func anUnreadableACLIsRefusedUnlessTheFileHasNone() throws {
+        let cas: [(Int32, Bool)] = [(ENOMEM, true), (EIO, true), (0, true), (ENOENT, false), (ENOTSUP, false)]
+        for (code, refusee) in cas {
+            try withFolder { folder in
+                try writeKey(in: folder)
+                let resultat = CleAPNs.charger(dossier: folder, lireAcl: { _ in errno = code; return nil })
+                if refusee {
+                    #expect(problem(resultat) == .droits, "errno \(code) : refusée")
+                } else {
+                    #expect(loaded(resultat) != nil, "errno \(code) : lue")
+                }
+            }
+        }
+    }
+
     @Test func anExtendedACLGrantingOthersIsRefusedLikeALooseMode() throws {
         try withFolder { folder in
             let file = try writeKey(in: folder)

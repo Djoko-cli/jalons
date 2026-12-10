@@ -402,7 +402,7 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 
     @Test func aKeyOpenToOthersIsNamedInTheMenu() async throws {
         let cas: [(ProblemeCle, String, String)] = [
-            (.droits, "clé APNs aux droits trop ouverts (600 ou 400 attendus)", "droits"),
+            (.droits, "clé APNs aux droits trop ouverts (600 ou 400 attendus, sans ACL qui accorde)", "droits"),
             (.illisible, "clé APNs illisible", "illisible"),
             (.plusieurs(2), "plusieurs clés APNs, une seule attendue", "plusieurs"),
         ]

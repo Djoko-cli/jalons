@@ -17,6 +17,8 @@ public struct Renvoi: Sendable, Equatable {
     public var texte: String
     public var type: WaitKind
     public var nomCible: String
+    /// Faux quand la frise cible ne s'ouvre pas : la ligne reste, en texte seul.
+    public var ouvrable: Bool = true
 }
 
 public struct EtapeAffichee: Sendable, Equatable {
