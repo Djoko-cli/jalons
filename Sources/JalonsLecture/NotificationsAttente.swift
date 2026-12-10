@@ -132,6 +132,12 @@ public enum NotificationsAttente {
         }
     }
 
+    /// L'instant de création d'une alerte livrée, d'après son nom ; nil pour une autre notification ou un nom illisible.
+    static func creation(_ livree: NotificationLivree) -> Date? {
+        guard case .alerte(let nom) = livree.genre else { return nil }
+        return RecordNaming.instantCreation(alerte: nom)
+    }
+
     /// Les identifiants des notifications livrées à retirer. Seulement après une lecture réussie : une lecture en échec ne
     /// retire rien.
     /// - Une attente (l'ancien abonnement) se retire quand elle est résolue, et que la notification a plus d'`ageMinimal`
@@ -141,8 +147,10 @@ public enum NotificationsAttente {
     /// - Une notification d'un autre genre reste.
     public static func aRetirer(_ livrees: [NotificationLivree], etat: EtatZone, lien: Lien, maintenant: Date) -> [String] {
         guard case .lu = lien else { return [] }
-        let plusRecente = livrees.filter { if case .alerte = $0.genre { true } else { false } }
-            .max(by: { $0.date < $1.date })?.identifiant
+        // La plus récente se juge à l'instant de création que porte le nom ; la date de livraison ne sert que si un nom ne se lit pas.
+        let alertes = livrees.filter { if case .alerte = $0.genre { true } else { false } }
+        let parCreation = alertes.allSatisfy { creation($0) != nil }
+        let plusRecente = alertes.max(by: { parCreation ? creation($0)! < creation($1)! : $0.date < $1.date })?.identifiant
         let uneAttenteDure = etat.attentes.values.contains { maintenant.timeIntervalSince($0.depuis) >= ageAttenteDue }
         return livrees.filter { livree in
             let ancienne = maintenant.timeIntervalSince(livree.date) > ageMinimal
@@ -192,8 +200,8 @@ public enum TraitementNotification {
         }
     }
 
-    /// Le contenu à montrer, après lecture, retrait et rechargement, dans cet ordre. Une alerte entrante est la plus récente :
-    /// toute alerte déjà livrée se retire, après une lecture réussie seulement.
+    /// Le contenu à montrer, après lecture, retrait et rechargement, dans cet ordre. Une alerte entrante retire les alertes déjà
+    /// livrées qui ont été créées avant elle (toutes, si un nom ne se lit pas), après une lecture réussie seulement.
     public static func traiter(_ entrante: NotificationEntrante?,
                                rafraichir: @escaping @Sendable () async -> RafraichisseurPartage.Resultat,
                                livrees: @escaping @Sendable () async -> [NotificationLivree],
@@ -217,9 +225,13 @@ public enum TraitementNotification {
         let lu = await rafraichir()
         let presentes = await livrees()
         var retraits = NotificationsAttente.aRetirer(presentes, etat: lu.etat, lien: lu.lien, maintenant: horloge())
-        if case .alerte = entrante, case .lu = lu.lien {
+        // L'entrante ne retire que les alertes créées avant elle : deux passages qui se chevauchent ne retirent pas la plus récente.
+        if case .alerte(let alerte) = entrante, case .lu = lu.lien {
+            let instantEntrant = RecordNaming.instantCreation(alerte: alerte.nom)
             for livree in presentes where !retraits.contains(livree.identifiant) {
-                if case .alerte = livree.genre { retraits.append(livree.identifiant) }
+                guard case .alerte = livree.genre else { continue }
+                if let entrant = instantEntrant, let creee = NotificationsAttente.creation(livree), creee >= entrant { continue }
+                retraits.append(livree.identifiant)
             }
         }
         await retirer(retraits)

@@ -37,4 +37,10 @@ public enum RecordNaming {
     public static func alerte(creeeLe: Date) -> String {
         "alerte-" + String(Int((creeeLe.timeIntervalSince1970 * 1000).rounded()))
     }
+
+    /// L'instant de création que porte le nom d'une alerte (`alerte-<ms>`) ; nil si le nom ne se lit pas.
+    public static func instantCreation(alerte nom: String) -> Date? {
+        guard nom.hasPrefix("alerte-"), let ms = Int(nom.dropFirst("alerte-".count)), ms >= 0 else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
+    }
 }
