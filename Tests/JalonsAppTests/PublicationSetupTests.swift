@@ -317,7 +317,7 @@ private func input(notices: [String] = []) -> PublicationInput {
     @Test func aLockFileThatCannotBeOpenedDoesNotSayAnotherJalonsPublishes() throws {
         let bench = try Bench()
         defer { bench.tearDown() }
-        let result = bench.make(lockRefus: .inscriptible)
+        let result = bench.make(lockRefus: .inaccessible)
         #expect(result.publisher == nil)
         #expect(result.offLine == "iCloud : le verrou de publication est impossible à ouvrir, rien n'est publié ici")
         #expect(bench.journalLines.contains { $0.contains("raison=verrou de publication impossible à ouvrir") })
@@ -339,7 +339,7 @@ private func input(notices: [String] = []) -> PublicationInput {
             Issue.record("le verrou est pris dans un dossier fermé")
             return
         }
-        #expect(refus == .inscriptible)
+        #expect(refus == .inaccessible)
         // Un verrou réellement tenu reste « tenu ».
         let ouvert = folder.deletingLastPathComponent().appendingPathComponent("jalons-verrou-tenu-\(UUID().uuidString)/x.verrou")
         defer { try? FileManager.default.removeItem(at: ouvert.deletingLastPathComponent()) }

@@ -39,7 +39,7 @@ enum PublicationSetup {
         case .failure(.tenu):
             return refuse(journal, "iCloud : une autre Jalons publie déjà, rien n'est publié ici",
                           "une autre Jalons publie déjà")
-        case .failure(.inscriptible):
+        case .failure(.inaccessible):
             let reason = "verrou de publication impossible à ouvrir"
             return refuse(journal, "iCloud : le verrou de publication est impossible à ouvrir, rien n'est publié ici", reason)
         }

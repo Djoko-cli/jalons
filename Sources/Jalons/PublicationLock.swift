@@ -23,17 +23,17 @@ final class PublicationLock {
     }
 
     /// Pourquoi le verrou n'a pas été pris : tenu par un autre descripteur, ou fichier impossible à ouvrir.
-    enum Refus: Error, Equatable { case tenu, inscriptible }
+    enum Refus: Error, Equatable { case tenu, inaccessible }
 
     /// Comme `acquire`, mais dit pourquoi le verrou manque.
     static func essayer(at url: URL) -> Result<PublicationLock, Refus> {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let descriptor = open(url.path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else { return .failure(.inscriptible) }
+        guard descriptor >= 0 else { return .failure(.inaccessible) }
         guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
             let tenu = errno == EWOULDBLOCK
             close(descriptor)
-            return .failure(tenu ? .tenu : .inscriptible)
+            return .failure(tenu ? .tenu : .inaccessible)
         }
         return .success(PublicationLock(descriptor: descriptor))
     }
