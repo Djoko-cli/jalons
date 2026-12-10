@@ -175,13 +175,16 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
 
     // MARK: - Erreurs
 
-    /// L'ordre de commande des causes d'un échec partiel : la zone effacée, le compte, la zone perdue, puis le reste.
+    /// L'ordre de commande des causes d'un échec partiel : la zone effacée, le compte, la zone perdue, puis le passager, la
+    /// demande trop grande et le permanent, dans cet ordre.
     private static func rang(_ failure: StoreFailure) -> Int {
         switch failure {
         case .zoneDeletedByUser: 0
         case .noAccount: 1
         case .zoneMissing: 2
-        case .requestTooLarge, .transient, .permanent: 3
+        case .transient: 3
+        case .requestTooLarge: 4
+        case .permanent: 5
         }
     }
 
@@ -199,7 +202,9 @@ final class CloudKitStore: PublicationStore, @unchecked Sendable {
         case .quotaExceeded: return .permanent("quota iCloud dépassé")
         case .partialFailure:
             // Un échec partiel enveloppe les échecs de ses éléments : c'est la cause qui commande, jamais le code 2.
-            let causes = (cloudError.partialErrorsByItemID ?? [:]).values.map { failure(for: $0) }
+            // Le code 22 (`batchRequestFailed`) n'est que l'écho des autres échecs du lot : il n'est pas une cause.
+            let causes = (cloudError.partialErrorsByItemID ?? [:]).values
+                .filter { ($0 as? CKError)?.code != .batchRequestFailed }.map { failure(for: $0) }
             return causes.min { rang($0) < rang($1) }
                 ?? .transient(retryAfter: cloudError.retryAfterSeconds, code: cloudError.code.rawValue)
         default: return .permanent("CKError \(cloudError.code.rawValue)")
