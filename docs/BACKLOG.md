@@ -193,6 +193,8 @@ l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, g
   pendant 14 h la nuit et le matin (rationnement d'iOS), compensés par les lectures du widget (spec, « Risques »).
 - **m2 (app du Mac).** AppKit relit la place retenue d'une frise sur un autre écran de même taille : défaut possible de
   l'app du Mac, hors du code de la phase 4.
+  **Reporté (11/12/2026) :** retenu au tri du plan 6b, sorti du lot 1 à la Tâche 6 : défaut d'AppKit (place relue par
+  taille d'écran) ; la correction retiendrait l'identifiant d'écran et ne se prouve pas sans deux écrans de même taille.
 - **m1.** `FloatingPanel` : un tracker nil donnerait un pointeur nil (repli sur l'écran principal), sans effet hors tests.
 - **m3.** `TimelineView`, attente : teinte et libellé écrits à la main, hors `Signes` (même rendu) ; à ranger dans
   `Signes` à la prochaine reprise de la ligne.
@@ -311,12 +313,14 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
 
 ## Tri des mineurs du plan 6b (11/12/2026)
 
-**Statut :** trié avec Djoko le 11/12/2026 (« Oui, ta sélection ») : 16 corrections retenues dans le plan 6b (Tâches 6 à 8),
+**Statut :** trié avec Djoko le 11/12/2026 (« Oui, ta sélection ») : 16 corrections retenues dans le plan 6b (Tâches 6 à 8), dont 15 faites et m2 reporté,
 le reste écarté ici avec sa raison. Pointage à `4b73b30` : 105 candidats, 6 résolus (A11, A19, D16, m3, m22, mineur
 hérité 24 de la 6a), 99 encore là. Identifiants : groupes A à D de la phase 3, m de la phase 4, F de la phase 5, G de la
-phase 6a (sections ci-dessus).
+phase 6a ; chaque ligne écartée porte son résumé et son fichier (les G ne portent pas ces identifiants dans la section
+de la phase 6a).
 
-- **Retenus (plan 6b) :** A14, A20, A28, A8, C33, C36, C38, G10, G2, G6, G9-2, m2, m20, m21, m23 (G10 en deux parts, Mac et iPhone).
+- **Retenus (plan 6b) :** A14, A20, A28, A8, C33, C36, C38, G10, G2, G6, G9-2, m20, m21, m23 (G10 en deux parts, Mac et iPhone) ; m2 reporté à la Tâche 6
+  (AppKit, deux écrans de même taille : voir son entrée, section de la phase 4).
 - **G1, questions posées par une carte :** un petit plan à lui après la 0.7.0 ; étude au registre du plan 6b (champ
   `interruptedAwaitingPerson` à constater par un essai).
 - **Écartés, comportement sans effet visible pour Djoko :**
@@ -405,3 +409,7 @@ phase 6a (sections ci-dessus).
   - G14-26 — Mineur hérité 26 : `LigneEtat.ancienne` inutilisé, durée maximale en dur (`VuesActivite.swift:55, 21 ; JalonsCore/Suivi.swift:7`).
   - G14-27 — Mineur hérité 27 : double coche dans la fini dépliée (`VuesActivite.swift:19, 95`).
   - G12 — Texte historique du plan 6a (Tâche 7) (`docs/superpowers/plans/2026-12-08-jalons-iphone-phase-6a-activite-en-direct.md:1015`).
+- **Relecture finale du plan 6b, reportés (11/12/2026) :**
+  - M12 : la forme datée commune garde deux décisions « même jour » (`Pied.swift:49-50` et `Wording.heureDatee`) ; une
+    retouche d'un seul côté donnerait une préposition fausse (style).
+  - M7, option : passer en passif une alerte recréée après une zone effacée (la note de spec se fait à la Tâche 11).

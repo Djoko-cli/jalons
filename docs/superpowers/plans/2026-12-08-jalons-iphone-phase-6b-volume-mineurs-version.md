@@ -706,8 +706,8 @@ l'extension) et le regard (ligne `toucher`).
 - [ ] **Étape 1 : préparation**, comme en 6a (instruments, iPhone joignable), plus l'essai du contrôle à distance. Une
   session témoin est ouverte avec lui ; la session du Mac verrouillée, Djoko y répond depuis l'iPhone. Question :
   « a) la session a reçu la réponse ; b) refus ou rien ». L'issue choisit la voie des étapes 6 et 7 (« Écarts du banc »).
-- [ ] **Étape 2 : le Mac d'abord (I7).** Candidate `0.7.0-candidate-2` construite et installée comme en 6a, Tâche 9,
-  étape 2, à la place de la `0.7.0-candidate-1`, mise de côté. Mesure de transition : une attente naît, l'ancienne app de
+- [ ] **Étape 2 : le Mac d'abord (I7).** Candidate `0.7.0-candidate-3`, construite depuis `volume-mineurs` et installée comme en 6a
+  (Tâche 9, étape 2), à la place de la `0.7.0-candidate-2`, mise de côté (relecture finale, constat I1). Mesure de transition : une attente naît, l'ancienne app de
   l'iPhone notifie encore une fois (journal de l'extension). Question en alternatives.
 - [ ] **Étape 3 : l'iPhone.** `construire.sh`. Le journal porte `jalons-alertes` enregistré et `jalons-attentes` retiré.
 - [ ] **Étape 4 (Djoko) : devant le Mac.** Djoko au Mac, une session témoin lui pose une question : rien sur l'iPhone
@@ -733,7 +733,18 @@ l'extension) et le regard (ligne `toucher`).
   Question : « a) partie ; b) encore là ».
 - [ ] **Étape 9 : non-régression de 6a.** Un suivi en direct de quelques minutes, plan du banc : apparition, une tâche
   cochée, « t'attend » puis fin par attente.
-- [ ] **Étape 10 : relevés et verdict.** Plantages après chaque étape, journal système ; chaque critère avec sa mesure
+- [ ] **Étape 10 (Djoko) : les mineurs de l'iPhone** (ajoutée à la relecture finale, constat I1). Une question en
+  alternatives par point :
+  - G2 : Activités en direct coupées dans les Réglages, puis « Suivre » : le texte du refus (« Autorise-la dans les
+    Réglages ») ; puis le texte d'un autre échec (`activiteImpossible`), montré dans le chat ou par une capture : Djoko
+    le garde ou le reprend ;
+  - G6 et M1 : la compacte et la dépliée d'une attente ancienne, par le scénario « attente ancienne » de la galerie (le
+    cas réel demande un Mac muet pendant une heure) : le triangle dans la compacte, la main violette à droite dans la
+    dépliée ;
+  - m21 : une feuille dont la cible du renvoi ne s'ouvre pas, par une capture de la galerie : la ligne reste, en texte
+    seul, sans lien (arbitrage M8) ; Djoko la garde ou préfère son retrait ;
+  - G10, facultatif : une Activité qui passe minuit montre l'heure de la veille avec sa date à la mise à jour suivante.
+- [ ] **Étape 11 : relevés et verdict.** Plantages après chaque étape, journal système ; chaque critère avec sa mesure
   et sa source. Un écart revient à Djoko avant la Tâche 11.
 
 ### Tâche 11 : report sur `main`, spec, backlog
@@ -742,6 +753,9 @@ l'extension) et le regard (ligne `toucher`).
   - Spec :
     - au § 4 et dans « Propriétés perçues », la règle et ses mesures ; « Risques » complétés ;
     - au § 6, le rappel de 6a ;
+    - dans « Risques », la zone recréée qui renotifie l'alerte en cours (M7 de la relecture finale) ;
+    - aux lignes du renvoi (§ 2 et § 3), la règle d'un renvoi dont la cible ne s'ouvre pas, telle que Djoko l'a validée
+      au banc (m21, M8) ;
     - case « Phase 6 » cochée.
   - Backlog : « Volume des notifications » passe en « fait (JJ/MM/AAAA) », de même que chaque mineur corrigé ; les mineurs
     écartés y restent avec la raison du tri.
