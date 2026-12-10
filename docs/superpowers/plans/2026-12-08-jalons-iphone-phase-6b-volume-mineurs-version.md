@@ -252,7 +252,7 @@ Elle prouve, avant toute construction :
   de `Tests/JalonsLectureTests/Fixtures/charge-attente.json` (dictionnaire `ck`, `aps` avec clé localisée, `sound` et
   `mutable-content`), valeurs inventées, plus le champ `niveau`.
 
-- [ ] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-volume-mineurs -b
+- [x] **Étape 1 : copie de travail.** `git -C ~/Dev/jalons worktree add .superpowers/wt-volume-mineurs -b
   volume-mineurs main`, `main` au report de 6a ou après (relu, observation 0346). `Local.xcconfig` par `cp -n`. Suite de
   départ : compter les bilans (six) et les tests, noter les nombres au registre ; ils remplacent ceux des contraintes.
 - [ ] **Étape 2 : le témoin.** L'argument `-temoinAlerte` :
