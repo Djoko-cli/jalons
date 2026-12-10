@@ -526,7 +526,7 @@ Règles de contenu et de retrait (`traiter`, `deSecours`, `aRetirer`) :
   récente.
 - Une lecture en échec ne retire rien, ni par `aRetirer` ni par `traiter`.
 
-- [ ] **Étape 1 : écrire les tests, rouges.**
+- [x] **Étape 1 : écrire les tests, rouges.**
   - `anAlertPayloadReadsItsFields` (fixture) et `aMissingAlertFieldReadsAsNil` ;
   - `aDeliveredNotificationKnowsItsKind` ;
   - `aLegacyAttenteNotificationIsStillTreated` : l'ancien abonnement, jusqu'à son retrait ;
@@ -543,8 +543,8 @@ Règles de contenu et de retrait (`traiter`, `deSecours`, `aRetirer`) :
   - `turningOffUnsubscribesFromAlerts`.
 
   Commit, bilan rouge.
-- [ ] **Étape 2 : implémenter**, puis la suite verte et `verifier.sh` (code 0).
-- [ ] **Étape 3 : mutations**, une ligne par règle. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte et `verifier.sh` (code 0).
+- [x] **Étape 3 : mutations**, une ligne par règle. Au moins :
   - extension qui garde l'alerte précédente ;
   - app qui garde toutes les alertes ;
   - 60 s en `>=` ;
