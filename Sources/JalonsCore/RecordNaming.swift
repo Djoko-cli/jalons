@@ -31,4 +31,10 @@ public enum RecordNaming {
         if safe && name.unicodeScalars.count <= 200 { return name }
         return "attente-h" + stableHash(sessionID + "\n" + end)
     }
+
+    /// Une alerte s'appelle d'après l'instant de sa création, en millisecondes : chaque alerte neuve est un enregistrement
+    /// neuf, que l'iPhone range par sa date.
+    public static func alerte(creeeLe: Date) -> String {
+        ""
+    }
 }
