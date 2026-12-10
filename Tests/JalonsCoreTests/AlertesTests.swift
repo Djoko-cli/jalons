@@ -224,7 +224,6 @@ import Testing
     // MARK: - plus rien
 
     @Test func noAttenteClearsTheAlert() {
-        let w1 = attente("W1", depuis: 0)
         let m = memoireSonore()
         #expect(m.courante != nil)
         let vide = decide([], m, a: 400)

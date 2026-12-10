@@ -30,10 +30,11 @@ import Testing
         let etat = EtatSuivi(etape: .enCours, phase: 6, plan: "a", tache: 1, taches: 2, titreTache: "T", cochees: 1, cases: 4,
                              calculeLe: calcule.timeIntervalSince1970)
         let memeJour = Suivi.heureDuMac(etat, maintenant: calcule.addingTimeInterval(60), fuseau: tokyo)
-        #expect(memeJour == Wording.heureDatee(calcule, maintenant: calcule, fuseau: tokyo))
+        // 1 796 750 116 s = 9 déc. 2026, 02:15 à Tokyo ; la forme est écrite à la main, pas calculée par `Wording`.
+        #expect(memeJour == "02:15")
         #expect(!memeJour.contains("à"))
         let lendemain = Suivi.heureDuMac(etat, maintenant: calcule.addingTimeInterval(86_400), fuseau: tokyo)
-        #expect(lendemain == Wording.heureDatee(calcule, maintenant: calcule.addingTimeInterval(86_400), fuseau: tokyo))
+        #expect(lendemain == "9 déc. à 02:15")
         #expect(lendemain.contains(" à "))
     }
 }
