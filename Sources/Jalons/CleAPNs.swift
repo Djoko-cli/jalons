@@ -42,12 +42,30 @@ struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
               infosFichier.st_uid == utilisateur, infosFichier.st_mode & S_IFMT == S_IFREG,
               [0o600, 0o400].contains(Int(infosFichier.st_mode & 0o777)) else { return .failure(.droits) }
 
+        // Une ACL étendue qui accorde un droit ouvre la clé à d'autres, sans que le mode la montre.
+        guard !accordeParAcl(fichier.path) else { return .failure(.droits) }
+
         guard let donnees = try? Data(contentsOf: fichier), let texte = String(data: donnees, encoding: .utf8),
               let privee = try? P256.Signing.PrivateKey(pemRepresentation: texte),
               let id = identifiant(dansNom: nom) else { return .failure(.illisible) }
         let modifie = Date(timeIntervalSince1970: TimeInterval(infosFichier.st_mtimespec.tv_sec)
             + TimeInterval(infosFichier.st_mtimespec.tv_nsec) / 1_000_000_000)
         return .success(CleAPNs(idCle: id, privee: privee, empreinteFichier: modifie))
+    }
+
+    /// Vrai si le fichier porte une entrée d'ACL étendue qui accorde (`allow`) ; une entrée `deny` seule n'ouvre rien.
+    private static func accordeParAcl(_ chemin: String) -> Bool {
+        guard let acl = acl_get_link_np(chemin, ACL_TYPE_EXTENDED) else { return false }
+        defer { acl_free(UnsafeMutableRawPointer(acl)) }
+        var entree: acl_entry_t?
+        var rang = Int32(ACL_FIRST_ENTRY.rawValue)
+        while acl_get_entry(acl, rang, &entree) == 0 {
+            rang = Int32(ACL_NEXT_ENTRY.rawValue)
+            var type = ACL_EXTENDED_DENY
+            guard let entree, acl_get_tag_type(entree, &type) == 0 else { return true }
+            if type == ACL_EXTENDED_ALLOW { return true }
+        }
+        return false
     }
 
     /// L'identifiant d'un nom `AuthKey_[A-Z0-9]{10}.p8`, nil pour tout autre nom.

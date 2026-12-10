@@ -91,18 +91,10 @@ final class ICloudPublisher {
             guard let big = tooLarge.first else { return nil }
             return "Feuille trop grande pour iCloud, non publiée : \(big.specName) (\(big.bytes / 1000) Ko)"
         case .failing(let since, let reason):
-            return "Publication iCloud en échec depuis \(Self.clock(since)) : \(reason)"
+            return "Publication iCloud en échec depuis \(Wording.heureDatee(since, maintenant: now(), fuseau: fuseau)) : \(reason)"
         case .off(let reason):
             return "iCloud indisponible, rien n'est publié : \(reason)"
         }
-    }
-
-    private static func clock(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
     }
 
     // MARK: - Cycle de vie
@@ -392,7 +384,7 @@ final class ICloudPublisher {
                         let (first, second) = Self.split(batch)
                         queue.insert(contentsOf: [first, second], at: 0)
                     } else {
-                        report.failures.append(.permanent("requestTooLarge"))
+                        report.failures.append(.permanent(StoreFailure.tropGros))
                     }
                     continue
                 }
@@ -557,6 +549,9 @@ final class ICloudPublisher {
 }
 
 private extension StoreFailure {
+    /// Le code d'un enregistrement seul que le serveur refuse pour sa taille ; le menu le dit en français.
+    static let tropGros = "enregistrement_trop_gros"
+
     /// Le cas, tel que le journal l'écrit.
     var code: String {
         switch self {
@@ -589,7 +584,7 @@ private extension StoreFailure {
     var reason: String {
         switch self {
         case .transient: "iCloud ne répond pas"
-        case .permanent: "iCloud a refusé l'écriture"
+        case .permanent(let code): code == Self.tropGros ? "un enregistrement est trop gros pour iCloud" : "iCloud a refusé l'écriture"
         case .requestTooLarge: "requête trop grosse pour iCloud"
         case .zoneMissing: "zone iCloud introuvable"
         case .zoneDeletedByUser: "données iCloud de Jalons effacées dans les réglages"

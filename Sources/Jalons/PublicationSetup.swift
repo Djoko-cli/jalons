@@ -33,9 +33,15 @@ enum PublicationSetup {
             let reason = "identité du Mac illisible"
             return refuse(journal, "iCloud indisponible, rien n'est publié : \(reason)", reason)
         }
-        guard case .success(let held) = lock() else {
+        let held: PublicationLock
+        switch lock() {
+        case .success(let verrou): held = verrou
+        case .failure(.tenu):
             return refuse(journal, "iCloud : une autre Jalons publie déjà, rien n'est publié ici",
                           "une autre Jalons publie déjà")
+        case .failure(.inscriptible):
+            let reason = "verrou de publication impossible à ouvrir"
+            return refuse(journal, "iCloud : le verrou de publication est impossible à ouvrir, rien n'est publié ici", reason)
         }
         let magasin = store()
         // L'entrée du modèle, lue la même pour les alertes, l'éditeur et le suivi ; `entree` ne sert qu'aux tests.

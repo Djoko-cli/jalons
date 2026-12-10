@@ -27,19 +27,19 @@ final class PublicationLock {
 
     /// Comme `acquire`, mais dit pourquoi le verrou manque.
     static func essayer(at url: URL) -> Result<PublicationLock, Refus> {
-        if let verrou = acquire(at: url) { return .success(verrou) }
-        return .failure(.tenu)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let descriptor = open(url.path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { return .failure(.inscriptible) }
+        guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
+            let tenu = errno == EWOULDBLOCK
+            close(descriptor)
+            return .failure(tenu ? .tenu : .inscriptible)
+        }
+        return .success(PublicationLock(descriptor: descriptor))
     }
 
     /// Crée le dossier, ouvre le fichier et pose le verrou ; nil si un autre descripteur le tient, même dans ce processus.
     static func acquire(at url: URL) -> PublicationLock? {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let descriptor = open(url.path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else { return nil }
-        guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
-            close(descriptor)
-            return nil
-        }
-        return PublicationLock(descriptor: descriptor)
+        try? essayer(at: url).get()
     }
 }

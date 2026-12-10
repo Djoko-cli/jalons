@@ -136,7 +136,9 @@ public enum PublicationPlanner {
         guard let known, let digest = known.digest, digest == record.digest else { return true }
         guard record.kind == .feuille else { return false }
         guard let publishedAt = known.publishedAt else { return true }
-        return now.timeIntervalSince(publishedAt) >= heartbeat
+        // Une date de publication future (horloge avancée puis recalée) ne bloque pas le battement : on réécrit.
+        let age = now.timeIntervalSince(publishedAt)
+        return age < 0 || age >= heartbeat
     }
 
     private struct WaitFields: Encodable {
