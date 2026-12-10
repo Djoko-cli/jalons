@@ -625,15 +625,29 @@ sources :
 - [x] **Étape 1 : pointage.** Un agent en lecture seule (Sonnet, copie détachée à la tête, fiche nommant la révision et
   les gestes interdits) refait le pointage de chaque candidat : fichier, ligne et preuve à la tête. Rapport dans
   `mineurs-a-la-tete.md` de l'espace de 6b. Chaque « encore là » se classe en comportement, test ou style.
-- [ ] **Étape 2 (Djoko) : le choix.** La liste se présente par paquet, comportement d'abord, avec pour chacun l'effet
+- [x] **Étape 2 (Djoko) : le choix.** La liste se présente par paquet, comportement d'abord, avec pour chacun l'effet
   visible et le prix. Djoko retient par paquet ou par ligne. Un mineur de comportement qui change ce que la spec décrit se
   signale comme tel (contraintes).
-- [ ] **Étape 3 : les lots.** Le contrôleur recopie la liste retenue dans les Tâches 6 à 8 (un item par case, fichier et
+- [x] **Étape 3 : les lots.** Le contrôleur recopie la liste retenue dans les Tâches 6 à 8 (un item par case, fichier et
   ligne). Ce qui est écarté va en `- [-]` avec sa raison. Le backlog se met à jour au même commit.
+- [-] Écartés au tri du 11/12/2026, comportement sans effet visible pour Djoko (backlog) : A12, A13, A17, A29, A-battement, B24, B25, B27, D5, m1, m15, F1, F3a, F3b, F4, G3, G4, G7, G8, G13, G3-2, G6-2, G10-2, G11-2, G12-2, G15-2, G16-2, G17-2.
+- [-] Écartés au tri du 11/12/2026, tests, pour une passe de maintenance (backlog) : A6, A15, A18, A30, A32, C34, C35, D1, D2, m6, m7, m8, m9, m10, m11a, m12, m16, F5, F7 (m25), G5, G11, G9, G14-2, G14-4, G14-7, G14-8, G14-13, G14-14, G14-18, G14-22, G14-25, G-nonobs, G-instr.
+- [-] Écartés au tri du 11/12/2026, style (backlog) : A7, A21, B22, B23, B31, C37, D4, D9, D10, D26, m4, m5, m19, m24, F3c, F2, F6, G14-5, G14-21, G14-26, G14-27, G12.
+- [-] G1, questions posées par une carte : hors du 6b, dans un petit plan à lui après la 0.7.0 (décision de Djoko, 11/12/2026).
 
 ### Tâche 6 : lot 1 des mineurs — le Mac (groupes A, B et la part Mac de E)
 
-*Les items se recopient ici à la Tâche 5, étape 3.*
+Items retenus au tri du 11/12/2026 (Tâche 5) :
+
+- [ ] **A8** — `publishedAt` futur bloque le battement (`PublicationPlanner.swift:139 ; ICloudPublisher.swift:374` à `4b73b30`) : Après une horloge du Mac avancée puis recalée, une feuille inchangée n'est plus réécrite et l'âge affiché au pied de l'iPhone grandit à tort (petit).
+- [ ] **A14** — `requestTooLarge` d'un enregistrement seul devient permanent (`ICloudPublisher.swift:388-394` à `4b73b30`) : Un enregistrement seul trop gros est réessayé sans fin, espacé par le plafond, avec le code brut comme raison (petit).
+- [ ] **A20** — `partialFailure` classé `permanent("CKError 2")` (`CloudKitStore.swift:190 (`failure(for:)` 179-191)` à `4b73b30`) : Un échec partiel de requête se lit comme un échec permanent (code brut dans le menu) ; porté au banc par le registre (moyen).
+- [ ] **A28** — Échec d'`open` du verrou = « une autre Jalons publie déjà » (`PublicationLock.swift:28-29 ; PublicationSetup.swift:36-38` à `4b73b30`) : Un dossier non inscriptible affiche à tort « une autre Jalons publie déjà » et coupe la publication (petit).
+- [ ] **m2** — Place retenue relue sur un autre écran de même taille (`hors code (AppKit) ; AppModelTests.swift:234-238` à `4b73b30`) : Une frise masquée peut rouvrir sur un autre écran de même taille (moyen).
+- [ ] **G10 (Mac)** — Dates d'un autre jour : forme datée écrite plusieurs fois, ligne du Mac sans date (`ICloudPublisher.swift:92, 98-103` à `4b73b30`) : ligne « Publication iCloud en échec depuis » sans date pour un échec d'un autre jour (moyen).
+- [ ] **G9-2** — Mineur hérité 9 (M8) : ACL étendues non lues (`Sources/Jalons/CleAPNs.swift` à `4b73b30`) : Une ACL héritée pourrait ouvrir la clé APNs sans que le contrôle des droits la voie (moyen).
+
+
 
 Pour chaque item retenu :
 - **comportement :** d'abord un test nommé qui échoue sur la tête (commit rouge), puis le correctif ;
@@ -644,12 +658,27 @@ Une ligne de table de mutations par item de comportement. Suite verte à la fin 
 
 ### Tâche 7 : lot 2 des mineurs — la publication et les tests (groupes C et D)
 
-*Les items se recopient ici à la Tâche 5, étape 3.* Même méthode que la Tâche 6. Les tests Python passent par
+Items retenus au tri du 11/12/2026 (Tâche 5) :
+
+- [ ] **C33** — Profil lu à deux moments (`publication.py:725, 759, 771 (446-456)` à `4b73b30`) : Si le fichier change entre les lectures, le profil contrôlé n'est pas celui qui est embarqué (petit).
+- [ ] **C36** — Un seul certificat exigé (rotation) (`publication.py:395` à `4b73b30`) : Une rotation de certificat (profil à deux certificats) refuse la publication (petit).
+- [ ] **C38** — `PROFIL_APPROVISIONNEMENT` non exportée ignorée sans message (`publication.py:724 ; publier.sh:12` à `4b73b30`) : Une variable oubliée donne le profil par défaut sans un mot (petit).
+
+ Même méthode que la Tâche 6. Les tests Python passent par
 `env -i PATH=/usr/bin:/bin HOME="$HOME" python3 -m unittest discover -s scripts/tests -p 'test_*.py'`.
 
 ### Tâche 8 : lot 3 des mineurs — l'iPhone (part iPhone de E, et F)
 
-*Les items se recopient ici à la Tâche 5, étape 3.* Même méthode ; `verifier.sh` et `captures.sh` en fin de lot. Les
+Items retenus au tri du 11/12/2026 (Tâche 5) :
+
+- [ ] **m20** — Titre de plan orphelin d'une phase à plusieurs plans, absent du Mac (`Frise.swift:138 ; TimelineView.swift:293` à `4b73b30`) : Mise en page différente entre Mac et iPhone pour ce cas (petit).
+- [ ] **m21** — Renvoi affiché même si sa cible n'est pas ouvrable (`FriseView.swift:156-173, 83 ; ListeView.swift:61` à `4b73b30`) : Le renvoi peut mener à tort à un écran « n'est plus publiée » (petit).
+- [ ] **m23** — Titre et avancement de phase non testés ; clé de dépliage positionnelle (`FriseView.swift:287 ; FriseTests.swift:57-60` à `4b73b30`) : Un dépliage manuel peut changer de tâche si un plan apparaît ou disparaît (petit).
+- [ ] **G2** — M8 : texte de refus trop large (`iPhone/Jalons/ModeleActivite.swift:62-66 ; ReconciliationSuivi.swift:48` à `4b73b30`) : Une limite atteinte ou un état mal formé dit à tort d'autoriser dans les Réglages (petit).
+- [ ] **G6** — Attente ancienne dans la compacte : ni triangle ni orange (`iPhone/PartageActivite/VuesActivite.swift:114, 168, 176` à `4b73b30`) : Dans un cas rare, la compacte ne dit pas que l'attente est ancienne ; largeur réelle non mesurée (moyen).
+- [ ] **G10 (iPhone)** — Dates d'un autre jour : forme datée écrite plusieurs fois, ligne du Mac sans date (`VuesActivite.swift:37-43, 136-150` à `4b73b30`) : une Activité ancienne qui passe minuit affiche l'heure sans la date (moyen).
+
+ Même méthode ; `verifier.sh` et `captures.sh` en fin de lot. Les
 widgets se jugent posés sur l'écran d'accueil du simulateur, pas dans la galerie (observation 0366).
 
 ### Tâche 9 : relecture finale de la branche (Opus)

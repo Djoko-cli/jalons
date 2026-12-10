@@ -308,3 +308,100 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
   durée maximale) : à constater au prochain essai.
 - **Instruments du banc.** La capture du journal système (`idevicesyslog`) s'est figée 14 min sans alerte au banc
   (observation 0413) et a été relancée par câble ; le toucher de l'Activité n'a daté aucun regard (la réception et les réponses de Djoko en tiennent lieu).
+
+## Tri des mineurs du plan 6b (11/12/2026)
+
+**Statut :** trié avec Djoko le 11/12/2026 (« Oui, ta sélection ») : 16 corrections retenues dans le plan 6b (Tâches 6 à 8),
+le reste écarté ici avec sa raison. Pointage à `4b73b30` : 105 candidats, 6 résolus (A11, A19, D16, m3, m22, mineur
+hérité 24 de la 6a), 99 encore là. Identifiants : groupes A à D de la phase 3, m de la phase 4, F de la phase 5, G de la
+phase 6a (sections ci-dessus).
+
+- **Retenus (plan 6b) :** A14, A20, A28, A8, C33, C36, C38, G10, G2, G6, G9-2, m2, m20, m21, m23 (G10 en deux parts, Mac et iPhone).
+- **G1, questions posées par une carte :** un petit plan à lui après la 0.7.0 ; étude au registre du plan 6b (champ
+  `interruptedAwaitingPerson` à constater par un essai).
+- **Écartés, comportement sans effet visible pour Djoko :**
+  - A12 — `status` réécrit à chaque battement, plan vide (`ICloudPublisher.swift:345 ; 301-302`).
+  - A13 — `stop()` garde `zoneRead` et le miroir (`ICloudPublisher.swift:125-137`).
+  - A17 — `saidTooLarge` non remis à zéro au changement de compte (`ICloudPublisher.swift:56, 297-300 ; 140-152`).
+  - A29 — Observateur `CKAccountChanged` jamais retiré (`PublicationSetup.swift:51-53 ; test PublicationSetupTests.swift:361-376`).
+  - A-battement — Libellé `raison=battement` (`ICloudPublisher.swift:119 ; BACKLOG.md:158`).
+  - B24 — `-releveICloud` sans valeur démarre l'app normalement (`LaunchOptions.swift:32, 43 ; JalonsApp.swift:12`).
+  - B25 — Aucune borne de durée au relevé (`JalonsApp.swift:19 ; ICloudSurvey.swift:134`).
+  - B27 — Le relevé lit `UserDefaults.standard` (`ICloudSurvey.swift:139, 147`).
+  - D5 — `headline` décidé sur `currentPhase == nil` (`SnapshotBuilder.swift:84`).
+  - m1 — `FloatingPanel` : tracker nil, pointeur nil (`FloatingPanel.swift:225`).
+  - m15 — Ordre de `modifies` non déterministe (`CloudKitSourceZone.swift:29`).
+  - F1 — `refus=production` ne reconnaît pas le code 12 (`CloudKitSourceZone.swift:205-216`).
+  - F3a — `texteAccessible` ne dit pas l'âge des attentes (`PartageWidgets/VuesWidget.swift:293-299`).
+  - F3b — Ligne d'attente du moyen non regroupée en un élément d'accessibilité (`PartageWidgets/VuesWidget.swift:134, 229`).
+  - F4 — Extension de notification sans région déclarée (`iPhone/project.yml:117-129`).
+  - G3 — Double dépôt du jeton (`ModeleActivite.swift:118, 202`).
+  - G4 — Plantage des widgets au simulateur (`CKContainer` sans droit) (`Sources/JalonsLecture/CloudKitSourceZone.swift:17-19`).
+  - G7 — Jetons en `String` nus (`Sources/Jalons/SuiviEnDirect.swift:49 ; ModeleActivite.swift:30`).
+  - G8 — M9 : lecture CloudKit de `suivi` par fenêtre d'entrée (`SuiviEnDirect.swift:97-102, 167`).
+  - G13 — Environnement APNs `development` pour toutes les configurations (`iPhone/project.yml:54 ; ModeleActivite.swift:45-47`).
+  - G3-2 — Mineur hérité 3 : `403` sans raison classé en clé (`JalonsCore/ReponseAPNs.swift:24`).
+  - G6-2 — Mineur hérité 6 (M4) : horloge qui recule contre la garde des 20 min (`Sources/Jalons/JetonFournisseur.swift:25`).
+  - G10-2 — Mineur hérité 10 (M9) : clé SEC1 acceptée (`CleAPNs.swift:46`).
+  - G11-2 — Mineur hérité 11 : refus `corps`, `signature`, `taille` réécrits à chaque évaluation (`SuiviEnDirect.swift:274, 280, 287`).
+  - G12-2 — Mineur hérité 12 : JWT non refait sur un changement d'équipe seul (`SuiviEnDirect.swift:227-232, 251`).
+  - G15-2 — Mineur hérité 15 : `self` tenu pendant le sommeil de la boucle de relecture (`SuiviEnDirect.swift:98-102`).
+  - G16-2 — Mineur hérité 16 : `deposer` sans contrôle « vivante » (`ModeleActivite.swift:132-134`).
+  - G17-2 — Mineur hérité 17 : réglage inopérant en `-fixture` (`ModeleActivite.swift:10-11`).
+- **Écartés, tests (passe de maintenance) :**
+  - A6 — `publishedAt` nil à digest égal, écriture sans test (`PublicationPlanner.swift:138`).
+  - A15 — `maxInFlight` du faux ne compte que `apply` (`FakePublicationStore.swift:189-190, 217`).
+  - A18 — Un test dépend d'un délai réel (`ICloudPublisherTests.swift:324, 341-342, 610-611 ; sommeils 457, 710, 728, 901, 985`).
+  - A30 — Ordre des refus testé un seul à la fois (`PublicationSetupTests.swift:151-166, 345-359`).
+  - A32 — Relâchement du verrou non prouvé par l'éditeur (`PublicationSetupTests.swift:334-343`).
+  - C34 — Deux mutants survivants (`publication.py:453-455, 425 ; test_publication.py:1137-1148, 1211-1217`).
+  - C35 — Assertion trop large du sous-test « sans date » (`test_publication.py:1128 ; publication.py:414`).
+  - D1 — Témoin plein de `RoadmapSnapshotTests` (`RoadmapSnapshotTests.swift:17`).
+  - D2 — `home + "/"` au lieu de `home` (`SnapshotBuilderTests.swift:248`).
+  - m6 — Captures de démonstration sans reportée, triangle, échec, finie (`BACKLOG.md:202 ; aucune fixture de démonstration trouvée par mots clés`).
+  - m7 — `clearingEmptiesTheZone` sans précondition (`EtatZoneTests.swift:29-33`).
+  - m8 — Suffixe iCloud du pied « Aucune feuille publiée par le Mac » (`Liste.swift:89 ; ListeTests.swift:151`).
+  - m9 — Seuil de 3600 s non testé à la limite (`Pied.swift:22 ; ResumeWidgetTests.swift:123-130`).
+  - m10 — Départage des groupes à publication égale non testé (`Liste.swift:56-58 ; ListeTests.swift:111-114`).
+  - m11a — `aWakeDuring...` synchronisé par une boucle de `Task.yield` bornée (`ModeleZoneTests.swift:87-93, 273`).
+  - m12 — Limites de longueur du filtre du journal sans test (`ModeleZone.swift:356, 364 ; ModeleZoneTests.swift:448-473`).
+  - m16 — Aucun test d'un nom de type de plus de 48 caractères (`CloudKitSourceZone.swift:218-224`).
+  - F5 — Attendu OCR de la capture « ancienne » (`iPhone/captures.sh:55`).
+  - F7 (m25) — Captures deux-mac et injoignable sans le cas « finie » (`iPhone/captures.sh:15 ; iPhone/Jalons/Fixtures.swift`).
+  - G5 — Test de capture de la frise entière, 352 au lieu de 360 (`Tests/JalonsAppTests/DebugCaptureTests.swift:67-70`).
+  - G11 — Tests de la correction C (`ReconciliationSuivi.swift:86 ; DecideurSuiviTests.swift:11`).
+  - G9 — M10 : point d'accent sur un anneau à 0 % (`JalonsSignes/Icones.swift:62-66`).
+  - G14-2 — Mineur hérité 2 : test des 4 Ko sans caractère que JSON échappe (`ChargeActiviteTests.swift:85-92`).
+  - G14-4 — Mineur hérité 4 : littéral « eyJ1 » trop court (`ReponseAPNsTests.swift:50`).
+  - G14-7 — Mineur hérité 7 (M5) : propriétaire de la clé sans test (`CleAPNs.swift:41-42 ; CleAPNsTests.swift:114, 135`).
+  - G14-8 — Mineur hérité 8 (M6) : défauts `.ephemeral` et 15 s sans test (`ClientAPNs.swift:22-23`).
+  - G14-13 — Mineur hérité 13 : `lireSuivi` sans test (`CloudKitStore.swift:68 ; FakePublicationStore.swift:141`).
+  - G14-14 — Mineur hérité 14 : fenêtre de 700 ms de `aCheckedTaskIsSentAfterTheWindow` (`SuiviEnDirectTests.swift:330-331`).
+  - G14-18 — Mineur hérité 18 : chemin ActivityKit de la panne de dépôt sans test (`ModeleActivite.swift:140-146`).
+  - G14-22 — Mineur hérité 22 : lien de l'Activité par interpolation, sans aller-retour avec `Liens` (`iPhone/Widgets/ActiviteJalons.swift:30`).
+  - G14-25 — Mineur hérité 25 : fixtures manquantes (titre de 240 octets multi-octets...) (`iPhone/Jalons/FixtureActivite.swift`).
+  - G-nonobs — « Non observé sur l'appareil (supposé) » (`BACKLOG.md (section 6a, 4e point avant la fin)`).
+  - G-instr — « Instruments du banc » : capture figée sans alerte (`BACKLOG.md (section 6a, dernier point) ; observation 0413`).
+- **Écartés, style :**
+  - A7 — Encodeur dupliqué (`PublicationPlanner.swift:150-152 ; RoadmapSnapshot.swift:163-165`).
+  - A21 — `stored` lit `mac` par `Feuille.mac` pour tous les types (`CloudKitStore.swift:170`).
+  - B22 — Indentation de `distinctWaits` (`ICloudSurvey.swift:48`).
+  - B23 — Double calcul des instantanés (`ICloudSurvey.swift:149, 166`).
+  - B31 — `debugFlags` écrite à la main (`LaunchOptions.swift:45-47 ; PublicationSetupTests.swift:151-161`).
+  - C37 — `_FinDuCertificat` dans le dict du profil (`publication.py:88, 376, 417`).
+  - D4 — Commentaire de test brouillé (`SnapshotBuilderTests.swift:131`).
+  - D9 — Liaison `home` qui masque la propriété de la suite (`PublicationPlannerTests.swift:163, 168`).
+  - D10 — Nom de `theDigestIgnoresTheComputationTime` (`PublicationPlannerTests.swift:132`).
+  - D26 — Concaténation inutile (`CloudKitStoreTests.swift:240`).
+  - m4 — Signe d'attente : `!` et repli mort (`TimelineView.swift:86`).
+  - m5 — `.secondary` hiérarchique devenu `Color.secondary` (`Signes.swift:68, 76 ; TimelineView.swift:105`).
+  - m19 — `construire.sh` : fichier temporaire hors `trap` (`iPhone/construire.sh:74, 86 ; 29`).
+  - m24 — Noms d'enregistrement en dur dans `captures.sh` (`iPhone/captures.sh:17-20`).
+  - F3c — Réserve « 00 minutes » liée à la région `fr` sans commentaire (`iPhone/project.yml:100`).
+  - F2 — `try?` inutilisé, `JournalFichier.swift:42` (`Sources/JalonsLecture/JournalFichier.swift:42`).
+  - F6 — `FinDeToucher` tenu par convention (`iPhone/Jalons/JalonsiPhoneApp.swift:111-124`).
+  - G14-5 — Mineur hérité 5 : mémoire de `apres` sans note de conception (`JalonsCore/DecideurSuivi.swift:118-128`).
+  - G14-21 — Mineur hérité 21 : `Liens.swift` à renommer (`iPhone/Jalons/Liens.swift:8`).
+  - G14-26 — Mineur hérité 26 : `LigneEtat.ancienne` inutilisé, durée maximale en dur (`VuesActivite.swift:55, 21 ; JalonsCore/Suivi.swift:7`).
+  - G14-27 — Mineur hérité 27 : double coche dans la fini dépliée (`VuesActivite.swift:19, 95`).
+  - G12 — Texte historique du plan 6a (Tâche 7) (`docs/superpowers/plans/2026-12-08-jalons-iphone-phase-6a-activite-en-direct.md:1015`).
