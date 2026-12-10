@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import JalonsCore
 import JalonsSnapshot
 
 /// Le branchement de la publication iCloud dans l'app : droits, identité, verrou, magasin, éditeur.
@@ -18,7 +19,8 @@ enum PublicationSetup {
                      presence: () -> PresenceMac = {
                          PresenceMac(inactivite: PresenceMac.inactiviteSysteme, verrouillee: PresenceMac.sessionVerrouillee)
                      },
-                     reglages: UserDefaults = .standard)
+                     reglages: UserDefaults = .standard,
+                     entree: @escaping @MainActor (AppModel) -> PublicationInput? = { $0.publicationInput })
         -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?, alertes: AlertesMac?) {
         // Ordre fixe : aucun refus n'appelle `store()`, qui crée un `CKContainer` et ferait planter un processus sans droits.
         guard options.publishes else {
@@ -36,13 +38,15 @@ enum PublicationSetup {
                           "une autre Jalons publie déjà")
         }
         let magasin = store()
+        // L'entrée du modèle, lue la même pour les alertes, l'éditeur et le suivi ; `entree` ne sert qu'aux tests.
+        let lire: @MainActor () -> PublicationInput? = { [weak model] in model.flatMap { entree($0) } }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         // Les alertes naissent après tous les gardes, avant l'éditeur qui publie leur alerte voulue.
         let alertes = AlertesMac(presence: presence(), mac: mac, home: home,
-                                 input: { [weak model] in model?.publicationInput }, reglages: reglages,
+                                 input: lire, reglages: reglages,
                                  journal: journal)
         let publisher = ICloudPublisher(store: magasin, mac: mac, home: home,
-                                        input: { [weak model] in AlertesMac.avecAlerte(model?.publicationInput, alertes.voulue) },
+                                        input: { AlertesMac.avecAlerte(lire(), alertes.voulue) },
                                         journal: journal, window: window, holding: held)
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak publisher] _ in
             MainActor.assumeIsolated { publisher?.accountChanged() }
@@ -50,7 +54,7 @@ enum PublicationSetup {
         publisher.start()
         // Le suivi naît après l'éditeur, avec le même magasin : aucun refus n'en crée un.
         let suivi = SuiviEnDirect(lecteur: magasin, envoyeur: envoyeur(), cle: cle, equipe: equipe, mac: mac, home: home,
-                                  input: { [weak model] in model?.publicationInput }, journal: journal)
+                                  input: lire, journal: journal)
         suivi.start()
         alertes.start()
         return (publisher, nil, suivi, alertes)

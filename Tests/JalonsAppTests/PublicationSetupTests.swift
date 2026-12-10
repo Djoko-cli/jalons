@@ -2,6 +2,7 @@ import AppKit
 import CloudKit
 import Foundation
 import JalonsCore
+import Observation
 import Testing
 @testable import Jalons
 
@@ -20,6 +21,23 @@ private final class Calls {
     let fake = FakePublicationStore()
     var heldLock: PublicationLock?
     let envoyeur = FakeEnvoyeurAPNs()
+    var presenceFaite: PresenceMac?
+}
+
+/// L'entrée que le montage lit à la place de celle du modèle : un objet observable, réglé depuis le test.
+@MainActor @Observable
+private final class Source {
+    var input: PublicationInput?
+}
+
+/// L'inactivité que le système dirait, réglée depuis le test et lue depuis n'importe quel fil.
+private final class Inactivite: @unchecked Sendable {
+    private let verrou = NSLock()
+    private var secondes: TimeInterval = 0
+    var valeur: TimeInterval {
+        get { verrou.withLock { secondes } }
+        set { verrou.withLock { secondes = newValue } }
+    }
 }
 
 @MainActor
@@ -53,7 +71,8 @@ private final class Bench {
     /// `make` avec des paramètres factices ; `entitlements`, `identity` et `lock` se règlent. `window` vaut 3 s, la
     /// valeur sur laquelle ces tests sont calés, indépendante de la fenêtre de production.
     func make(arguments: [String] = ["Jalons"], entitlements: String? = nil, identity: String? = "mac-0000000000000001",
-              lockHeldElsewhere: Bool = false, window: Duration = .seconds(3))
+              lockHeldElsewhere: Bool = false, window: Duration = .seconds(3), source: Source? = nil,
+              inactivite: Inactivite? = nil)
         -> (publisher: ICloudPublisher?, offLine: String?, suivi: SuiviEnDirect?, alertes: AlertesMac?) {
         let calls = self.calls
         let reglages = self.reglages
@@ -68,10 +87,12 @@ private final class Bench {
             envoyeur: { calls.envoyeur },
             presence: {
                 calls.presence += 1
-                return PresenceMac(inactivite: { 400 }, verrouillee: { false }, notifications: NotificationCenter(),
-                                   intervalle: .seconds(3600))
+                let presence = PresenceMac(inactivite: { inactivite?.valeur ?? 400 }, verrouillee: { false },
+                                           notifications: NotificationCenter(), intervalle: .seconds(3600))
+                calls.presenceFaite = presence
+                return presence
             },
-            reglages: reglages)
+            reglages: reglages, entree: { [source] model in source.map { $0.input } ?? model.publicationInput })
         if let publisher = result.publisher { publishers.append(publisher) }
         if let suivi = result.suivi { suivis.append(suivi) }
         if let alertes = result.alertes { alertesFaites.append(alertes) }
@@ -228,6 +249,52 @@ private func input(notices: [String] = []) -> PublicationInput {
         #expect(bench.details(of: "alertes") == ["aucune"])
         try await Task.sleep(for: .milliseconds(400))
         #expect(bench.calls.fake.records[nom] == nil)
+    }
+
+    /// Bout en bout : Djoko s'absente, une attente devient due, et l'éditeur publie l'alerte voulue ; l'attente se règle,
+    /// et il la retire. Le déclencheur est le dernier fait à arriver (la présence), et la demande se lit dans le magasin.
+    @Test func aWantedAlertThatChangesAsksForAPublication() async throws {
+        let bench = try Bench()
+        defer { bench.tearDown() }
+        let source = Source()
+        let inactivite = Inactivite()
+        let place = WaitPlace(repository: "/depot-fictif-a", copyRoots: ["/depot-fictif-a"], plansByCopy: [:])
+        let fiche = PublicationSource(path: "/maison-fictive/anna/Dev/depot-a/a.md", state: .failed(.noSpecChosen),
+                                      place: place, watchUnavailable: false)
+        func entree(attente: Bool) -> PublicationInput {
+            // Une attente de cinq minutes : due dès que Djoko est absent.
+            let depuis = Date().addingTimeInterval(-300)
+            let waits = attente ? [fiche.path: [Wait(sessionID: "session-1", sessionTitle: "Session fictive",
+                                                     kind: .question("Question fictive ?"), since: depuis, plan: nil,
+                                                     turn: "tour-1")]] : [:]
+            return PublicationInput(sources: [fiche], layout: WaitBoard.Layout(waits: waits, pointers: [:]),
+                                    sessionsNotices: [], sessionsComplete: true, now: Date())
+        }
+        func alertesPubliees() -> [String] { bench.calls.fake.records.values.filter { $0.kind == .alerte }.map(\.name) }
+        source.input = entree(attente: true)
+        let result = bench.make(window: .milliseconds(50), source: source, inactivite: inactivite)
+        let alertes = try #require(result.alertes)
+        let publisher = try #require(result.publisher)
+        let presence = try #require(bench.calls.presenceFaite)
+        // Djoko est devant : la feuille se publie, aucune alerte.
+        try #require(await eventually(.seconds(8)) { bench.calls.fake.applyCount >= 1 })
+        #expect(alertesPubliees().isEmpty)
+        #expect(alertes.voulue == nil)
+        let avant = bench.calls.fake.applyCount
+        // Il s'absente : c'est le dernier fait, l'attente est déjà due.
+        inactivite.valeur = 400
+        presence.relever()
+        try #require(await eventually(.seconds(8)) { alertesPubliees().count == 1 })
+        let voulue = try #require(alertes.voulue)
+        #expect(alertesPubliees() == [voulue.nom])
+        #expect(bench.calls.fake.applyCount > avant)
+        // L'attente se règle : l'alerte tombe, et la publication suivante la retire.
+        let apres = bench.calls.fake.applyCount
+        source.input = entree(attente: false)
+        try #require(await eventually(.seconds(8)) { alertesPubliees().isEmpty })
+        #expect(alertes.voulue == nil)
+        #expect(bench.calls.fake.applyCount > apres)
+        withExtendedLifetime(publisher) {}
     }
 
     @Test func aMissingEntitlementNeverBuildsTheStore() throws {
