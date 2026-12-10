@@ -359,7 +359,7 @@ Table de scénarios, reprise en tests (secondes ; Djoko absent sauf mention ; «
 | I. D', puis W1 et W2 réglées à 400 | `courante` nil : l'alerte s'efface |
 | J. W1 à 0 (S à 120), W2 à 1 100 | S à 1 220, compte 2 (1 220 − 120 = 1 100 ≥ 900) |
 
-- [ ] **Étape 1 : écrire les tests, rouges.**
+- [x] **Étape 1 : écrire les tests, rouges.**
   - un test par ligne de la table : `scenarioA…` à `scenarioJ…` (noms complets choisis par l'implémenteur, la lettre en
     tête) ;
   - `presentNothingIsAnnounced` ;
@@ -379,8 +379,8 @@ Table de scénarios, reprise en tests (secondes ; Djoko absent sauf mention ; «
   - `theAlertNameCarriesItsCreationMilliseconds` (`RecordNaming`).
 
   Commit, bilan rouge.
-- [ ] **Étape 2 : implémenter**, puis la suite verte.
-- [ ] **Étape 3 : mutations**, une ligne par règle numérotée et par borne. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte.
+- [x] **Étape 3 : mutations**, une ligne par règle numérotée et par borne. Au moins :
   - `>=` changé en `>` aux trois bornes ;
   - niveau toujours `actif` ;
   - attentes jeunes comptées ;
@@ -388,7 +388,7 @@ Table de scénarios, reprise en tests (secondes ; Djoko absent sauf mention ; «
   - lecture incomplète ignorée ;
   - règle 6 retirée ;
   - la plus ancienne au lieu de la plus récente.
-- [ ] **Étape 4 : commit.**
+- [x] **Étape 4 : commit.**
 
 ### Tâche 3 : la présence et les alertes sur le Mac (`Sources/Jalons`)
 
