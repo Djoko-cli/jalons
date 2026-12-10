@@ -660,9 +660,9 @@ Une ligne de table de mutations par item de comportement. Suite verte à la fin 
 
 Items retenus au tri du 11/12/2026 (Tâche 5) :
 
-- [ ] **C33** — Profil lu à deux moments (`publication.py:725, 759, 771 (446-456)` à `4b73b30`) : Si le fichier change entre les lectures, le profil contrôlé n'est pas celui qui est embarqué (petit).
-- [ ] **C36** — Un seul certificat exigé (rotation) (`publication.py:395` à `4b73b30`) : Une rotation de certificat (profil à deux certificats) refuse la publication (petit).
-- [ ] **C38** — `PROFIL_APPROVISIONNEMENT` non exportée ignorée sans message (`publication.py:724 ; publier.sh:12` à `4b73b30`) : Une variable oubliée donne le profil par défaut sans un mot (petit).
+- [x] **C33** — Profil lu à deux moments (`publication.py:725, 759, 771 (446-456)` à `4b73b30`) : Si le fichier change entre les lectures, le profil contrôlé n'est pas celui qui est embarqué (petit).
+- [x] **C36** — Un seul certificat exigé (rotation) (`publication.py:395` à `4b73b30`) : Une rotation de certificat (profil à deux certificats) refuse la publication (petit).
+- [x] **C38** — `PROFIL_APPROVISIONNEMENT` non exportée ignorée sans message (`publication.py:724 ; publier.sh:12` à `4b73b30`) : Une variable oubliée donne le profil par défaut sans un mot (petit).
 
  Même méthode que la Tâche 6. Les tests Python passent par
 `env -i PATH=/usr/bin:/bin HOME="$HOME" python3 -m unittest discover -s scripts/tests -p 'test_*.py'`.
