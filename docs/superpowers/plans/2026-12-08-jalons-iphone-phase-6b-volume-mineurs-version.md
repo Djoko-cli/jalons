@@ -264,7 +264,7 @@ Elle prouve, avant toute construction :
   L'argument `-temoinAlerteFin` efface le fichier du jeton et les `Alerte` témoins de l'environnement de la
   construction, et l'écrit au journal. L'extension témoin lit `niveau` dans les champs de la charge et pose `.passive`
   pour `passif`. `verifier.sh` au code 0, commit.
-- [ ] **Étape 3 (Djoko) : E1, le schéma.**
+- [x] **Étape 3 (Djoko) : E1, le schéma.**
   - `construire.sh --development` puis `-temoinAlerte` : `enregistrement=enregistre abonnement=enregistre` en
     Development.
   - Console CloudKit : *Deploy Schema Changes* (`Alerte` et ses sept champs). Djoko y retire aussi l'abonnement
