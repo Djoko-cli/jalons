@@ -367,7 +367,7 @@ final class SuiviEnDirect {
         switch probleme {
         case .absente: ("absente", "clé APNs absente")
         case .plusieurs: ("plusieurs", "plusieurs clés APNs, une seule attendue")
-        case .droits: ("droits", "clé APNs aux droits trop ouverts (600 ou 400 attendus)")
+        case .droits: ("droits", "clé APNs aux droits trop ouverts (600 ou 400 attendus, sans ACL qui accorde)")
         case .illisible: ("illisible", "clé APNs illisible")
         }
     }
