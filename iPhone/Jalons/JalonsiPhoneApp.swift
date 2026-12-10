@@ -22,6 +22,7 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Journal.partage.ecrire("lancement", "mode=\(Composition.arguments.fixture == nil ? "normal" : "fixture")")
         UNUserNotificationCenter.current().delegate = DelegueNotifications.partage
+        TemoinAlerte.lancerSiDemande() // Témoin de la Tâche 1 du plan 6b, retiré à la Tâche 4.
         application.registerForRemoteNotifications()
         Task {
             let actives = Composition.reglageNotifications
@@ -43,6 +44,7 @@ final class DelegueApp: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         // Le jeton lui-même n'est jamais écrit : seule sa taille.
         Journal.partage.ecrire("push-enregistre", "octets=\(deviceToken.count)")
+        if TemoinAlerte.demande { TemoinAlerte.ecrireJeton(deviceToken) } // Témoin du plan 6b, retiré à la Tâche 4.
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
