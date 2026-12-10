@@ -53,7 +53,7 @@ indiquée.
 | Heure des widgets | Chaque widget montre l'heure de ses données, en orange avec le triangle au-delà de 1 h | Phase 5, au banc |
 | Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
 | Mêmes signes qu'au Mac | Mêmes glyphes et mêmes couleurs pour un même état | Phase 4, captures côte à côte |
-| Activité en direct | N'apparaît que si Djoko la demande ; dit « t'attend » dès qu'une attente du plan naît, reprend si elle se règle en moins de 2 min, finit sinon ; finit aussi d'elle-même au plan fini et à 7 h 50 ; reste 15 min sur l'écran verrouillé après sa fin ; son heure passe à l'orange 1 h après le dernier envoi du Mac | Phase 6a, au banc |
+| Activité en direct | N'apparaît que si Djoko la demande ; dit « t'attend » dès qu'une attente du plan naît, reprend si elle se règle en moins de 2 min, finit sinon ; finit aussi d'elle-même au plan fini et à 7 h 50 ; reste 15 min sur l'écran verrouillé après sa fin ; son heure passe à l'orange 1 h après le dernier envoi du Mac | Phase 6a, au banc (09/12/2026, vérifications du 10/12/2026 : « Risques ») |
 
 La disparition de la notification d'une attente résolue est un choix perçu, confirmé par Djoko à la validation (29/11).
 Le délai des widgets pour une attente résolue est le choix de Djoko du 07/12/2026 (N1 du plan de la phase 5). La spec
@@ -64,6 +64,16 @@ Le volume des notifications est le choix de Djoko du 08/12/2026 (D5 du plan 6b).
 07/12, après 85 en quatre heures, pour quatre raisons à la fois : des « à relire » inutiles, des attentes brèves, sa
 présence devant le Mac, trop de sessions en même temps. Les durées et la disparition de l'Activité sont ses choix du même
 jour (D1 à D3 du plan 6a).
+
+Ce que le banc de la phase 6a a montré à Djoko (09/12/2026 sur son iPhone, corrections vérifiées le 10/12/2026 ; mesures
+et sources en « Risques ») : l'Activité apparaît aussitôt et suit une case cochée en moins d'une minute, cinq fois sur
+cinq, dans les cinq états de l'iPhone essayés ; une rafale de 15 bascules arrive sans refus ; « t'attend » puis la fin à
+2 min, l'attente brève qui n'ouvre rien, la fin au plan fini, l'arrêt du suivi et l'interrupteur coupé se lisent comme
+la spec le dit. Le banc a aussi montré trois écarts, tous corrigés : la Dynamic Island rognait l'anneau et les textes
+(des marges intérieures les rendent), une tuile finie du suivi précédent restait au-dessus de la nouvelle (une seule
+tuile désormais), et suivre un plan dont l'attente durait déjà finissait aussitôt (D9). Ce que le banc n'a pas touché
+reste **supposé** : la disparition d'une tuile finie 15 min après sa fin (D3), l'orange d'une heure ancienne par le
+chemin réel, et l'alerte d'un « Suivre » qui échoue.
 
 ## Contraintes
 
@@ -391,6 +401,17 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     Mac ; il envoie en priorité 10 au changement de tâche, de phase ou d'étape et à chaque fin, en priorité 5 quand seules
     les cases changent et toutes les 20 min sans changement *(D8)* ; l'état initial vient de l'instantané publié, par la
     même fonction que celle du Mac.
+- **Constaté au banc** (phase 6a, 09/12/2026, sur l'iPhone de Djoko, puis vérifications du 10/12/2026) :
+  - la Dynamic Island rognait l'anneau de la compacte (côté capteur) et « Mac à » et « n/n » de la dépliée (coins
+    arrondis) : des marges intérieures à la compacte et à la dépliée les dégagent, et Djoko les a vues tenues sur les
+    quatre vues (compacte, minimale, dépliée, écran verrouillé) ;
+  - l'alerte d'un « Suivre » qui échoue a pour titre « Le suivi n'a pas pu démarrer », et pour raison « L'Activité en
+    direct a été refusée. Autorise-la dans les Réglages de l'iPhone. » ou « Le plan est introuvable dans l'état publié
+    par le Mac. » ; le texte de refus couvre toute erreur de la demande d'Activité, pas seulement le refus de Djoko
+    (distinguer les deux : backlog) ;
+  - quand les Activités sont refusées dans les Réglages, le menu n'offre plus les plans mais l'entrée « Activités en
+    direct refusées » : l'alerte ne sort que sur une erreur rare d'iOS au démarrage ou un état introuvable, qu'aucun
+    geste ne provoque. Elle est couverte par les tests, **supposée** sur l'appareil.
 
 ### 7. Signature et publication
 
@@ -531,12 +552,49 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - l'inactivité du Mac et le verrou de session se lisent sans autorisation.
 - **Supposé** : une extension de service qui pose `interruptionLevel = .passive` rend la notification silencieuse ; à
   constater à la Tâche 1 du plan 6b, avant la règle du volume.
-- **Supposé** : la case cochée sur le Mac paraît sur l'écran verrouillé en moins d'une minute, par une push de priorité
-  10 ; à mesurer au banc du plan 6a.
+- **Constaté** (banc de la phase 6a, 09/12/2026) : la case cochée sur le Mac paraît sur l'écran verrouillé en moins
+  d'une minute, par une push de priorité 10 (c'était supposé avant le banc) ; mesures au paragraphe suivant.
 - **Constaté** (Apple, « Displaying live data with Live Activities », lu le 08/12/2026) : une Activité vit 8 h au plus,
   puis reste jusqu'à 4 h de plus sur l'écran verrouillé. Si le Mac dort à 7 h 50 et que l'app ne tourne pas, la fin
   vient donc d'iOS à 8 h, et l'Activité peut rester jusqu'à 4 h à son dernier état, son heure en orange ; l'app la
   termine à son prochain lancement ou retour au premier plan (plan 6a, I4).
+- **Constaté** (banc de la phase 6a, 09/12/2026, iPhone de Djoko, candidate 0.7.0-candidate-1 ; sources : `publication.log`
+  du Mac, journal de l'app, journal système filtré, lectures de Djoko ; verdict du banc et registre du plan 6a, Tâche 9) :
+  - apparition : demande lue 5 s après le démarrage, premier envoi accepté 6,4 s après ;
+  - case cochée sur le Mac, envoi accepté 5,4 / 5,2 / 6,4 / 6,9 / 7,0 s plus tard ; réception dans la seconde de
+    l'envoi ; lecture de Djoko conforme cinq fois sur cinq (fermée verrouillé, arrière-plan verrouillé, arrière-plan
+    déverrouillé, premier plan, fermée déverrouillé) ;
+  - rafale de 15 bascules en 28 min : 15 envois acceptés, priorité 5 pour les 8 changements de cases seules, priorité 10
+    pour les 7 changements de tâche, aucun refus ni rationnement, état final relu à l'écran ; Djoko n'a pas regardé
+    l'iPhone pendant la rafale, la livraison des mises à jour intermédiaires est prouvée par les journaux seulement ;
+  - battement : envoyé 20 min 5 s après le dernier envoi, priorité 5, accepté ; l'heure « Mac à » de l'écran verrouillé
+    avance ;
+  - attente (D9) : fin envoyée 1 min 57 s après « t'attend », l'île vidée, l'écran verrouillé gardant « t'attend » ;
+    une attente brève revient à la ligne habituelle 26 s après la réponse, sans fin ; le maintien de 15 min sur l'écran
+    verrouillé n'a pas été relevé (fins par attente et par plan fini) ;
+  - passage d'un plan à l'autre : une seule tuile, l'ancienne Activité retirée 30 ms après le démarrage de la nouvelle,
+    sans « demande absente » entre les deux ; plan fini : fin envoyée 12,9 s après les cases ;
+  - arrêt du suivi : « demande absente » lue 1,6 s et 16,9 s après (attendu : moins de 70 s) ; interrupteur coupé :
+    12,2 s après ;
+  - clé APNs absente : menu du Mac « Activité en direct : clé APNs absente » ; clé rendue, envoi accepté 47 s après ;
+    droits 600 et dossier 700 avant et après ;
+  - aucun plantage de Jalons, sur l'iPhone comme sur le Mac ; 0 jeton et 0 JWT dans les trois journaux, un témoin planté
+    retrouvé dans chacun.
+- **Constaté** (vérifications du 10/12/2026, candidate 2 du Mac, tête `3f64427`, registre du plan 6a, après le banc) :
+  - attente déjà née (D9) : fin envoyée 121,6 s après le début du suivi, l'attente ayant alors près de 6 min ; l'ancienne
+    règle aurait fini à la première évaluation ; Djoko a vu l'île se vider à l'heure attendue ;
+  - une seule tuile : au nouveau suivi, la tuile « t'attend » finie a disparu (l'app l'a relevée à l'état fini avant le
+    retrait) ; l'ancien retrait au bout de 15 min n'est pas ce qu'on a vu ;
+  - marges : Djoko voit l'anneau entier et « 2/2 » avec sa marge à la compacte, rien de rogné sur les quatre vues.
+- **Constaté** (banc de la phase 6a) : le test `DebugCaptureTests.theCaptureOfALongRoadmapShowsItWhole` échoue aussi sur
+  la base du plan (2033bc7), avec les mêmes constats (largeur 352 au lieu de 360) : fragilité préexistante liée à
+  l'environnement d'affichage ; un rouge de ce seul test se juge contre la base.
+- **Supposé** (non touché par le banc de la phase 6a) :
+  - la disparition d'une tuile finie 15 min après sa fin (D3) ;
+  - le chemin réel de l'heure ancienne (orange et triangle une heure après le dernier envoi) : décision de Djoko, « E2
+    suffit » ; prouvée par l'essai E2, le test du Mac (`theStaleDateIsOneHourAfterTheSending`) et la galerie ;
+  - l'alerte d'un « Suivre » qui échoue (aucun geste ne la provoque) ;
+  - la compacte d'une attente ancienne de plus d'une heure (ni triangle ni orange) : improbable depuis la fin à 2 min.
 
 ## Laissé au constructeur
 

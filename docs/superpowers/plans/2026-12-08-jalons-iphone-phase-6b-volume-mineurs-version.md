@@ -563,6 +563,7 @@ sources :
 - phase 3 : `.superpowers/sdd/2026-12-03-jalons-iphone-phase-3-publication/mineurs-a-la-tete.md`, lignes 1 à 38, à lire
   par `masquer` ;
 - phases 4 et 5 : `docs/BACKLOG.md`.
+- phase 6a : `docs/BACKLOG.md`, section « Phase 6a de l'iPhone : reste du banc et mineurs reportés (10/12/2026) ».
 
 **A. Éditeur, planificateur, magasin, verrou (Mac)**
 - 6 : un `publishedAt` nil à digest égal, sans test ;

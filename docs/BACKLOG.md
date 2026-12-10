@@ -237,3 +237,76 @@ l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, g
 - **Toucher d'une notification.** L'appel unique de la complétion tient par convention (`FinDeToucher`), pas par le type ;
   le réveil de fond n'a pas de sonde de fil (son isolation se lit dans le code).
 - **m25.** Captures deux-mac et injoignable sans le cas « finie » (fixture seule).
+
+## Phase 6a de l'iPhone : reste du banc et mineurs reportés (10/12/2026)
+
+**Statut :** à reprendre avec le plan 6b (sa Tâche 5 trie ces mineurs) ou la prochaine version. Aucun ne change ce que
+l'Activité en direct montre à Djoko dans l'usage courant. Sources : verdict du banc du 09/12, vérifications du 10/12,
+registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
+
+- **Questions invisibles pour Jalons.** Une question posée par une carte à boutons (AskUserQuestion) laisse le tour
+  ouvert : ni résumé ni statut dans la fiche, alors que l'app montre la session en attente (relevé du banc ; antérieur
+  à 6a). Djoko a décidé le 10/12 que le plan 6b l'étudie. Relevé le 10/12 (vérification M6) : une question écrite à
+  laquelle l'app ajoute ses boutons (champ `answerBox` de la fiche) devient une relecture quand la fiche porte aussi
+  une boîte de fin de tour sans question, et s'éteint dès que Djoko ouvre la session ; l'app la montre alors
+  « inactive », comme Jalons. Jalons ne lit pas `answerBox` (6 fiches sur 202 depuis le 04/12).
+- **M8, texte de refus trop large.** Le texte « Autorise-la dans les Réglages de l'iPhone » couvre toute erreur de
+  `Activity.request` (limite atteinte, attributs trop gros, état initial mal formé), pas seulement le refus de Djoko ;
+  distinguer `ActivityAuthorizationError.denied` du reste. Reporté aux mineurs du plan 6b (décision du contrôleur après
+  le banc). Le code de l'erreur reste au journal.
+- **Double dépôt du jeton.** À l'ouverture de l'app, deux réconciliations qui se chevauchent déposent deux fois le même
+  jeton (second dépôt identique quelques secondes après le premier ; sans effet visible, banc du 09/12).
+- **Plantages des widgets au simulateur.** Créer un `CKContainer` sans droit iCloud (construction non signée, simulateur)
+  plante l'extension (`FournisseurJalons.getTimeline` puis `CloudKitSourceZone.init`) : 26 rapports la nuit après le banc (travail d'un correcteur) ;
+  préexistant (six rapports le 08/12), absent de l'iPhone.
+- **Test de capture de la frise entière.** `DebugCaptureTests.theCaptureOfALongRoadmapShowsItWhole` échoue aussi sur la
+  base du plan (largeur 352 au lieu de 360), selon l'environnement d'affichage ; un rouge de ce seul test se juge
+  contre la base.
+- **Attente ancienne dans la compacte.** Pour une attente (étape qui porte un signe), la compacte n'a ni triangle ni
+  orange ; atteignable seulement si l'attente dure plus d'une heure, ce que la fin à 2 min rend improbable
+  (re-relecture ; compacte ancienne hors attente corrigée par I2). Largeur réelle de la compacte avec son triangle :
+  vue au banc des marges, non mesurée.
+- **Jetons en `String` nus.** `SuiviEnDirect.jetonConnu` et `ModeleActivite.jetons` restent sans masque à l'impression
+  ni au `dump` (seuls `DemandeSuivi` et `MemoireSuivi` sont masqués : M7).
+- **M9.** Une lecture CloudKit de `suivi` par fenêtre d'entrée (une par 10 s au plus), en plus de la relecture de 60 s,
+  même option coupée : jusqu'à 7 lectures par minute quand les fiches bougent (borne tirée du code, non mesurée).
+  Réutiliser une lecture de moins de 60 s qui dit `absente`.
+- **M10.** Un point d'accent sur un anneau à 0 % (galerie, Activité introuvable) ; comparer d'abord au rendu de
+  `AnneauDAvancement` à 0 % dans les widgets.
+- **Dates d'un autre jour.** Deux formes datées coexistent (`Wording.heureDatee` et `Pied.swift`), donc la règle « même
+  jour » est écrite deux fois ; la ligne « Publication iCloud en échec depuis » du Mac (`ICloudPublisher.clock`) écrit
+  encore l'heure sans la date, défaut antérieur à la branche, reporté au plan 6b. Dans l'Activité, `maintenant` est
+  évalué à la construction de la vue : une Activité ancienne qui passe minuit affiche l'heure sans date.
+- **Tests de la correction C.** Le retrait ActivityKit de `suivre` (l'application de la liste des Activités affichées)
+  n'est testé que par sa fonction pure `retraitsAuNouveauSuivi` (le code de l'app de l'iPhone n'a pas de test) ; une
+  aide de test « attente née à tel écart du début » remplacerait les `debutIl: 500` (le helper `decide(attente:)` compte
+  l'attente depuis l'instant, piège pour D9). Pas de test d'égalité de `calculeLe` dans `etatDeFin` (choix invisible,
+  décision du contrôleur : à égalité, l'état lu et le contenu viennent du même calcul).
+- **Texte historique du plan 6a.** La description de la Tâche 7 du plan dit encore « puis termine l'ancienne
+  (immédiate) » ; D3, D9 et V2, qui font référence, sont à jour (décision du contrôleur : laissé tel quel).
+- **Environnement APNs.** `JalonsEnvironnementAPNs` vaut `development` pour toutes les configurations : juste pour
+  l'app installée par Xcode ou par le réseau local, comme au banc (demandes lues « development », envois acceptés) ;
+  **supposé** pour toute autre installation, que le banc n'a pas touchée.
+- **Mineurs hérités laissés** (relecture finale, section H, avec sa raison par ligne) : test des 4 Ko sans caractère que
+  JSON échappe (2) ; 403 sans raison classé en clé (3) ; littéral « eyJ1 » trop court (4) ; mémoire de `apres` sans
+  note de conception (5) ; horloge qui recule contre la garde des 20 min (6, M4) ; propriétaire de la clé sans test (7,
+  M5) ; défauts `.ephemeral` et 15 s sans test (8, M6) ; ACL étendues non lues, dossier créé neuf par l'installation
+  et `ls -led` jamais relevé au banc, donc **supposé** (9, M8) ; clé SEC1 acceptée (10, M9) ; refus `corps`,
+  `signature` et `taille` réécrits à chaque évaluation (11) ; JWT non refait sur un changement d'équipe seul (12) ;
+  `lireSuivi` sans test (13) ; fenêtre de 700 ms de `aCheckedTaskIsSentAfterTheWindow` (14) ; `self` tenu pendant le
+  sommeil de la boucle de relecture (15) ; `deposer` sans contrôle « vivante » (16) ; réglage inopérant en `-fixture`
+  (17) ; chemin ActivityKit de la panne de dépôt sans test (18) ; `Liens.swift` à renommer (21) ; lien de l'Activité
+  par interpolation sans aller-retour avec `Liens` (22) ; contrôle orange de `captures.sh` qui ne prouve pas le
+  triangle (24) ; fixtures manquantes, dont un titre de 240 octets multi-octets (25) ; `LigneEtat`, paramètre
+  `ancienne` inutilisé et durée maximale en dur (26) ; double coche de la fini dépliée (27). Numéros de
+  `mineurs-a-la-tete.md`.
+- **Non observé sur l'appareil (supposé).** La disparition d'une tuile finie 15 min après sa fin (D3) et le maintien
+  de 15 min des fins par attente et par plan fini ; le chemin réel de l'heure ancienne (décision de Djoko, « E2
+  suffit ») ; l'alerte M8, qu'aucun geste ne provoque ; les mises à jour intermédiaires de la rafale (Djoko n'était
+  pas devant l'iPhone). Non relevé dans le registre lu : la réémission du jeton à la relance de l'app avec une Activité
+  vivante, et ce que le Mac lit d'une Activité balayée à la main app fermée (`refus classe=jeton` ou envois jusqu'à la
+  durée maximale) : à constater au prochain essai.
+- **Instruments du banc.** La capture du journal système (`idevicesyslog`) s'est figée 14 min sans alerte au banc
+  (observation 0413) et a été relancée par câble ; le toucher de l'Activité n'a daté aucun regard (la réception et les
+  réponses de Djoko en tiennent lieu). Un guetteur relancé après le passage de l'app en arrière-plan double le suivi sans
+  effet.
