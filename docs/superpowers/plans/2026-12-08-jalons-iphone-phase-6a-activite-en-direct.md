@@ -1249,5 +1249,5 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
   - `git -C ~/Dev/jalons merge --ff-only activite-en-direct`, ou un rebasage soumis à Djoko ;
   - les suites sur `main` : six bilans, Python, `verifier.sh` ;
   - le balayage d'anonymat de chaque commit à pousser, le garde `pre-push`, `git push`.
-- [ ] **Étape 4 : passage à 6b.** Registre clos, coût mesuré des agents donné à côté de l'estimé ; le plan 6b part dans
+- [x] **Étape 4 : passage à 6b.** Registre clos, coût mesuré des agents donné à côté de l'estimé ; le plan 6b part dans
   la même session (`~/.claude/CLAUDE.md`, « Une phase de plan, une seule session »).
