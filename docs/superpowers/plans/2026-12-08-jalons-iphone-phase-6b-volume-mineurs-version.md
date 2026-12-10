@@ -436,7 +436,7 @@ Règles :
   - `alertes | alerte niveau=<…> nombre=<N> enregistrement=<nom>` quand `courante` change ;
   - `alertes | aucune` quand elle tombe.
 
-- [ ] **Étape 1 : écrire les tests, rouges.**
+- [x] **Étape 1 : écrire les tests, rouges.**
   - `thePresenceFollowsTheLockAtOnce` : une notification distribuée postée sur le centre injecté ;
   - `thePresenceTurnsAbsentAtThreeHundredSeconds` ;
   - `aWaitBecomesAnAlertTwoMinutesLaterWhenAbsent` ;
@@ -450,8 +450,8 @@ Règles :
   - `theAlertsStartOnlyAfterEveryGuard`.
 
   Commit, bilan rouge.
-- [ ] **Étape 2 : implémenter**, puis la suite verte.
-- [ ] **Étape 3 : mutations**, une ligne par règle. Au moins :
+- [x] **Étape 2 : implémenter**, puis la suite verte.
+- [x] **Étape 3 : mutations**, une ligne par règle. Au moins :
   - présence lue sans le verrou ;
   - mémoire non relue au départ ;
   - alerte réécrite au battement ;
