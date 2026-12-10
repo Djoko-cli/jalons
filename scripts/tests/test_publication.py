@@ -101,12 +101,16 @@ class FauxOutils(publication.Outils):
     def __init__(self, env=None, identites=None, emetteur=EMETTEUR, retrait_rate=False, ressources=None,
                  signature=b'signature', notarisation=NOTARISATION_ACCEPTEE, echec_signature=None,
                  droits=None, echecs=None, entrees_zip=None, version_code='0.6.0', arbre='', profil=None,
-                 fin_certificat=FIN_CERTIFICAT, maintenant=MAINTENANT, alterer_profil=False):
+                 fin_certificat=FIN_CERTIFICAT, maintenant=MAINTENANT, alterer_profil=False, fins_certificats=None,
+                 apres_cms=None):
         super().__init__(env)
         self.appels = []
         self.profil = profil_essai() if profil is None else profil   # ce que rend security cms -D -i
         self.fin_certificat = fin_certificat    # ce que rend openssl x509 -enddate
         self.instant = maintenant               # l'instant que rend maintenant()
+        self.fins_certificats = fins_certificats or {}   # contenu DER d'un certificat -> sa fin (sinon fin_certificat)
+        self.apres_cms = apres_cms              # appelé après chaque lecture du profil par security cms (le fichier change)
+        self.contenus_cms = []                  # le contenu du fichier que security cms a lu, à chaque appel
         self.alterer_profil = alterer_profil    # signer le paquet altère le profil embarqué (une panne simulée)
         self.droits_signes = {}                 # les droits que la dernière signature a reçus (fichier --entitlements)
         self.droits_vus = []                    # le contenu du fichier de droits, à chaque signature
@@ -187,7 +191,12 @@ class FauxOutils(publication.Outils):
 
     def _security(self, cmd):
         if cmd[1] == 'cms':
-            return self.rendre(0, plistlib.dumps(self.profil).decode())
+            with open(cmd[-1], 'rb') as f:
+                self.contenus_cms.append(f.read())
+            sortie = plistlib.dumps(self.profil).decode()
+            if self.apres_cms:
+                self.apres_cms()
+            return self.rendre(0, sortie)
         if cmd[1] == 'find-identity':
             lignes = ['  %d) %s "%s"' % (i, e, n) for i, (e, n) in enumerate(self.identites, 1)]
             return self.rendre(0, '\n'.join(lignes + ['     %d valid identities found' % len(self.identites)]) + '\n')
@@ -197,7 +206,8 @@ class FauxOutils(publication.Outils):
 
     def _openssl(self, cmd):
         if '-enddate' in cmd:
-            f = self.fin_certificat
+            with open(cmd[cmd.index('-in') + 1], 'rb') as fichier:
+                f = self.fins_certificats.get(fichier.read(), self.fin_certificat)
             return self.rendre(0, 'notAfter=%s %02d %02d:%02d:%02d %d GMT\n'
                                % (MOIS[f.month - 1], f.day, f.hour, f.minute, f.second, f.year))
         if '-text' in cmd:
@@ -1078,10 +1088,67 @@ class TestProfil(Base):
         # Autre chose qu'un certificat unique : rien, du texte, deux certificats, une chaîne au lieu d'une liste.
         for nom, parametres in (('absent', {'retirer': ('DeveloperCertificates',)}), ('vide', {'DeveloperCertificates': []}),
                                 ('du texte', {'DeveloperCertificates': ['certificat-essai']}),
-                                ('deux', {'DeveloperCertificates': [CERTIFICAT_ESSAI, b'autre']}),
+                                ('un texte parmi deux', {'DeveloperCertificates': [CERTIFICAT_ESSAI, 'autre']}),
                                 ('pas une liste', {'DeveloperCertificates': CERTIFICAT_ESSAI})):
             with self.subTest(nom):
-                self.assertIn('un seul certificat', self.refuse_pour({}, **parametres))
+                self.assertIn('au moins un certificat', self.refuse_pour({}, **parametres))
+
+    def test_rotation_du_certificat_profil_a_deux_certificats_accepte(self):
+        # C36 : une rotation (le profil porte l'ancien et le nouveau certificat) ne refuse pas la publication, dans
+        # les deux ordres ; la fin lue est celle du certificat qui signe, pas celle de l'autre (déjà échue ici).
+        echu = {b'autre': MAINTENANT - datetime.timedelta(days=1)}
+        for nom, certificats in (('nouveau en second', [b'autre', CERTIFICAT_ESSAI]),
+                                 ('nouveau en premier', [CERTIFICAT_ESSAI, b'autre'])):
+            with self.subTest(nom):
+                o = FauxOutils(self.env(), profil=profil_essai(DeveloperCertificates=certificats), fins_certificats=echu)
+                self.publier(o)
+                self.assertIn('signer', o.etapes())
+        # Deux certificats dont aucun n'est celui de l'identité : refus par l'empreinte.
+        with self.subTest('aucun ne signe'):
+            self.assertIn('empreinte', self.refuse_pour({}, DeveloperCertificates=[b'un', b'deux']))
+        # La fin du certificat qui signe compte : échue, elle refuse même si l'autre est lointaine.
+        with self.subTest('celui qui signe est échu'):
+            o = FauxOutils(self.env(), profil=profil_essai(DeveloperCertificates=[b'autre', CERTIFICAT_ESSAI]),
+                           fins_certificats={CERTIFICAT_ESSAI: MAINTENANT - datetime.timedelta(seconds=1)})
+            self.assertIn('le certificat du profil est expiré', self.refuse(o))
+
+    def test_profil_lu_une_seule_fois(self):
+        # C33 : le fichier change après la lecture par security cms ; le profil embarqué est celui qui a été contrôlé.
+        def change():
+            with open(self.profil, 'wb') as f:
+                f.write(b'profil change apres le controle')
+        o, _ = self.publier(FauxOutils(self.env(), apres_cms=change))
+        self.assertEqual([CONTENU_PROFIL], o.contenus_cms)
+        embarque = os.path.join(self.cache, 'publication', '0.6.0', 'app', 'Jalons.app', 'Contents',
+                                'embedded.provisionprofile')
+        with open(embarque, 'rb') as f:
+            self.assertEqual(CONTENU_PROFIL, f.read())
+
+    def test_profil_par_defaut_annonce(self):
+        # C38 : sans PROFIL_APPROVISIONNEMENT (ou vide), le profil par défaut est pris, et le dit.
+        defaut = os.path.join(self.tmp, 'Library', 'Developer', 'Jalons', 'developer-id.provisionprofile')
+        os.makedirs(os.path.dirname(defaut))
+        with open(defaut, 'wb') as f:
+            f.write(CONTENU_PROFIL)
+        for nom, vide in (('absente', False), ('vide', True)):
+            with self.subTest(nom):
+                e = self.env()
+                del e['PROFIL_APPROVISIONNEMENT']
+                if vide:
+                    e['PROFIL_APPROVISIONNEMENT'] = ''
+                sortie = io.StringIO()
+                with mock.patch.object(publication.os.path, 'expanduser', lambda c: c.replace('~', self.tmp, 1)), \
+                        contextlib.redirect_stdout(sortie):
+                    publication.publier(self.args(), FauxOutils(e), e)
+                lignes = [l for l in sortie.getvalue().splitlines() if 'PROFIL_APPROVISIONNEMENT' in l]
+                self.assertEqual(1, len(lignes), sortie.getvalue())
+                self.assertIn('par défaut', lignes[0])
+                self.assertNotIn(self.tmp, lignes[0])
+        # Posée : rien à dire.
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie):
+            publication.publier(self.args(), FauxOutils(self.env()), self.env())
+        self.assertNotIn('PROFIL_APPROVISIONNEMENT', sortie.getvalue())
 
     def test_profil_hors_production_refus(self):
         cle = 'com.apple.developer.icloud-container-environment'
@@ -1162,7 +1229,8 @@ class TestProfil(Base):
         assembler = [i for i, nom, c in appels if nom == 'bash']
         self.assertEqual(1, len(cms), 'security cms doit passer une fois')
         self.assertTrue(fin, 'la fin du certificat doit se lire')
-        self.assertEqual(['cms', '-D', '-i', self.profil], o.appels[cms[0]][1:])
+        self.assertEqual(['cms', '-D', '-i'], o.appels[cms[0]][1:4])
+        self.assertEqual([CONTENU_PROFIL], o.contenus_cms)   # le fichier lu est le profil, quel que soit son chemin
         # Les vérifications, profil compris, précèdent l'assemblage.
         self.assertLess(cms[0], assembler[0])
         self.assertLess(fin[0], assembler[0])
