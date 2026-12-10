@@ -63,7 +63,10 @@ final class ModeleActivite {
             activite = try Activity.request(attributes: attributs, content: contenu, pushType: .token)
         } catch {
             journal("echec etape=demarrage code=\((error as NSError).code)")
-            return .activiteRefusee
+            // Seul `.denied` envoie aux Réglages ; une limite atteinte ou une demande mal formée est une autre panne.
+            var refus = false
+            if case .denied? = error as? ActivityAuthorizationError { refus = true }
+            return EchecSuivi.apresEchecDeDemande(refuseParLUtilisateur: refus)
         }
         journal("demarree")
         observer(activite)

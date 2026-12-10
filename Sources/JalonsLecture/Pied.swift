@@ -41,14 +41,12 @@ extension Lecture {
         }
     }
 
-    /// « à 16:05 » le jour même, « le 4 déc. à 16:05 » un autre jour, dans le fuseau reçu, en fr_FR.
+    /// « à 16:05 » le jour même, « le 4 déc. à 16:05 » un autre jour, dans le fuseau reçu, en fr_FR : la forme datée de
+    /// `Wording.heureDatee`, précédée de sa préposition.
     static func heure(_ date: Date, maintenant: Date, fuseau: TimeZone) -> String {
         var calendrier = Calendar(identifier: .gregorian)
         calendrier.timeZone = fuseau
-        let locale = Locale(identifier: "fr_FR")
-        if calendrier.isDate(date, inSameDayAs: maintenant) {
-            return "à " + date.formatted(Date.FormatStyle(locale: locale, timeZone: fuseau).hour().minute())
-        }
-        return "le " + date.formatted(Date.FormatStyle(locale: locale, timeZone: fuseau).day().month(.abbreviated).hour().minute())
+        let memeJour = calendrier.isDate(date, inSameDayAs: maintenant)
+        return (memeJour ? "à " : "le ") + Wording.heureDatee(date, maintenant: maintenant, fuseau: fuseau)
     }
 }

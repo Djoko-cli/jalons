@@ -130,19 +130,32 @@ extension Lecture {
                                                               sessionTitle: attente.sessionTitle))
     }
 
+    /// La clé de dépliage de chaque tâche d'un plan : le nom du plan, le libellé et le rang parmi les libellés identiques.
+    /// Elle ne change pas quand un plan apparaît ou disparaît avant celui-ci (la clé du Mac suit le fichier et le numéro).
+    private static func cles(_ plan: PlanSnapshot) -> [String] {
+        var vus: [String: Int] = [:]
+        return plan.tasks.map { tache in
+            let rang = vus[tache.label, default: 0]
+            vus[tache.label] = rang + 1
+            return "\(plan.name)#\(tache.label)#\(rang)"
+        }
+    }
+
     private static func phase(_ phase: PhaseSnapshot, maintenant: Date) -> PhaseAffichee {
         let attentes = phase.plans.flatMap(\.waits)
-        let plans = phase.plans.enumerated().map { indexPlan, plan -> PlanAffiche in
+        let plans = phase.plans.map { plan -> PlanAffiche in
             PlanAffiche(
                 nom: plan.name, suivable: plan.checked < plan.total, titre: plan.title, copie: plan.copyName, aideCopie: plan.copyName.map(Wording.copyHelp),
-                // Le titre d'un plan se dit quand la phase en a plusieurs ou qu'il vient d'une copie ; un plan qui
-                // attend sans tâche le dit toujours, sans quoi son attente n'aurait pas d'auteur.
-                montreTitre: phase.plans.count > 1 || plan.copyName != nil || (plan.tasks.isEmpty && !plan.waits.isEmpty),
+                // Comme sur le Mac : un plan sans tâche ne montre son titre que s'il attend (sans quoi son attente n'aurait
+                // pas d'auteur), jamais autrement ; un plan à tâches le montre quand la phase en a plusieurs ou qu'il vient
+                // d'une copie.
+                montreTitre: plan.tasks.isEmpty ? !plan.waits.isEmpty : (phase.plans.count > 1 || plan.copyName != nil),
                 attentes: plan.waits.map { attente($0, maintenant: maintenant) },
-                taches: plan.tasks.enumerated().map { indexTache, tache in
-                    TacheAffichee(libelle: tache.label, etat: tache.state, compte: tache.count, estSuivante: tache.isNext,
+                taches: cles(plan).enumerated().map { index, cle in
+                    let tache = plan.tasks[index]
+                    return TacheAffichee(libelle: tache.label, etat: tache.state, compte: tache.count, estSuivante: tache.isNext,
                                   etapes: tache.steps.map { EtapeAffichee(libelle: $0.label, etat: $0.state) },
-                                  depliee: !tache.steps.isEmpty && tache.isNext, cle: "\(indexPlan)-\(indexTache)",
+                                  depliee: !tache.steps.isEmpty && tache.isNext, cle: cle,
                                   part: tache.progress)
                 })
         }

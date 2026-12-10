@@ -22,4 +22,18 @@ import Testing
             #expect(Suivi.compacte(etape: etape, ancienne: false) == .signeDeLigne)
         }
     }
+
+    /// G10 : l'heure du Mac de l'Activité est la forme commune, avec la date un autre jour (fuseau Asia/Tokyo).
+    @Test func theMacTimeOfAnActivityCarriesItsDateAnotherDay() throws {
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let calcule = Date(timeIntervalSince1970: 1_796_750_116)
+        let etat = EtatSuivi(etape: .enCours, phase: 6, plan: "a", tache: 1, taches: 2, titreTache: "T", cochees: 1, cases: 4,
+                             calculeLe: calcule.timeIntervalSince1970)
+        let memeJour = Suivi.heureDuMac(etat, maintenant: calcule.addingTimeInterval(60), fuseau: tokyo)
+        #expect(memeJour == Wording.heureDatee(calcule, maintenant: calcule, fuseau: tokyo))
+        #expect(!memeJour.contains("à"))
+        let lendemain = Suivi.heureDuMac(etat, maintenant: calcule.addingTimeInterval(86_400), fuseau: tokyo)
+        #expect(lendemain == Wording.heureDatee(calcule, maintenant: calcule.addingTimeInterval(86_400), fuseau: tokyo))
+        #expect(lendemain.contains(" à "))
+    }
 }

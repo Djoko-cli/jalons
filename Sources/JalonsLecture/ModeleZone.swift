@@ -113,8 +113,13 @@ public enum ResultatLecture: Sendable, Equatable { case changee, inchangee, eche
         guard let feuille = etatCourant.feuilles[nom],
               case .success(let instantane) = RoadmapSnapshot.decode(feuille.instantane, recordFormat: feuille.format)
         else { return nil }
-        return Lecture.frise(instantane, mac: feuille.mac, publieLe: feuille.publieLe, lien: lien, maintenant: horloge(),
-                             fuseau: fuseau)
+        var frise = Lecture.frise(instantane, mac: feuille.mac, publieLe: feuille.publieLe, lien: lien, maintenant: horloge(),
+                                  fuseau: fuseau)
+        // Un renvoi dont la cible ne s'ouvre pas (absente, illisible, d'un format plus récent) mènerait à « n'est plus publiée ».
+        if let renvoi = frise.renvoi, !liste.groupes.contains(where: { $0.lignes.contains { $0.id == renvoi.nomCible && $0.ouvrable } }) {
+            frise.renvoi = nil
+        }
+        return frise
     }
 
     /// L'état initial de l'Activité d'un plan : celui du Mac à l'heure de la publication de la feuille.

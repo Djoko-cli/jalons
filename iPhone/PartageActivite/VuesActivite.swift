@@ -33,15 +33,9 @@ enum TextesSuivi {
         etat.taches > 0 ? "\(etat.tache)/\(etat.taches)" : "\(etat.cochees)/\(etat.cases)"
     }
 
-    /// « 16:05 » le jour même, « 4 déc. à 16:05 » un autre jour, en fr_FR.
+    /// « 16:05 » le jour même, « 4 déc. à 16:05 » un autre jour, en fr_FR : la forme commune (`Suivi.heureDuMac`).
     static func heure(_ etat: EtatSuivi, maintenant: Date, fuseau: TimeZone) -> String {
-        let date = Date(timeIntervalSince1970: etat.calculeLe)
-        let fr = Locale(identifier: "fr_FR")
-        let heure = date.formatted(Date.FormatStyle(locale: fr, timeZone: fuseau).hour().minute())
-        var calendrier = Calendar(identifier: .gregorian)
-        calendrier.timeZone = fuseau
-        if calendrier.isDate(date, inSameDayAs: maintenant) { return heure }
-        return "\(date.formatted(Date.FormatStyle(locale: fr, timeZone: fuseau).day().month(.abbreviated))) à \(heure)"
+        Suivi.heureDuMac(etat, maintenant: maintenant, fuseau: fuseau)
     }
 
     static func part(_ etat: EtatSuivi) -> Double {
@@ -107,13 +101,19 @@ private struct CompteurSuivi: View {
     var avecTriangle = false
 
     var body: some View {
-        if let signe = TextesSuivi.ligne(etat).signe, etat.etape != .enCours {
-            Image(systemName: signe.glyphe).foregroundStyle(signe.teinte.couleur).accessibilityLabel(signe.libelle)
-        } else {
+        switch Suivi.compacte(etape: etat.etape, ancienne: ancienne) {
+        case .signeDeLigne:
+            if let signe = TextesSuivi.ligne(etat).signe {
+                Image(systemName: signe.glyphe).foregroundStyle(signe.teinte.couleur).accessibilityLabel(signe.libelle)
+            }
+        case .triangle:
+            // Une attente ancienne : le triangle prend la place du signe (même largeur), la compacte n'a pas d'heure.
+            SigneAncien(taille: 11)
+        case .compteur(let triangle, let orange):
             HStack(spacing: 2) {
-                if avecTriangle && ancienne { SigneAncien(taille: 11) }
+                if avecTriangle && triangle { SigneAncien(taille: 11) }
                 Text(TextesSuivi.compteur(etat)).font(.caption.monospacedDigit()).lineLimit(1)
-                    .foregroundStyle(ancienne ? Teinte.avertissement.couleur : Color.primary)
+                    .foregroundStyle(orange ? Teinte.avertissement.couleur : Color.primary)
             }
         }
     }

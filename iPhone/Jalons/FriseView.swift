@@ -278,13 +278,13 @@ private struct PlansView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            ForEach(Array(phase.plans.enumerated()), id: \.offset) { indexPlan, plan in
+            ForEach(Array(phase.plans.enumerated()), id: \.offset) { _, plan in
                 if plan.montreTitre { EnTetePlan(plan: plan) }
                 ForEach(plan.attentes) { attente in
                     AttenteView(enTete: attente.enTete, detail: attente.detail, type: attente.type, session: attente.session)
                 }
-                ForEach(Array(plan.taches.enumerated()), id: \.offset) { indexTache, item in
-                    TacheView(tache: item, depliee: tache("\(indexPlan)-\(indexTache)", item.depliee))
+                ForEach(Array(plan.taches.enumerated()), id: \.offset) { _, item in
+                    TacheView(tache: item, depliee: tache(item.cle, item.depliee))
                 }
             }
             ForEach(phase.plansIllisibles, id: \.self) { texte in
