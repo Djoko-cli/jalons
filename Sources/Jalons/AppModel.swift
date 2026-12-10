@@ -39,7 +39,7 @@ final class AppModel {
 
     init(options: LaunchOptions) {
         self.options = options
-        defaults = options.settingsSuite.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+        defaults = options.reglages
         let directory = options.sessionsDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
             ?? Self.defaultSessionsDirectory
         sessions = SessionsMonitor(directory: directory, transcripts: Self.transcriptsDirectory(for: options),

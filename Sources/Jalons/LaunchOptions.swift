@@ -26,7 +26,7 @@ struct LaunchOptions: Sendable {
     private(set) var publishes = true
 
     /// La suite des réglages en usage : celle de `-settingsSuite`, sinon la suite standard.
-    var reglages: UserDefaults { .standard }
+    var reglages: UserDefaults { settingsSuite.flatMap { UserDefaults(suiteName: $0) } ?? .standard }
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 

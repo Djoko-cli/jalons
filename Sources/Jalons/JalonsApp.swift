@@ -11,9 +11,10 @@ struct JalonsApp: App {
         // Le relevé iCloud passe avant tout : ni modèle, ni fenêtre. `write(to:)` ne repasse jamais par l'acteur principal.
         if let directory = LaunchOptions.current.releveICloud {
             let outcome = SurveyOutcome()
+            let reglages = LaunchOptions.current.reglages
             let done = DispatchSemaphore(value: 0)
             Task.detached {
-                outcome.code = await ICloudSurvey.write(to: directory)
+                outcome.code = await ICloudSurvey.write(to: directory, reglages: reglages)
                 done.signal()
             }
             done.wait()
@@ -21,7 +22,7 @@ struct JalonsApp: App {
         }
         let model = AppModel(options: LaunchOptions.current)
         model.start()
-        let publication = PublicationSetup.make(model: model, options: LaunchOptions.current)
+        let publication = PublicationSetup.make(model: model, options: LaunchOptions.current, reglages: model.options.reglages)
         model.publisher = publication.publisher
         model.publicationOffLine = publication.offLine
         model.suiviEnDirect = publication.suivi

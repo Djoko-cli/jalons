@@ -131,12 +131,12 @@ enum ICloudSurvey {
 
     /// Écrit `instantanes.txt` et `icloud.txt` dans `directory`. Rend 0 en réussite, 1 si les droits manquent ou si la
     /// lecture échoue. Ne passe jamais par l'acteur principal.
-    static func write(to directory: String) async -> Int32 {
+    static func write(to directory: String, reglages: UserDefaults = .standard) async -> Int32 {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         guard let mac = MacIdentity.current() else {
             return save("identité du Mac illisible\n", "identité du Mac illisible\n", to: directory, code: 1)
         }
-        let followed = AppModel.storedFollowed(in: .standard)
+        let followed = AppModel.storedFollowed(in: reglages)
         let sources = followed.menuOrder.map { PublicationSource.read(path: $0) }
         var scanner = SessionsScanner(directory: AppModel.defaultSessionsDirectory,
                                       briefs: SessionBriefs(directory: AppModel.defaultTranscriptsDirectory),
@@ -144,7 +144,7 @@ enum ICloudSurvey {
         var input = PublicationInput.make(sources: sources, sessions: scanner.scan(), sessionsWatchUnavailable: false,
                                           now: Date())
         // L'alerte que ce Mac veut est celle que ses réglages ont rangée : le relevé ne la recalcule pas.
-        input.alerte = AlertesMac.memoireRangee(dans: .standard).courante
+        input.alerte = AlertesMac.memoireRangee(dans: reglages).courante
         let desired: [DesiredRecord]
         do { desired = try PublicationPlanner.desired(input, home: home, mac: mac) } catch {
             return save("calcul des instantanés impossible\n", "calcul des instantanés impossible\n", to: directory, code: 1)
