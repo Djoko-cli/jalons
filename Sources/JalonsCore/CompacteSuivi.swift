@@ -2,7 +2,8 @@ import Foundation
 import JalonsSnapshot
 
 extension Suivi {
-    /// Ce que montre la Dynamic Island compacte, à droite.
+    /// Ce que montre la Dynamic Island compacte, à droite. La dépliée garde le signe de la ligne pour une attente ancienne : elle dit
+    /// l'ancienneté par l'heure.
     public enum Compacte: Sendable, Equatable {
         /// Le signe de la ligne de l'état (attente, fin, plan introuvable).
         case signeDeLigne

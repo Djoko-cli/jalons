@@ -12,13 +12,13 @@
 # Sans scénario : tous les scénarios, la frise de chaque feuille ouvrable de `complet`, puis la galerie de chaque scénario. Refuse si un simulateur est déjà démarré ; arrête le simulateur en sortant, même en erreur.
 set -u
 
-tous="complet deux-mac ancienne injoignable vide-premiere-lecture vide-compte vide-injoignable vide-rien titre-long"
+tous="complet deux-mac ancienne injoignable vide-premiere-lecture vide-compte vide-injoignable vide-rien titre-long renvoi-orphelin"
 identifiant=io.github.djoko-cli.jalons.iphone
 # Les noms d'enregistrement des feuilles inventées de `complet` (RecordNaming.feuille(mac: "Studio-T1", key: …)).
 atelier=feuille-da6244ca7c59d863
 verger=feuille-c9b8317482cf7f70
 phare=feuille-d355fc341ea40239
-frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@verger complet@$phare@phare"
+frises="complet@$atelier@atelier complet@$atelier@atelier@pied complet@$verger@verger complet@$phare@phare renvoi-orphelin@$atelier@orphelin"
 liens="complet@@lien-atelier@@lien=jalons://feuille/$atelier complet@@reglages@@reglages"
 galeries=""
 for scenario in $tous; do galeries="$galeries galerie:$scenario"; done
@@ -29,7 +29,7 @@ galeries="$galeries galerie:titre-long@@rectangle@@famille=rectangle"
 # L'Activité en direct : un scénario par état, l'écran verrouillé, la Dynamic Island compacte et la dépliée
 # (`-galerie -famille activite-*`). Les fixtures `activite-*` démarrent aussi une vraie Activité hors galerie (banc d'hôte).
 activites=""
-for etat in en-cours attend ancien fini fin-attente introuvable arrete sans-tache sans-lettre titre-80; do
+for etat in en-cours attend ancien attente-ancienne fini fin-attente introuvable arrete sans-tache sans-lettre titre-80; do
   for f in ecran compacte depliee; do activites="$activites galerie:activite-$etat@@$f@@famille=activite-$f"; done
 done
 
@@ -59,6 +59,7 @@ attendus() {
     vide-injoignable) echo "iCloud injoignable|rien à montrer" ;;
     vide-rien) echo "Le Mac n'a encore rien publié|Jalons doit" ;;
     titre-long) echo "Chantier de la grande|Phase 2|Mis à jour" ;;
+    renvoi-orphelin) echo "Atelier fictif|Mis à jour" ;;
     galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans t'attendent|Chantier de la|Phase 2|Mis à jour" ;;
     galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans t'attendent|Chantier de" ;;
     complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|T'attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
@@ -73,11 +74,13 @@ attendus() {
     complet/atelier/pied) echo "PHASE 3|Couverture|PHASE 4|Finitions|Plan illisible|T'attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
     complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|T'attend depuis 15 min|Quelle teinte pour la porte" ;;
     complet/reglages) echo "Réglages|Suivre un plan|Le plan choisi|Dynamic Island|Me prévenir quand un|plan m'attend" ;;
+    renvoi-orphelin/orphelin) echo "Atelier fictif|1 phase terminée sur 3|2 attentes du dépôt|Disparue d'essai|Mis à jour par le Mac" ;;
     complet/verger) echo "Verger d'essai|Toutes les phases sont terminées|PHASE 1|Plantation|Mis à jour par le Mac" ;;
     complet/phare) echo "Chantier du phare|Spec introuvable|Mis à jour par le Mac" ;;
     galerie:activite-en-cours/ecran) echo "Galerie de l'Activité|Ancienne : non|Atelier fictif|Phase 6|plan 6a|tâche 5 sur 9|chevrons|Mac à" ;;
     galerie:activite-attend/ecran|galerie:activite-fin-attente/ecran) echo "Ancienne : non|Atelier fictif|Plan 6a t'attend|chevrons|Mac à" ;;
     galerie:activite-ancien/ecran) echo "Ancienne : oui|Atelier fictif|Phase 6|tâche 5 sur 9|Mac à" ;;
+    galerie:activite-attente-ancienne/ecran) echo "Ancienne : oui|Atelier fictif|Plan 6a t'attend|chevrons|Mac à" ;;
     galerie:activite-fini/ecran) echo "Ancienne : non|Atelier fictif|Plan 6a fini|Mac à" ;;
     galerie:activite-introuvable/ecran) echo "Ancienne : non|Atelier fictif|Plan introuvable sur le Mac|Mac à" ;;
     galerie:activite-arrete/ecran) echo "Ancienne : non|Atelier fictif|Suivi arrêté après 7 h 50|chevrons|Mac à" ;;
@@ -87,9 +90,9 @@ attendus() {
     galerie:activite-en-cours/compacte|galerie:activite-ancien/compacte|galerie:activite-titre-80/compacte) echo "Compacte|Minimale|5/9" ;;
     galerie:activite-sans-lettre/compacte) echo "Compacte|Minimale|2/5" ;;
     galerie:activite-sans-tache/compacte) echo "Compacte|Minimale|12/40" ;;
-    galerie:activite-attend/compacte|galerie:activite-fin-attente/compacte|galerie:activite-fini/compacte|galerie:activite-introuvable/compacte|galerie:activite-arrete/compacte) echo "Compacte|Minimale" ;;
+    galerie:activite-attend/compacte|galerie:activite-attente-ancienne/compacte|galerie:activite-fin-attente/compacte|galerie:activite-fini/compacte|galerie:activite-introuvable/compacte|galerie:activite-arrete/compacte) echo "Compacte|Minimale" ;;
     galerie:activite-en-cours/depliee|galerie:activite-ancien/depliee|galerie:activite-titre-80/depliee) echo "Galerie de l'Activité|6a|Phase 6|plan 6a|5/9|chevrons|Mac à" ;;
-    galerie:activite-attend/depliee|galerie:activite-fin-attente/depliee) echo "6a|Plan 6a t'attend|chevrons|Mac à" ;;
+    galerie:activite-attend/depliee|galerie:activite-attente-ancienne/depliee|galerie:activite-fin-attente/depliee) echo "6a|Plan 6a t'attend|chevrons|Mac à" ;;
     galerie:activite-fini/depliee) echo "6a|Plan 6a fini|Mac à" ;;
     galerie:activite-introuvable/depliee) echo "Plan introuvable sur le Mac|Mac à" ;;
     galerie:activite-arrete/depliee) echo "6a|Suivi arrêté après 7 h 50|chevrons|Mac à" ;;
@@ -121,6 +124,7 @@ refuses() {
     galerie:vide-rien) echo "Rien ne t'attend|Atelier fictif|Ouvre Jalons|Compte iCloud absent|iCloud injoignable|plans t'attendent|Mis à jour|Avertissement : oui" ;;
     galerie:activite-en-cours/ecran|galerie:activite-ancien/ecran|galerie:activite-titre-80/ecran) echo "t'attend|introuvable|Suivi arrêté|plan 6a fini|iCloud injoignable|Rien de publié" ;;
     galerie:activite-attend/ecran|galerie:activite-fin-attente/ecran) echo "tâche 5 sur 9|introuvable|Suivi arrêté|plan 6a fini|Ancienne : oui" ;;
+    galerie:activite-attente-ancienne/ecran) echo "tâche 5 sur 9|introuvable|Suivi arrêté|plan 6a fini|Ancienne : non" ;;
     galerie:activite-fini/ecran) echo "t'attend|tâche 5 sur 9|introuvable|chevrons|Suivi arrêté|Ancienne : oui" ;;
     galerie:activite-introuvable/ecran) echo "t'attend|tâche 5 sur 9|plan 6a|chevrons|Suivi arrêté|Ancienne : oui" ;;
     galerie:activite-arrete/ecran) echo "t'attend|tâche 5 sur 9|introuvable|plan 6a fini|Ancienne : oui" ;;
@@ -130,6 +134,7 @@ refuses() {
     galerie:activite-*/depliee) echo "Rien de publié|iCloud injoignable" ;;
     complet/verger) echo "T'attend|À relire|Lecture incomplète|Spec introuvable" ;;
     complet/phare) echo "PHASE|Avancement global" ;;
+    renvoi-orphelin/orphelin) echo "n'est plus publiée|Deux Mac publient|Connecte-toi|Lecture d'iCloud|iCloud injoignable" ;;
     complet/lien-atelier) echo "Deux Mac publient|Connecte-toi|Lecture d'iCloud" ;;
     complet/reglages) echo "Notifications refusées|Abonnement en attente|Deux Mac publient" ;;
     *) echo "" ;;
@@ -292,21 +297,24 @@ for spec in "${scenarios[@]}"; do
       if [ "$c" -ne 0 ] || [ "$mesure" = introuvable ]; then ko "$cle" "zone de l'heure : $mesure (code $c)"; continue; fi
       orange=${mesure#orange=}; orange=${orange%% *}; ecart=${mesure##*ecart=}
       if [ "$ecart" -ge 100 ]; then ok "$cle" "zone de l'heure non vide ($ecart pixels)"; else ko "$cle" "zone de l'heure vide ($ecart pixels)"; fi
-      if [ "$base" = activite-ancien ]; then
+      if [ "$base" = activite-ancien ] || [ "$base" = activite-attente-ancienne ]; then
         if [ "$orange" -ge 150 ]; then ok "$cle" "heure en orange ($orange pixels)"; else ko "$cle" "heure ancienne sans orange ($orange pixels)"; fi
       else
         if [ "$orange" -eq 0 ]; then ok "$cle" "aucun orange dans l'heure (témoin)"; else ko "$cle" "orange dans l'heure d'un état non ancien ($orange pixels)"; fi
       fi ;;
-    galerie:activite-ancien/compacte|galerie:activite-en-cours/compacte)
+    galerie:activite-ancien/compacte|galerie:activite-en-cours/compacte|galerie:activite-attente-ancienne/compacte)
       # Le triangle de l'état ancien (V5), jamais la seule couleur du « 5/9 » : on mesure là où seul le triangle peut se trouver,
       # à gauche du « 5/9 » seul (compacte) et sous l'étiquette « Minimale » (minimale). Témoin : « en cours », zéro orange.
-      for zone in "compacte:5/9:gauche:$seuil_compacte" "minimale:minimale:sous:$seuil_minimale"; do
+      zones=("compacte:5/9:gauche:$seuil_compacte" "minimale:minimale:sous:$seuil_minimale")
+      # Une attente ancienne n'a pas de « 5/9 » : le triangle de sa compacte se lit sur la capture, seule la minimale se mesure.
+      [ "$base" != activite-attente-ancienne ] || zones=("minimale:minimale:sous:$seuil_minimale")
+      for zone in "${zones[@]}"; do
         IFS=: read -r partie fragment mode seuil <<< "$zone"
         mesure=$("$PWD/build/zone-capture" "$sortie.png" "$fragment" "$mode" 2>/dev/null); c=$?
         echo "$partie $mesure" >> "$sortie.zone"
         if [ "$c" -ne 0 ] || [ "$mesure" = introuvable ]; then ko "$cle" "zone du triangle ($partie) : $mesure (code $c)"; continue; fi
         orange=${mesure#orange=}; orange=${orange%% *}
-        if [ "$base" = activite-ancien ]; then
+        if [ "$base" = activite-ancien ] || [ "$base" = activite-attente-ancienne ]; then
           if [ "$orange" -ge "$seuil" ]; then ok "$cle" "triangle orange dans la $partie ($orange pixels, seuil $seuil)"; else ko "$cle" "état ancien sans triangle dans la $partie ($orange pixels, seuil $seuil)"; fi
         else
           if [ "$orange" -eq 0 ]; then ok "$cle" "aucun orange dans la zone du triangle, $partie (témoin)"; else ko "$cle" "orange dans la zone du triangle, $partie, d'un état non ancien ($orange pixels)"; fi

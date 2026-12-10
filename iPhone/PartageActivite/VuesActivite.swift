@@ -94,7 +94,8 @@ private struct AnneauSuivi: View {
 }
 
 /// Le compteur de la Dynamic Island : « 5/9 », ou le signe d'une attente, d'une fin ou d'un avertissement.
-/// `avecTriangle` : la compacte, qui n'a pas d'heure, dit l'ancienneté par le triangle devant le compteur (V5) ; la dépliée la dit déjà par l'heure.
+/// `avecTriangle` : la compacte, qui n'a pas d'heure, dit l'ancienneté par le triangle (devant le compteur, ou à la place du signe
+/// d'une attente) (V5) ; la dépliée la dit déjà par l'heure et garde le signe de la ligne.
 private struct CompteurSuivi: View {
     let etat: EtatSuivi
     let ancienne: Bool
@@ -103,18 +104,25 @@ private struct CompteurSuivi: View {
     var body: some View {
         switch Suivi.compacte(etape: etat.etape, ancienne: ancienne) {
         case .signeDeLigne:
-            if let signe = TextesSuivi.ligne(etat).signe {
-                Image(systemName: signe.glyphe).foregroundStyle(signe.teinte.couleur).accessibilityLabel(signe.libelle)
-            }
+            signeDeLigne
         case .triangle:
-            // Une attente ancienne : le triangle prend la place du signe (même largeur), la compacte n'a pas d'heure.
-            SigneAncien(taille: 11)
+            // Une attente ancienne : dans la compacte, qui n'a pas d'heure, le triangle prend la place du signe (même largeur) ;
+            // la dépliée garde le signe de la ligne (la main violette) et dit l'ancienneté par l'heure.
+            if avecTriangle { SigneAncien(taille: 11) } else { signeDeLigne }
         case .compteur(let triangle, let orange):
             HStack(spacing: 2) {
                 if avecTriangle && triangle { SigneAncien(taille: 11) }
                 Text(TextesSuivi.compteur(etat)).font(.caption.monospacedDigit()).lineLimit(1)
                     .foregroundStyle(orange ? Teinte.avertissement.couleur : Color.primary)
             }
+        }
+    }
+}
+
+extension CompteurSuivi {
+    @ViewBuilder fileprivate var signeDeLigne: some View {
+        if let signe = TextesSuivi.ligne(etat).signe {
+            Image(systemName: signe.glyphe).foregroundStyle(signe.teinte.couleur).accessibilityLabel(signe.libelle)
         }
     }
 }

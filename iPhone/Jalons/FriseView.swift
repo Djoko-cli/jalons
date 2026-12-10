@@ -154,26 +154,43 @@ private struct EnTete: View {
                     .padding(.top, 2)
             }
             if let renvoi = frise.renvoi {
-                NavigationLink(value: renvoi.nomCible) {
-                    HStack(spacing: 6) {
-                        Label(renvoi.texte, systemImage: Signes.attente([renvoi.type])?.glyphe ?? "hand.raised.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Teinte.attente.couleur)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
-                    }
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, 8)
-                    .background(Teinte.attente.couleur.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .contentShape(Rectangle())
-                }
+                LigneRenvoi(renvoi: renvoi)
+            }
+        }
+    }
+}
+
+/// Le renvoi vers la frise du dépôt qui porte les attentes : un lien quand la frise s'ouvre, du texte seul sinon (m21).
+private struct LigneRenvoi: View {
+    let renvoi: Renvoi
+
+    var body: some View {
+        if renvoi.ouvrable {
+            NavigationLink(value: renvoi.nomCible) { contenu(avecChevron: true).contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
                 .accessibilityLabel(renvoi.texte)
                 .accessibilityHint("Ouvre la frise qui porte ces attentes")
-            }
+        } else {
+            contenu(avecChevron: false)
+                .padding(.top, 2)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(renvoi.texte)
         }
+    }
+
+    private func contenu(avecChevron: Bool) -> some View {
+        HStack(spacing: 6) {
+            Label(renvoi.texte, systemImage: Signes.attente([renvoi.type])?.glyphe ?? "hand.raised.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Teinte.attente.couleur)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if avecChevron { Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary) }
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .background(Teinte.attente.couleur.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }
 

@@ -12,12 +12,12 @@ enum Fixtures {
     }
 
     static let noms = ["complet", "deux-mac", "ancienne", "injoignable",
-                       "vide-premiere-lecture", "vide-compte", "vide-injoignable", "vide-rien", "titre-long"]
+                       "vide-premiere-lecture", "vide-compte", "vide-injoignable", "vide-rien", "titre-long", "renvoi-orphelin"]
 
     /// Les scénarios de l'Activité en direct (`-fixture activite-…`) : la source n'a rien publié, l'état vient de `activite`.
     static let nomsActivite = ["activite-en-cours", "activite-attend", "activite-ancien", "activite-fini", "activite-fin-attente",
                                "activite-introuvable", "activite-arrete", "activite-sans-tache", "activite-sans-lettre",
-                               "activite-titre-80"]
+                               "activite-titre-80", "activite-attente-ancienne"]
 
     /// Un état inventé de l'Activité : ses attributs, son état de contenu et s'il est ancien (`isStale`).
     struct ActiviteInventee {
@@ -40,6 +40,8 @@ enum Fixtures {
         switch nom {
         case "activite-attend", "activite-fin-attente": contenu = etat(.attend)
         case "activite-ancien": contenu = etat(il_y_a: 3_900); ancienne = true
+        // G6, M1 : une attente ancienne (le Mac muet depuis plus d'une heure) : le triangle de la compacte, la main de la dépliée.
+        case "activite-attente-ancienne": contenu = etat(.attend, il_y_a: 3_900); ancienne = true
         case "activite-fini": contenu = etat(.fini, tache: 9, titre: "", cochees: 40)
         case "activite-introuvable": contenu = etat(.introuvable, phase: 0, plan: nil, tache: 0, taches: 0, titre: "", cochees: 0, cases: 0)
         case "activite-arrete": contenu = etat(.arrete)
@@ -99,6 +101,12 @@ enum Fixtures {
             return departDepuisCache(trois, lu: maintenant.addingTimeInterval(-600), reponse: .erreur(.passagere("reseau=coupe")))
         case "titre-long":
             return page(titreLong(maintenant))
+        case "renvoi-orphelin":
+            // m21 : une feuille dont le renvoi mène à une frise qui n'existe pas : la ligne reste, en texte seul.
+            return page([.feuille(feuille(mac: macPrincipal, cle: "atelier", rang: 1, titre: "Atelier fictif", avancement: 0.5,
+                                          publieLe: maintenant.addingTimeInterval(-300), maintenant: maintenant,
+                                          renvoi: WaitPointerSnapshot(homeKey: "disparue", text: "2 attentes du dépôt sur la frise « Disparue d'essai »",
+                                                                      kind: .question, count: 2)))])
         case "vide-premiere-lecture":
             return Scenario(source: SourceFixture(reponse: .attend(3_600)), cache: nil)
         case "vide-compte":
