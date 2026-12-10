@@ -69,9 +69,10 @@ Ce que le banc de la phase 6a a montré à Djoko (09/12/2026 sur son iPhone, cor
 et sources en « Risques ») : l'Activité apparaît aussitôt et suit une case cochée en moins d'une minute, cinq fois sur
 cinq, dans les cinq états de l'iPhone essayés ; une rafale de 15 bascules arrive sans refus ; « t'attend » puis la fin à
 2 min, l'attente brève qui n'ouvre rien, la fin au plan fini, l'arrêt du suivi et l'interrupteur coupé se lisent comme
-la spec le dit. Le banc a aussi montré trois écarts, tous corrigés : la Dynamic Island rognait l'anneau et les textes
-(des marges intérieures les rendent), une tuile finie du suivi précédent restait au-dessus de la nouvelle (une seule
-tuile désormais), et suivre un plan dont l'attente durait déjà finissait aussitôt (D9). Ce que le banc n'a pas touché
+la spec le dit. Le banc a aussi montré deux écarts, corrigés : la Dynamic Island rognait l'anneau et les textes (des marges
+intérieures les rendent), et une tuile finie du suivi précédent restait au-dessus de la nouvelle (une seule tuile
+désormais). La relecture finale avait relevé un troisième défaut, corrigé et vérifié sur l'iPhone le 10/12/2026 : suivre
+un plan dont l'attente durait déjà finissait aussitôt (D9). Ce que le banc n'a pas touché
 reste **supposé** : la disparition d'une tuile finie 15 min après sa fin (D3), l'orange d'une heure ancienne par le
 chemin réel, et l'alerte d'un « Suivre » qui échoue.
 
@@ -583,8 +584,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - **Constaté** (vérifications du 10/12/2026, candidate 2 du Mac, tête `3f64427`, registre du plan 6a, après le banc) :
   - attente déjà née (D9) : fin envoyée 121,6 s après le début du suivi, l'attente ayant alors près de 6 min ; l'ancienne
     règle aurait fini à la première évaluation ; Djoko a vu l'île se vider à l'heure attendue ;
-  - une seule tuile : au nouveau suivi, la tuile « t'attend » finie a disparu (l'app l'a relevée à l'état fini avant le
-    retrait) ; l'ancien retrait au bout de 15 min n'est pas ce qu'on a vu ;
+  - une seule tuile : au nouveau suivi, la tuile « t'attend » finie a disparu aussitôt, environ 2 min après sa fin,
+    bien avant les 15 min de D3 (l'app l'a relevée à l'état fini avant le retrait) ;
   - marges : Djoko voit l'anneau entier et « 2/2 » avec sa marge à la compacte, rien de rogné sur les quatre vues.
 - **Constaté** (banc de la phase 6a) : le test `DebugCaptureTests.theCaptureOfALongRoadmapShowsItWhole` échoue aussi sur
   la base du plan (2033bc7), avec les mêmes constats (largeur 352 au lieu de 360) : fragilité préexistante liée à
@@ -594,7 +595,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - le chemin réel de l'heure ancienne (orange et triangle une heure après le dernier envoi) : décision de Djoko, « E2
     suffit » ; prouvée par l'essai E2, le test du Mac (`theStaleDateIsOneHourAfterTheSending`) et la galerie ;
   - l'alerte d'un « Suivre » qui échoue (aucun geste ne la provoque) ;
-  - la compacte d'une attente ancienne de plus d'une heure (ni triangle ni orange) : improbable depuis la fin à 2 min.
+  - la compacte d'une attente ancienne (ni triangle ni orange) : cas rare, quand le Mac s'endort pendant une attente
+    et ne peut envoyer la fin à 2 min ; l'écran verrouillé, lui, le dit.
 
 ## Laissé au constructeur
 

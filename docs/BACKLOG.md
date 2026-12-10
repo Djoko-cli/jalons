@@ -263,8 +263,8 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
   base du plan (largeur 352 au lieu de 360), selon l'environnement d'affichage ; un rouge de ce seul test se juge
   contre la base.
 - **Attente ancienne dans la compacte.** Pour une attente (étape qui porte un signe), la compacte n'a ni triangle ni
-  orange ; atteignable seulement si l'attente dure plus d'une heure, ce que la fin à 2 min rend improbable
-  (re-relecture ; compacte ancienne hors attente corrigée par I2). Largeur réelle de la compacte avec son triangle :
+  orange ; atteignable quand le Mac s'endort pendant une attente et ne peut envoyer la fin à 2 min : cas rare, que
+  l'écran verrouillé dit, lui (re-relecture ; compacte ancienne hors attente corrigée par I2). Largeur réelle de la compacte avec son triangle :
   vue au banc des marges, non mesurée.
 - **Jetons en `String` nus.** `SuiviEnDirect.jetonConnu` et `ModeleActivite.jetons` restent sans masque à l'impression
   ni au `dump` (seuls `DemandeSuivi` et `MemoireSuivi` sont masqués : M7).
@@ -307,6 +307,4 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
   vivante, et ce que le Mac lit d'une Activité balayée à la main app fermée (`refus classe=jeton` ou envois jusqu'à la
   durée maximale) : à constater au prochain essai.
 - **Instruments du banc.** La capture du journal système (`idevicesyslog`) s'est figée 14 min sans alerte au banc
-  (observation 0413) et a été relancée par câble ; le toucher de l'Activité n'a daté aucun regard (la réception et les
-  réponses de Djoko en tiennent lieu). Un guetteur relancé après le passage de l'app en arrière-plan double le suivi sans
-  effet.
+  (observation 0413) et a été relancée par câble ; le toucher de l'Activité n'a daté aucun regard (la réception et les réponses de Djoko en tiennent lieu).

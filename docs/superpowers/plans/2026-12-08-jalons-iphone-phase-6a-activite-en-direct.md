@@ -1231,7 +1231,7 @@ lecture d'une mesure et le feu vert du passage suivant sont deux messages (tests
 
 ### Tâche 10 : report sur `main`, spec, backlog et clôture de 6a
 
-- [ ] **Étape 1 : spec et backlog, dans la copie.**
+- [x] **Étape 1 : spec et backlog, dans la copie.**
   - Spec : dans « Propriétés perçues » et au § 6, ce que le banc a donné ; dans « Risques », les mesures (délais, budget
     vu, heure ancienne). La case « Phase 6 » reste vide : elle se coche à la fin de 6b.
   - Backlog : une section « Phase 6a : reste du banc et mineurs », s'il y en a.
