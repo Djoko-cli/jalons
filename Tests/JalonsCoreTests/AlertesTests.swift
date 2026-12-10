@@ -134,6 +134,64 @@ import Testing
         #expect(m.derniereSonore == at(120))
     }
 
+    /// Une attente est « la même » que celle de l'alerte quand le moment, la feuille, son titre et la question sont
+    /// les mêmes : un seul champ qui change suffit à mettre l'alerte à jour (règle 6), en silence.
+    @Test(arguments: ["depuis", "feuille", "titreFeuille", "question"])
+    func aCurrentAlertIsRenamedWhenOneFieldOfTheAttenteDiffers(champ: String) {
+        let w1 = attente("W1", depuis: 0)
+        let autre = AttenteVue(nom: "W1", feuille: champ == "feuille" ? "feuille-b" : w1.feuille,
+                               titreFeuille: champ == "titreFeuille" ? "Autre titre" : w1.titreFeuille,
+                               question: champ == "question" ? "Autre question" : w1.question,
+                               depuis: champ == "depuis" ? at(30) : w1.depuis)
+        let memoire = MemoireAlertes(annoncees: ["W1"], derniereSonore: at(120), courante: alerte(w1, .actif, 1, a: 120))
+        let m = decide([autre], memoire, a: 400)
+        #expect(neuve(m, a: 400, .passif, compte: 1, de: autre))
+        #expect(m.derniereSonore == at(120))
+        #expect(m.annoncees == ["W1"])
+        // la même attente, inchangée : rien ne change
+        #expect(decide([w1], memoire, a: 400) == memoire)
+    }
+
+    /// Absent, toutes les attentes dues déjà annoncées, mais aucune alerte en cours (mémoire écrite à la main, par
+    /// exemple une écriture perdue) : rien ne se met à jour, il n'y a rien à mettre à jour (règle 6).
+    @Test func withoutACurrentAlertAnnouncedAttentesChangeNothing() {
+        let w1 = attente("W1", depuis: 0)
+        let w2 = attente("W2", depuis: 60)
+        let un = MemoireAlertes(annoncees: ["W1"], derniereSonore: at(120), courante: nil)
+        let deux = MemoireAlertes(annoncees: ["W1", "W2"], derniereSonore: at(120), courante: nil)
+        for t in [121.0, 500, 100_000] {
+            #expect(decide([w1], un, a: t) == un)
+            #expect(decide([w1, w2], deux, a: t) == deux)
+        }
+    }
+
+    // MARK: - deux attentes du même moment
+
+    /// À `depuis` égal, la plus récente est celle de plus grand nom, quel que soit l'ordre de la liste (règle de
+    /// départage) : le résultat ne dépend pas de l'ordre de lecture des fiches.
+    @Test func twoAttentesOfTheSameMomentAreTiedByName() {
+        let w1 = attente("W1", depuis: 0)
+        let w2 = attente("W2", depuis: 0)
+        // W2 est lue la première, mais W1 est la première dans l'ordre des noms
+        for liste in [[w2, w1], [w1, w2]] {
+            let m = decide(liste, a: 120)
+            #expect(neuve(m, a: 120, .actif, compte: 2, de: w2))
+        }
+        // règle 6 : l'alerte parlait de W1, le compte est le même, la plus récente est W2 : elle se met à jour
+        let memoire = MemoireAlertes(annoncees: ["W1", "W2"], derniereSonore: at(120),
+                                     courante: alerte(w1, .actif, 2, a: 120))
+        for liste in [[w2, w1], [w1, w2]] {
+            let m = decide(liste, memoire, a: 400)
+            #expect(neuve(m, a: 400, .passif, compte: 2, de: w2))
+        }
+        // l'alerte parlait déjà de W2 : rien ne change, quel que soit l'ordre
+        let deja = MemoireAlertes(annoncees: ["W1", "W2"], derniereSonore: at(120),
+                                  courante: alerte(w2, .actif, 2, a: 120))
+        for liste in [[w2, w1], [w1, w2]] {
+            #expect(decide(liste, deja, a: 400) == deja)
+        }
+    }
+
     // MARK: - devant le Mac
 
     @Test func presentNothingIsAnnounced() {
