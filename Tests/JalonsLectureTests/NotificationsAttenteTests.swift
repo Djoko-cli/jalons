@@ -97,7 +97,7 @@ import Testing
     }
 
     @Test func unsubscribingAnAbsentSubscriptionIsASuccess() async throws {
-        // Les alertes, puis l'ancien abonnement aux attentes (le nom par défaut).
+        // Les alertes, puis l'ancien abonnement aux attentes (le nom visé).
         for id in ["jalons-alertes", "jalons-attentes"] {
             func pour(_ retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
                 try await CloudKitSourceZone.desabonner(pour: id, retirer: retirer)
@@ -116,8 +116,44 @@ import Testing
                 _ = try await pour({ throw CKError(.notAuthenticated) })
             }
         }
-        #expect(try await CloudKitSourceZone.desabonner(retirer: { ["jalons-attentes": .success(())] })
-                == "abonnement=jalons-attentes etat=retire")
+    }
+
+    // MARK: - Le câblage de l'identifiant (sans CloudKit)
+
+    /// Garde l'identifiant que le geste donne à la fermeture qui parle à CloudKit.
+    private final class Vu: @unchecked Sendable { var id: String? }
+
+    @Test func subscribingToAlertsTargetsTheAlertsSubscription() async throws {
+        let vu = Vu()
+        let compte = try await CloudKitSourceZone.abonnerAuxAlertes(
+            sauver: { abonnement in
+                vu.id = abonnement.subscriptionID
+                return [abonnement.subscriptionID: .success(abonnement)]
+            },
+            lister: { [CloudKitSourceZone.abonnementAlertes()] })
+        #expect(vu.id == "jalons-alertes")
+        #expect(compte.contains("jalons-alertes"))
+        #expect(!compte.contains("jalons-attentes"))
+    }
+
+    @Test func unsubscribingFromAlertsTargetsTheAlertsSubscription() async throws {
+        let vu = Vu()
+        let compte = try await CloudKitSourceZone.desabonnerDesAlertes(retirer: { id in
+            vu.id = id
+            return [id: .success(())]
+        })
+        #expect(vu.id == "jalons-alertes")
+        #expect(compte == "abonnement=jalons-alertes etat=retire")
+    }
+
+    @Test func removingTheLegacyTargetsTheOldAttentesSubscription() async throws {
+        let vu = Vu()
+        let compte = try await CloudKitSourceZone.retirerHeritage(retirer: { id in
+            vu.id = id
+            return [id: .success(())]
+        })
+        #expect(vu.id == "jalons-attentes")
+        #expect(compte == "abonnement=jalons-attentes etat=retire")
     }
 
     // MARK: - Le texte

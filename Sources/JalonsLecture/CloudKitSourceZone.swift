@@ -61,24 +61,45 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
     /// L'abonnement aux alertes : enregistré puis relu, comme celui de la zone.
     public func abonnerAlertes() async throws -> String {
         let base = self.base
-        return try await Self.abonner(
-            sauver: { try await base.modifySubscriptions(saving: [Self.abonnementAlertes()], deleting: []).saveResults },
-            lister: { try await base.allSubscriptions() }, pour: Self.abonnementAlertesID)
+        return try await Self.abonnerAuxAlertes(
+            sauver: { try await base.modifySubscriptions(saving: [$0], deleting: []).saveResults },
+            lister: { try await base.allSubscriptions() })
     }
 
     /// Le retrait de l'abonnement aux alertes ; un abonnement déjà absent est un retrait réussi.
     public func desabonnerAlertes() async throws -> String {
         let base = self.base
-        return try await Self.desabonner(
-            pour: Self.abonnementAlertesID,
-            retirer: { try await base.modifySubscriptions(saving: [], deleting: [Self.abonnementAlertesID]).deleteResults })
+        return try await Self.desabonnerDesAlertes(
+            retirer: { try await base.modifySubscriptions(saving: [], deleting: [$0]).deleteResults })
     }
 
     /// Le retrait de l'ancien abonnement aux attentes ; un abonnement déjà absent est un retrait réussi.
     public func desabonnerAttentes() async throws -> String {
         let base = self.base
-        return try await Self.desabonner(
-            retirer: { try await base.modifySubscriptions(saving: [], deleting: [Self.abonnementAttentesID]).deleteResults })
+        return try await Self.retirerHeritage(
+            retirer: { try await base.modifySubscriptions(saving: [], deleting: [$0]).deleteResults })
+    }
+
+    // Le câblage des trois gestes : chacun nomme l'abonnement qu'il vise et le donne à la fermeture qui parle à CloudKit,
+    // de sorte qu'un test le lit sans CKContainer.
+
+    /// « Abonner aux alertes » vise `jalons-alertes` : la fermeture reçoit l'abonnement à enregistrer.
+    static func abonnerAuxAlertes(sauver: (CKSubscription) async throws -> [CKSubscription.ID: Result<CKSubscription, any Error>],
+                                  lister: () async throws -> [CKSubscription]) async throws -> String {
+        let abonnement = Self.abonnementAlertes()
+        return try await abonner(sauver: { try await sauver(abonnement) }, lister: lister, pour: abonnement.subscriptionID)
+    }
+
+    /// « Désabonner des alertes » vise `jalons-alertes` : la fermeture reçoit l'identifiant à retirer.
+    static func desabonnerDesAlertes(retirer: (CKSubscription.ID) async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
+        let id = Self.abonnementAlertesID
+        return try await desabonner(pour: id, retirer: { try await retirer(id) })
+    }
+
+    /// « Retirer l'héritage » vise `jalons-attentes` : la fermeture reçoit l'identifiant à retirer.
+    static func retirerHeritage(retirer: (CKSubscription.ID) async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
+        let id = Self.abonnementAttentesID
+        return try await desabonner(pour: id, retirer: { try await retirer(id) })
     }
 
     /// L'enregistrement est jugé avant la liste : un refus (conteneur de Production) est dit tel quel, jamais masqué par
@@ -99,7 +120,7 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
     }
 
     /// `unknownItem` (code 11), par élément ou dans l'échec partiel, est un retrait réussi : l'abonnement n'existait plus.
-    static func desabonner(pour id: CKSubscription.ID = abonnementAttentesID, retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
+    static func desabonner(pour id: CKSubscription.ID, retirer: () async throws -> [CKSubscription.ID: Result<Void, any Error>]) async throws -> String {
         do {
             let resultats = try await retirer()
             guard let resultat = resultats[id] else { throw ErreurLecture.definitive("abonnement=sans_reponse") }
