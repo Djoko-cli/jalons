@@ -54,9 +54,12 @@ struct CleAPNs: Sendable, CustomStringConvertible, CustomReflectable {
         return .success(CleAPNs(idCle: id, privee: privee, empreinteFichier: modifie))
     }
 
-    /// Vrai si le fichier porte une entrée d'ACL étendue qui accorde (`allow`) ; une entrée `deny` seule n'ouvre rien.
+    /// Vrai si le fichier porte une entrée d'ACL étendue qui accorde (`allow`) ou si son ACL ne se lit pas ; une entrée `deny` seule n'ouvre rien.
     private static func accordeParAcl(_ chemin: String, lireAcl: (String) -> acl_t?) -> Bool {
-        guard let acl = lireAcl(chemin) else { return false }
+        errno = 0
+        // nil veut dire « aucune ACL » seulement avec `ENOENT` (constaté sur un fichier neuf) ou `ENOTSUP` ; toute autre
+        // erreur (`ENOMEM`…) laisse la clé fermée.
+        guard let acl = lireAcl(chemin) else { return errno != ENOENT && errno != ENOTSUP }
         defer { acl_free(UnsafeMutableRawPointer(acl)) }
         var entree: acl_entry_t?
         var rang = Int32(ACL_FIRST_ENTRY.rawValue)
