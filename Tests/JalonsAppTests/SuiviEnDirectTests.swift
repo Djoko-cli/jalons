@@ -359,6 +359,8 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         let fin = try #require(banc.fake.envois.last)
         #expect(banc.evenement(fin) == "end")
         #expect(fin.enTetes["apns-priority"] == "10")
+        // La ligne de fin s'écrit après le retour de l'envoi, que le faux note dès l'appel : on l'attend.
+        await attend { banc.compte("fin raison=attente") >= 1 }
         #expect(banc.compte("fin raison=attente") == 1)
     }
 
