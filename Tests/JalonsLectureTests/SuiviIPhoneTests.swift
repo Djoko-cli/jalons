@@ -104,6 +104,17 @@ import Testing
                 == "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone.")
     }
 
+    /// G2 : seul un refus de l'utilisateur envoie aux Réglages ; une limite atteinte ou une demande mal formée le dit
+    /// autrement, sans lui demander d'autoriser quoi que ce soit.
+    @Test func onlyAUserRefusalSendsToTheSettings() {
+        #expect(EchecSuivi.apresEchecDeDemande(refuseParLUtilisateur: true) == .activiteRefusee)
+        #expect(EchecSuivi.apresEchecDeDemande(refuseParLUtilisateur: false) == .activiteImpossible)
+        #expect(EchecSuivi.activiteRefusee.raison.contains("Réglages"))
+        #expect(!EchecSuivi.activiteImpossible.raison.contains("Réglages"))
+        #expect(!EchecSuivi.activiteImpossible.raison.contains("Autorise"))
+        #expect(EchecSuivi.activiteImpossible.raison != EchecSuivi.etatIntrouvable.raison)
+    }
+
     // MARK: - La réconciliation
 
     @Test func turningTheSettingOffEndsEveryActivityAndWithdrawsTheDemande() {

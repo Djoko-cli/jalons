@@ -118,6 +118,48 @@ import Testing
         #expect(try premierePhase(muet).plans.map(\.montreTitre) == [false])
     }
 
+    /// m20 : le Mac ne montre le titre d'un plan sans tâche que s'il attend (`TimelineView.swift`, plans sans tâche) ;
+    /// l'iPhone s'y aligne même dans une phase à plusieurs plans, copie ou non.
+    @Test func aPlanWithoutTasksNorWaitsHidesItsTitleLikeTheMac() throws {
+        let f = frise(instantane(phases: [phase(1, .current, plans: [
+            plan("p1", titre: "Avec tâche", taches: [tache("T")]),
+            plan("p2", titre: "Muet"),
+            plan("p3", titre: "Muet en copie", copie: "copie-inventee"),
+            plan("p4", titre: "Attend", attentes: [Temoin.attente("a")]),
+        ])]))
+        #expect(try premierePhase(f).plans.map(\.montreTitre) == [true, false, false, true])
+    }
+
+    /// m23 : le titre et l'avancement d'une phase sont ceux de la phase du Mac, pas de la feuille.
+    @Test func aPhaseCarriesItsOwnTitleAndProgress() throws {
+        var s = instantane(phases: [phase(1, .done), phase(2, .current)])
+        s.progress = 0.9
+        let f = frise(s)
+        #expect(f.phases.map(\.titre) == ["Phase 1 inventée", "Phase 2 inventée"])
+        #expect(f.phases.map(\.avancement) == [0.5, 0.5])
+        #expect(f.avancement == 0.9)
+    }
+
+    /// m23 : la clé de dépliage d'une tâche la suit quand un plan apparaît ou disparaît avant elle ; deux tâches de même
+    /// libellé dans un plan ont chacune leur clé.
+    @Test func aTaskKeyDoesNotDependOnItsPosition() throws {
+        func cles(_ plans: [PlanSnapshot]) throws -> [String: [String]] {
+            let p = try premierePhase(frise(instantane(phases: [phase(1, .current, plans: plans)])))
+            return Dictionary(uniqueKeysWithValues: p.plans.map { ($0.nom, $0.taches.map(\.cle)) })
+        }
+        let cible = plan("p2", titre: "Cible", taches: [tache("A"), tache("B")])
+        let seul = try cles([cible])
+        let apres = try cles([plan("p1", titre: "Nouveau", taches: [tache("Z")]), cible])
+        #expect(seul["p2"] == apres["p2"])
+        #expect(Set(try #require(seul["p2"])).count == 2)
+        let doublons = try cles([plan("p3", taches: [tache("Même"), tache("Même")])])
+        #expect(Set(try #require(doublons["p3"])).count == 2)
+        #expect(try cles([plan("p3", taches: [tache("Même"), tache("Même")])]) == doublons)
+        // Une tâche qui disparaît avant elle ne change pas la clé de la suivante.
+        let sans = try cles([plan("p2", titre: "Cible", taches: [tache("B")])])
+        #expect(try #require(sans["p2"]).first == (try #require(seul["p2"]))[1])
+    }
+
     @Test func onlyTheNextTaskShowsItsSteps() throws {
         let f = frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
             tache("Suivante", .inProgress, suivante: true, compte: "1/3", etapes: [etape("a", .done), etape("b", .next)]),
@@ -272,6 +314,30 @@ import Testing
         let a = try #require(banc.modele.frise(nom: RecordNaming.feuille(mac: "MAC-A", key: "cle-1")))
         #expect(a.titre == "Feuille du Mac A")
         #expect(banc.modele.frise(nom: try #require(a.renvoi).nomCible)?.titre == "Ailleurs du Mac A")
+    }
+
+    /// m21 : le renvoi n'est montré que si sa cible est une ligne ouvrable de la liste (spec, renvoi : « fait venir sa frise »).
+    @Test func aPointerToAnUnopenableRoadmapIsNotShown() async throws {
+        let renvoi = WaitPointerSnapshot(homeKey: "cle-ailleurs", text: "1 attente du dépôt", kind: .question, count: 1)
+        let cible = RecordNaming.feuille(mac: "MAC-A", key: "cle-ailleurs")
+        func feuille(_ cle: String, renvoi: WaitPointerSnapshot? = nil) -> FeuilleLue {
+            Temoin.feuille(RecordNaming.feuille(mac: "MAC-A", key: cle), mac: "MAC-A",
+                           instantane: Temoin.instantane(cle: cle, titre: "Feuille \(cle)", renvoi: renvoi))
+        }
+        let nomSource = RecordNaming.feuille(mac: "MAC-A", key: "cle-1")
+        let ouvrable = await banc([feuille("cle-1", renvoi: renvoi), feuille("cle-ailleurs")])
+        #expect(ouvrable.modele.frise(nom: nomSource)?.renvoi?.nomCible == cible)
+
+        let absente = await banc([feuille("cle-1", renvoi: renvoi)])
+        #expect(absente.modele.frise(nom: nomSource)?.renvoi == nil)
+
+        let illisible = await banc([feuille("cle-1", renvoi: renvoi), Temoin.feuille(cible, mac: "MAC-A", json: "pas du JSON")])
+        #expect(illisible.modele.frise(nom: nomSource) != nil)
+        #expect(illisible.modele.frise(nom: nomSource)?.renvoi == nil)
+
+        let recente = await banc([feuille("cle-1", renvoi: renvoi),
+                                  Temoin.feuille(cible, mac: "MAC-A", format: 99, json: #"{"format":99}"#)])
+        #expect(recente.modele.frise(nom: nomSource)?.renvoi == nil)
     }
 
     @Test func aFriseOfTheModelUsesItsLinkAndClock() async throws {

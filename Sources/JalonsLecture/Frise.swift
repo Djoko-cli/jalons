@@ -31,6 +31,8 @@ public struct TacheAffichee: Sendable, Equatable {
     public var estSuivante: Bool
     public var etapes: [EtapeAffichee]
     public var depliee: Bool
+    /// Ce qui retrouve cette tâche d'une lecture à l'autre (son dépliage manuel).
+    public var cle: String
     /// La part de son camembert quand elle est en cours : `TaskSnapshot.progress`, la règle du Mac.
     public var part: Double
 }
@@ -130,17 +132,18 @@ extension Lecture {
 
     private static func phase(_ phase: PhaseSnapshot, maintenant: Date) -> PhaseAffichee {
         let attentes = phase.plans.flatMap(\.waits)
-        let plans = phase.plans.map { plan -> PlanAffiche in
+        let plans = phase.plans.enumerated().map { indexPlan, plan -> PlanAffiche in
             PlanAffiche(
                 nom: plan.name, suivable: plan.checked < plan.total, titre: plan.title, copie: plan.copyName, aideCopie: plan.copyName.map(Wording.copyHelp),
                 // Le titre d'un plan se dit quand la phase en a plusieurs ou qu'il vient d'une copie ; un plan qui
                 // attend sans tâche le dit toujours, sans quoi son attente n'aurait pas d'auteur.
                 montreTitre: phase.plans.count > 1 || plan.copyName != nil || (plan.tasks.isEmpty && !plan.waits.isEmpty),
                 attentes: plan.waits.map { attente($0, maintenant: maintenant) },
-                taches: plan.tasks.map { tache in
+                taches: plan.tasks.enumerated().map { indexTache, tache in
                     TacheAffichee(libelle: tache.label, etat: tache.state, compte: tache.count, estSuivante: tache.isNext,
                                   etapes: tache.steps.map { EtapeAffichee(libelle: $0.label, etat: $0.state) },
-                                  depliee: !tache.steps.isEmpty && tache.isNext, part: tache.progress)
+                                  depliee: !tache.steps.isEmpty && tache.isNext, cle: "\(indexPlan)-\(indexTache)",
+                                  part: tache.progress)
                 })
         }
         return PhaseAffichee(

@@ -38,7 +38,11 @@ public struct ActiviteAffichee: Sendable, Equatable {
 
 /// Pourquoi un « Suivre » n'a pas pu démarrer, et le texte de l'alerte.
 public enum EchecSuivi: Sendable, Equatable {
-    case etatIntrouvable, activiteRefusee
+    case etatIntrouvable, activiteRefusee, activiteImpossible
+
+    /// Ce que dit iOS quand `Activity.request` échoue : `refuseParLUtilisateur` vaut vrai pour `.denied`, et seulement
+    /// pour lui ; une limite atteinte ou une demande mal formée est une autre panne.
+    public static func apresEchecDeDemande(refuseParLUtilisateur: Bool) -> EchecSuivi { .activiteRefusee }
 
     public static let titre = "Le suivi n'a pas pu démarrer"
 
@@ -46,6 +50,7 @@ public enum EchecSuivi: Sendable, Equatable {
         switch self {
         case .etatIntrouvable: return "Le plan est introuvable dans l'état publié par le Mac."
         case .activiteRefusee: return "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone."
+        case .activiteImpossible: return "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone."
         }
     }
 }
