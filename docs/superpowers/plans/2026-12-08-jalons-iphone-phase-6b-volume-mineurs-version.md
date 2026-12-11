@@ -807,7 +807,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   - `bash scripts/publier.sh 0.7.0` dans un onglet derrière une liste blanche, attendu par `guetter.sh`.
   - Attendu : « notarisation acceptée », « app agrafée et acceptée par Gatekeeper », « produits :
     build/publication/0.7.0 ».
-- [ ] **Étape 5 (Djoko) : installer.**
+- [x] **Étape 5 (Djoko) : installer.**
   - `installer-0.7.0.sh`, recopié de celui de la candidate par différence, met de côté la candidate, jamais effacée.
   - `pgrep -x Jalons`, deux fois.
   - Lignes `depart`, `publication`, `activite | depart`, `alertes | presence` au journal.
