@@ -178,6 +178,10 @@ la prochaine version du Mac (décision D1 : aucune version du Mac dans la phase 
     `PROFIL_APPROVISIONNEMENT` non exportée ignorée sans message ;
   - tests : une quinzaine de retouches (témoins, noms, délais réels, deux mutants survivants, un test d'écran instable).
   - La liste complète, avec fichiers et lignes, est dans l'espace du plan de la phase 3, gardé hors du dépôt.
+  - **Faits au plan 6b (11/12/2026) :** A8 (battement du planificateur), A14 (message et code lisibles d'un enregistrement
+    trop gros, réessai espacé), A20 (cause la plus parlante d'un échec partiel), A28 (échec d'ouverture du verrou), C33,
+    C36 et C38 (publication : profil lu une fois, rotation de certificat acceptée, ligne qui annonce le profil par
+    défaut). Tri et raisons : section « Tri des mineurs du plan 6b ».
 
 ## Phase 4 de l'iPhone : mineurs de la relecture finale classés « backlog » (06/12/2026)
 
@@ -214,17 +218,19 @@ l'iPhone affiche aujourd'hui ; le tri est dans l'espace du plan de la phase 4, g
 - **m15.** Ordre de `modifies` non déterministe (dictionnaire), sans effet sur l'état.
 - **m16.** Aucun test d'un nom de type de plus de 48 caractères ; le plafond est tenu par `reduire`.
 - **m19.** `construire.sh` : fichier temporaire hors `trap`, il ne reste que si le Python échoue.
-- **m20.** Titre de plan orphelin dans une phase à plusieurs plans, absent du Mac (écart de mise en page).
-- **m21.** Renvoi affiché même quand sa cible n'est pas ouvrable ; l'écran poussé dit à tort « n'est plus publiée ».
+- **m20.** Titre de plan orphelin dans une phase à plusieurs plans, absent du Mac (écart de mise en page). **Fait (11/12/2026), plan 6b, Tâche 8.**
+- **m21.** Renvoi affiché même quand sa cible n'est pas ouvrable ; l'écran poussé dit à tort « n'est plus publiée ». **Fait (11/12/2026), plan 6b, Tâche 8 :** le renvoi reste en texte seul, sans lien (choix de Djoko au banc) ; premier rendu : voir « Plan 6b : reporté ».
 - **m22.** La ligne de liste ne lit pas le libellé d'avertissement de `Signes` (le résumé lu porte déjà le texte d'échec).
-- **m23.** Titre et avancement de phase non testés ; clé de dépliage des tâches positionnelle.
+- **m23.** Titre et avancement de phase non testés ; clé de dépliage des tâches positionnelle. **Fait (11/12/2026), plan 6b, Tâche 8.**
 - **m24.** Noms d'enregistrement en dur dans `captures.sh` ; une dérive de `RecordNaming` le ferait échouer bruyamment.
 
 ## Phase 5 de l'iPhone : reste du banc et mineurs reportés (08/12/2026)
 
 **Statut :** à reprendre avec la phase 6 ou la prochaine version. Aucun ne change ce que l'iPhone affiche ou notifie.
 
-- **Volume des notifications.** Djoko a coupé les notifications de l'app le 07/12, après 85 notifications en quatre
+- **Volume des notifications — fait (11/12/2026).** Règle du volume livrée au plan 6b (D5, D10, D11) et mesurée au banc du
+  11/12/2026 (spec, § 4) ; le retrait au retour et à zéro reste « à constater dans l'usage » (section « Plan 6b :
+  reporté »). Djoko a coupé les notifications de l'app le 07/12, après 85 notifications en quatre
   heures, dont 22 dans la dernière demi-heure (une par attente, de toutes les sessions). Raison à recueillir ; pistes :
   regrouper, ou ne notifier qu'au-delà d'une attente de quelques minutes.
 - **Abonnement de l'essai de la phase 1.** Un abonnement `attentes:requete` reste dans l'environnement Development : à
@@ -252,7 +258,7 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
   laquelle l'app ajoute ses boutons (champ `answerBox` de la fiche) devient une relecture quand la fiche porte aussi
   une boîte de fin de tour sans question, et s'éteint dès que Djoko ouvre la session ; l'app la montre alors
   « inactive », comme Jalons. Jalons ne lit pas `answerBox` (6 fiches sur 202 depuis le 04/12).
-- **M8, texte de refus trop large.** Le texte « Autorise-la dans les Réglages de l'iPhone » couvre toute erreur de
+- **M8, texte de refus trop large — fait (11/12/2026), plan 6b, Tâche 8 (G2).** Le texte « Autorise-la dans les Réglages de l'iPhone » couvre toute erreur de
   `Activity.request` (limite atteinte, attributs trop gros, état initial mal formé), pas seulement le refus de Djoko ;
   distinguer `ActivityAuthorizationError.denied` du reste. Reporté aux mineurs du plan 6b (décision du contrôleur après
   le banc). Le code de l'erreur reste au journal.
@@ -264,7 +270,8 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
 - **Test de capture de la frise entière.** `DebugCaptureTests.theCaptureOfALongRoadmapShowsItWhole` échoue aussi sur la
   base du plan (largeur 352 au lieu de 360), selon l'environnement d'affichage ; un rouge de ce seul test se juge
   contre la base.
-- **Attente ancienne dans la compacte.** Pour une attente (étape qui porte un signe), la compacte n'a ni triangle ni
+- **Attente ancienne dans la compacte — fait (11/12/2026), plan 6b, Tâche 8 (G6) :** triangle à la compacte et à la minimale, vu sur les captures de la galerie ; le cas réel n'a pas été provoqué.
+  Entrée d'origine : Pour une attente (étape qui porte un signe), la compacte n'a ni triangle ni
   orange ; atteignable quand le Mac s'endort pendant une attente et ne peut envoyer la fin à 2 min : cas rare, que
   l'écran verrouillé dit, lui (re-relecture ; compacte ancienne hors attente corrigée par I2). Largeur réelle de la compacte avec son triangle :
   vue au banc des marges, non mesurée.
@@ -275,7 +282,8 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
   Réutiliser une lecture de moins de 60 s qui dit `absente`.
 - **M10.** Un point d'accent sur un anneau à 0 % (galerie, Activité introuvable) ; comparer d'abord au rendu de
   `AnneauDAvancement` à 0 % dans les widgets.
-- **Dates d'un autre jour.** Deux formes datées coexistent (`Wording.heureDatee` et `Pied.swift`), donc la règle « même
+- **Dates d'un autre jour — fait (11/12/2026), plan 6b, Tâches 6 et 8 (G10) :** la ligne d'échec du Mac porte sa date ; côté iPhone, forme datée commune (`Wording.heureDatee`), le reste non joué au banc (Activité qui passe minuit).
+  Entrée d'origine : Deux formes datées coexistent (`Wording.heureDatee` et `Pied.swift`), donc la règle « même
   jour » est écrite deux fois ; la ligne « Publication iCloud en échec depuis » du Mac (`ICloudPublisher.clock`) écrit
   encore l'heure sans la date, défaut antérieur à la branche, reporté au plan 6b. Dans l'Activité, `maintenant` est
   évalué à la construction de la vue : une Activité ancienne qui passe minuit affiche l'heure sans date.
@@ -292,7 +300,7 @@ registre du plan 6a (Tâches 8 et 9), relecture finale et re-relecture.
 - **Mineurs hérités laissés** (relecture finale, section H, avec sa raison par ligne) : test des 4 Ko sans caractère que
   JSON échappe (2) ; 403 sans raison classé en clé (3) ; littéral « eyJ1 » trop court (4) ; mémoire de `apres` sans
   note de conception (5) ; horloge qui recule contre la garde des 20 min (6, M4) ; propriétaire de la clé sans test (7,
-  M5) ; défauts `.ephemeral` et 15 s sans test (8, M6) ; ACL étendues non lues, dossier créé neuf par l'installation
+  M5) ; défauts `.ephemeral` et 15 s sans test (8, M6) ; ACL étendues non lues (**fait le 11/12/2026**, plan 6b, G9-2 ; le reste de l'entrée demeure), dossier créé neuf par l'installation
   et `ls -led` jamais relevé au banc, donc **supposé** (9, M8) ; clé SEC1 acceptée (10, M9) ; refus `corps`,
   `signature` et `taille` réécrits à chaque évaluation (11) ; JWT non refait sur un changement d'équipe seul (12) ;
   `lireSuivi` sans test (13) ; fenêtre de 700 ms de `aCheckedTaskIsSentAfterTheWindow` (14) ; `self` tenu pendant le
@@ -321,6 +329,13 @@ de la phase 6a).
 
 - **Retenus (plan 6b) :** A14, A20, A28, A8, C33, C36, C38, G10, G2, G6, G9-2, m20, m21, m23 (G10 en deux parts, Mac et iPhone) ; m2 reporté à la Tâche 6
   (AppKit, deux écrans de même taille : voir son entrée, section de la phase 4).
+- **Faits (11/12/2026), plan 6b, Tâches 6 à 8 :** A8, A14, A20, A28, C33, C36, C38, G10 (côté Mac et côté iPhone, ce
+  dernier réduit à la forme datée commune), G9-2, m20, m21, m23, G2, G6, chacun marqué dans sa section d'origine. S'y
+  ajoutent les corrections de la relecture finale et des deux relectures d'après le banc : M1 (G6 sur la dépliée), M2
+  (deux passages de l'extension, pointage 122), M3 (A20, ordre entre genres), M4 (ACL illisible, pointage 144), M5 (texte
+  du menu), M6 (mémoire des alertes et `-settingsSuite`, pointage 97), M8 (m21), M9 (texte de G2), M11 (`let w1`,
+  pointage 77), M13 (nom du cas du verrou). M10 est tenu : m2 est dit reporté ci-dessus. Les mineurs écartés restent
+  plus bas avec leur raison ; ceux que ces relectures ont laissés sont dans « Plan 6b : reporté ».
 - **G1, questions posées par une carte :** un petit plan à lui après la 0.7.0 ; étude au registre du plan 6b (champ
   `interruptedAwaitingPerson` à constater par un essai).
 - **Écartés, comportement sans effet visible pour Djoko :**
@@ -413,3 +428,61 @@ de la phase 6a).
   - M12 : la forme datée commune garde deux décisions « même jour » (`Pied.swift:49-50` et `Wording.heureDatee`) ; une
     retouche d'un seul côté donnerait une préposition fausse (style).
   - M7, option : passer en passif une alerte recréée après une zone effacée (la note de spec se fait à la Tâche 11).
+
+## Plan 6b : reporté (11/12/2026)
+
+**Statut :** à reprendre avec la prochaine version du Mac ou de l'iPhone. Les deux premiers points se constatent dans
+l'usage ; aucun autre ne change ce que Djoko voit ou entend aujourd'hui. Sources : relecture finale (section H et constats
+M1 à M13), relectures d'après le banc, registre du plan 6b (lignes « minor (deferred) »), verdict du banc du 11/12/2026.
+Le tri des mineurs (section plus haut) garde ses écartés et leurs raisons ; M7 (option « passif ») et M12 y figurent déjà.
+
+- **À constater dans l'usage (choix de Djoko, « Non, dans l'usage »).** Le retrait de l'alerte au retour devant le Mac et
+  le retrait à zéro : non mesurés sur l'appareil, tenus par les tests (appliquer la lecture, puis `aRetirer`) ; aucune
+  fixture ne publie d'`Alerte` au simulateur. À noter au premier retour au Mac avec une alerte livrée. Essais proposés
+  par la relecture, non joués : retour devant le Mac moins d'une minute après le départ, puis plus d'une minute après.
+- **Présence de départ non journalisée** (`Sources/Jalons/AlertesMac.swift:54, 62`) : le journal n'écrit « presence
+  etat=devant » qu'au premier changement ; une ligne au démarrage aiderait le diagnostic.
+- **Journal vide intermittent de `captures.sh`** sur `galerie:activite-attente-ancienne/ecran` (`iPhone/captures.sh`) : vu
+  une fois au lot du vouvoiement, rejoué seul sans échec ; les passages complets suivants sont sans échec.
+- **Alerte effacée moins d'une minute après sa création** (`aRetirer`, `Sources/JalonsLecture/NotificationsAttente.swift`) :
+  elle reste jusqu'à la lecture suivante (garde de 60 s). Écrit dans la spec ; ne pas retirer la garde sans essai.
+- **Extension qui lit un cache partagé de moins de 60 s sans relire iCloud** : doute de l'implémenteur jugé non fondé à la
+  lecture du code (`ServiceNotification.swift:37` passe `ageMinimal: 0`). Ne deviendrait réel que si cet âge passait
+  au-dessus de 0 : une ligne de commentaire sur le paramètre, au choix.
+- **Widgets « jamais lu » après la mise à jour** (cache en version 2) : transitoire, jusqu'à la première lecture. Option
+  écartée : laisser le widget lire la version 1 en lecture seule.
+- **A20, deux causes du même genre** (`Sources/Jalons/CloudKitStore.swift`) : deux `transient` de `retryAfter` différents,
+  ou deux `permanent` de codes différents, restent départagés par l'ordre du dictionnaire. Effet : délai ou code affiché
+  variable, jamais une cause fausse (relecture ciblée, doute accepté).
+- **Sites d'appel de `-settingsSuite`** (`JalonsApp`, relevé `ICloudSurvey`) non testés : la logique l'est à `LaunchOptions`,
+  un oubli futur d'un site ne serait pas attrapé (relecture ciblée, réserve acceptée).
+- **Renvoi en texte seul** : trait d'accessibilité « statique » non explicite (`iPhone/Jalons/FriseView.swift`,
+  `LigneRenvoi`) ; le renvoi manque tant que la liste n'a pas lu sa cible, puis revient au rafraîchissement
+  (`Sources/JalonsLecture/ModeleZone.swift`) ; le scénario `renvoi-orphelin` est aussi rendu par la galerie des widgets,
+  sans attendu (`iPhone/captures.sh:15`).
+- **`creation($0)!` de `aRetirer`** (`NotificationsAttente.swift`) : sûr, car précédé de `allSatisfy`, mais fragile à une
+  retouche.
+- **Une alerte neuve par départ** (`Sources/JalonsCore/Alertes.swift`, règle 6 bis) : voulu (décision de Djoko) ; à revoir si
+  le va-et-vient devient bruyant.
+- **Tests des alertes, laissés** (relecture finale, section H) : scénario H qui mord peu au redémarrage (registre 75, tenu au Mac
+  par `aRestartNeitherRingsAgainNorReannounces`) ; deux tests partis d'une mémoire calculée par `decider` (76) ; quatre des
+  sept champs d'`Alerte` sans mutant, témoin lu juste après la première application, effacement sans mutant propre, mutant
+  composite M03, invariant du journal de l'extension sans mutant (100, 108, 109, 124, 125) : tous tenus par d'autres
+  preuves ; `ServiceNotification.contenu` et `CentreNotifications.livrees()` sans test ni mutation (123, niveau passif vu au
+  banc) ; `noAttenteRemovesTheAlertAfterSixtySeconds` ne prouve plus seul l'ancienne règle, tenue par
+  `aYoungAttenteDoesNotKeepTheAlert`.
+- **Comportements laissés** (relecture finale, section H) : horloge reculée non traitée et égalité de `Date` comme identité
+  d'une attente (`Sources/JalonsCore/Alertes.swift`, 78 et 79 : échec silencieux, aller-retour JSON exact) ; paramètre
+  horloge de `PresenceMac` non lu (`PresenceMac.swift`, 90, style) ; `ICloudSurvey.write` sans test ni mutant
+  (`ICloudSurvey.swift:134`, 91, hors comportement de Djoko) ; mémoire des alertes illisible ou non encodable ignorée en
+  silence (`AlertesMac.swift:89-93, 145-148`, 98 : une ligne de journal « mémoire illisible » serait bon marché) ;
+  `retirerHeritage` refait un appel réseau à chaque lancement (`ModeleZone.swift:319`, 121 : pourrait s'arrêter après
+  « absent ») ; échec de `flock` autre que `EWOULDBLOCK` lu comme « impossible à ouvrir » (`PublicationLock.swift`, 143,
+  juste pour `EOPNOTSUPP` et les autres) ; test du verrou en dossier fermé qui suppose un utilisateur non root (145) ;
+  mutant A8-2 survivant, borne du battement non testée à l'instant exact (147 : une assertion à 1 200 s à la passe de
+  maintenance).
+- **Spec des bancs** (`docs/superpowers/specs/2026-12-09-jalons-bancs-design.md`) : le libellé de case « étapes avec toi »
+  reste au tutoiement, titre de phase écrit par Djoko et non texte de l'app (arbitrage du plan, 11/12/2026) ; les textes
+  montrés par l'app y sont passés au « vous ».
+- **Tutoiement restant dans les documents internes** : sections anciennes de ce backlog, `NOTES-VERSIONS.md` publiées
+  (historique) ; seul le bloc Français de la 0.7.0 devra vouvoyer.

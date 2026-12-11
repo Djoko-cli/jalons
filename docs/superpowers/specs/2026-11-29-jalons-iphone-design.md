@@ -48,7 +48,7 @@ indiquée.
 | Tâche cochée sur le Mac | Visible sur l'iPhone, app au premier plan, en moins de 30 s | Phase 4, au banc |
 | Plan qui se met à attendre | Notification sur l'iPhone en moins de 1 min, Mac réveillé | Phase 1 (iCloud seul : constaté, moins de 1 s), phase 5 (de bout en bout) |
 | Une notification par attente | Jamais deux pour la même attente, même si le Mac republie ou redémarre | Phase 5, au banc |
-| Volume des notifications (remplace les deux lignes précédentes à la version 0.7.0) | Rien sur l'iPhone quand Djoko est devant le Mac (activité il y a moins de 5 min, session ouverte) ; absent, une attente qui dure 2 min se notifie, une seule fois ; au plus une alerte sonore toutes les 15 min, entre deux une mise à jour silencieuse, jamais de rappel ; une seule notification de Jalons dans le centre, qui compte les attentes de 2 min ou plus, baisse en silence quand l'une se règle, et part quand il n'en reste plus | Phase 6b, au banc |
+| Volume des notifications (remplace les deux lignes précédentes à la version 0.7.0) | Rien sur l'iPhone quand Djoko est devant le Mac (activité il y a moins de 5 min, session ouverte), et l'alerte en place s'y retire ; absent, une attente qui dure 2 min se notifie, une seule fois ; au plus une alerte sonore toutes les 15 min, entre deux une mise à jour silencieuse, jamais de rappel ; une seule notification de Jalons dans le centre, qui compte les attentes de 2 min ou plus, baisse en silence quand l'une se règle, et part quand il n'en reste plus | Phase 6b, au banc (11/12/2026 : mesures en § 4 ; le retrait au retour et à zéro n'est pas mesuré sur l'appareil) |
 | Attente résolue | Disparaît de l'app en moins de 30 s au premier plan, et dès son ouverture sinon ; des widgets à leur prochain rafraîchissement accordé par iOS (15 à 60 min), aussitôt à l'ouverture de l'app ou à l'arrivée d'une autre attente ; sa notification s'efface du centre de notifications à la lecture suivante de l'app ou de l'extension de notification | Phase 5, au banc |
 | Heure des widgets | Chaque widget montre l'heure de ses données, en orange avec le triangle au-delà de 1 h | Phase 5, au banc |
 | Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
@@ -64,6 +64,16 @@ Le volume des notifications est le choix de Djoko du 08/12/2026 (D5 du plan 6b).
 07/12, après 85 en quatre heures, pour quatre raisons à la fois : des « à relire » inutiles, des attentes brèves, sa
 présence devant le Mac, trop de sessions en même temps. Les durées et la disparition de l'Activité sont ses choix du même
 jour (D1 à D3 du plan 6a).
+
+Ce que le banc de la phase 6b a montré à Djoko (11/12/2026, candidate `0.7.0-candidate-3` notarisée sur son Mac, iPhone en
+Production ; sources : `publication.log` du Mac, journaux de l'app et de l'extension de l'iPhone, journaux des sessions
+témoins ; mesures en § 4) : devant le Mac, rien sur l'iPhone ; au départ, une alerte sonore, livrée 12,4 s après ; une
+attente brève ne se compte jamais ; un seul son pour un quart d'heure, des mises à jour silencieuses entre deux, une seule
+notification dans le centre. Le banc a aussi montré deux écarts, corrigés ensuite sur la décision de Djoko : l'iPhone
+gardait la dernière alerte à son retour devant le Mac (elle se retire désormais), et Jalons tutoyait dans 18 textes
+(417 textes relus et mis au « vous »). Ce que le banc n'a pas touché reste **supposé** : le retrait de l'alerte au retour
+devant le Mac et à zéro, sur l'appareil (« à constater dans l'usage », choix de Djoko), et le rendu d'une Activité qui
+passe minuit.
 
 Ce que le banc de la phase 6a a montré à Djoko (09/12/2026 sur son iPhone, corrections vérifiées le 10/12/2026 ; mesures
 et sources en « Risques ») : l'Activité apparaît aussitôt et suit une case cochée en moins d'une minute, cinq fois sur
@@ -197,7 +207,11 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   ajoutées ; une feuille illisible seulement si aucune feuille du dépôt n'est lue, et sa frise d'échec les montre), et
   les autres feuilles du dépôt portent une ligne violette qui y renvoie et fait venir sa frise. *(choix validés par
   Djoko le 03/12 ; le renvoi après le banc, où une attente recopiée dans l'en-tête de chaque feuille du dépôt s'est
-  montrée une erreur)*
+  montrée une erreur)* Quand la cible du renvoi ne s'ouvre pas (feuille absente, illisible, d'un format plus récent, ou
+  trop grande pour iCloud, donc jamais publiée), la ligne reste, en texte seul, sans lien ni chevron : elle dit que des
+  attentes existent ailleurs, sans ouvrir un écran « n'est plus publiée ». *(choix de Djoko, au banc, 11/12/2026,
+  « Texte seul » ; plan 6b, m21)* Tant que la liste n'a pas lu sa cible, la ligne manque, puis revient au
+  rafraîchissement (limite connue, backlog).
 - Le dossier est surveillé comme les plans (`Sources/Jalons/FileWatcher.swift`). Une fiche illisible, ou un format
   inconnu, donne un avertissement « état des sessions illisible », jamais une absence d'attente ; une fiche rangée un
   dossier plus haut ou plus bas que sa place connue, ou un dossier qui a du contenu sans aucune fiche reconnue, est un
@@ -243,7 +257,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     manque. *(choix de Djoko, 06/12/2026, plan de la phase 4)*
 - **Frise** : les mêmes sections que sur le Mac, avec les mêmes glyphes et les mêmes couleurs, tirés d'un module que la
   frise du Mac emploie aussi. Les phases en cours et celles qui portent une attente se déplient d'office ; le renvoi
-  violet ouvre la frise visée ; une attente se lit, elle ne s'ouvre pas.
+  violet ouvre la frise visée, ou reste en texte seul quand elle ne s'ouvre pas (§ 2) ; une attente se lit, elle ne s'ouvre pas.
   - Les phases en cours sont la courante (la première non finie) et toute phase entamée après elle, même quand une phase
     précédente n'est pas finie : le Mac les publie toutes `current`, et chacune a l'anneau rempli à sa part, le cadre et
     le titre en gras. Le format de l'instantané ne change pas : une app qui précède la règle les dessine déjà ainsi.
@@ -352,6 +366,21 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     `jalons-alertes` remplace `jalons-attentes`, que la nouvelle app retire ; le cache de la zone, partagé par l'app, les
     widgets et l'extension, passe en version 2 (il porte les alertes en place) et l'ancien s'écarte, la zone se relisant depuis zéro ; une alerte reste sur une lecture
     incomplète des fiches, comme une attente.
+- **Ce que le banc a donné** (phase 6b, 11/12/2026, vrai iPhone et vrai Mac, candidate `0.7.0-candidate-3` ; Djoko avait
+  gardé ses autres attentes, donc les comptes se lisent par différence au journal du Mac) :
+  - devant le Mac : aucune décision d'alerte, aucune livraison, présence confirmée par la sonde ; Djoko : « Rien »
+    (`publication.log`, journal de l'extension) ;
+  - départ : une alerte sonore (niveau `actif`, compte de 10 attentes de 2 min ou plus) livrée 12,4 s après le départ, avec
+    bandeau et son vus par Djoko (`publication.log`, journal de l'extension) ;
+  - attente brève : une attente posée puis réglée en 14 s n'est jamais comptée ; le son suivant vient d'une attente
+    nouvelle, le quart d'heure passé (D10) (journal du témoin, `publication.log`) ;
+  - regroupement et baisse : un seul son, des montées et des baisses du compte en silence (niveau passif, par exemple de 10
+    à 9 quand une attente se règle), une seule notification dans le centre, constat de Djoko (`publication.log`,
+    extension) ;
+  - **non mesuré sur l'appareil, à constater dans l'usage** (choix de Djoko, 11/12/2026, « Non, dans l'usage ») : le retrait
+    de l'alerte au retour devant le Mac et le retrait à zéro. Djoko garde volontairement des sessions non lues, donc le
+    compte ne tombe pas à zéro ; le remplacement d'une alerte par la suivante est constaté (une seule notification) ; les
+    deux retraits sont tenus par les tests (« Risques »).
 
 ### 5. Les widgets
 
@@ -418,11 +447,18 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     quatre vues (compacte, minimale, dépliée, écran verrouillé) ;
   - l'alerte d'un « Suivre » qui échoue a pour titre « Le suivi n'a pas pu démarrer », et pour raison « L'Activité en
     direct a été refusée. Autorisez-la dans les Réglages de l'iPhone. » ou « Le plan est introuvable dans l'état publié
-    par le Mac. » ; le texte de refus couvre toute erreur de la demande d'Activité, pas seulement le refus de Djoko
-    (distinguer les deux : backlog) ;
+    par le Mac. » ; le texte de refus couvrait toute erreur de la demande d'Activité, pas seulement le refus de Djoko ; le plan 6b
+    les distingue (G2) : le refus de Djoko garde ce texte, et toute autre erreur dit « iOS n'a pas pu lancer l'Activité
+    en direct (trop d'Activités en cours ou demande invalide). Réessayez dans un moment. » (Djoko a validé le texte sur le
+    fond au banc du 11/12/2026) ;
   - quand les Activités sont refusées dans les Réglages, le menu n'offre plus les plans mais l'entrée « Activités en
     direct refusées » : l'alerte ne sort que sur une erreur rare d'iOS au démarrage ou un état introuvable, qu'aucun
     geste ne provoque. Elle est couverte par les tests, **supposée** sur l'appareil.
+- **Non-régression** (banc de la phase 6b, 11/12/2026, même iPhone, candidate 3 ; `publication.log` du Mac, journaux de
+  l'app) : l'Activité apparaît, suit la case cochée jusqu'à la tâche 4 sur 4 (envoi de priorité 10, accepté, statut 200),
+  dit « vous attend » (envoi accepté), puis finit par l'attente (envoi de fin, raison « attente », accepté) ; Djoko a
+  répondu à chaque question du banc (registre du plan 6b, Tâche 10, étape 9). Aucun plantage de Jalons, sur l'iPhone comme
+  sur le Mac.
 
 ### 7. Signature et publication
 
@@ -561,8 +597,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - CryptoKit lit une clé P-256 au format `.p8` et signe en ES256 ;
   - APNs répond en HTTP/2 à URLSession (statut 403 et `{"reason":"InvalidProviderToken"}` pour une clé inventée) ;
   - l'inactivité du Mac et le verrou de session se lisent sans autorisation.
-- **Supposé** : une extension de service qui pose `interruptionLevel = .passive` rend la notification silencieuse ; à
-  constater à la Tâche 1 du plan 6b, avant la règle du volume.
+- **Constaté** (plan 6b, Tâche 1, 10/12/2026, sur l'iPhone de Djoko) : une extension de service qui pose
+  `interruptionLevel = .passive` rend la notification silencieuse (envoi accepté par APNs, écran resté éteint, aucun son),
+  alors qu'une alerte `actif` fait bandeau et son.
 - **Constaté** (banc de la phase 6a, 09/12/2026) : la case cochée sur le Mac paraît sur l'écran verrouillé en moins
   d'une minute, par une push de priorité 10 (c'était supposé avant le banc) ; mesures au paragraphe suivant.
 - **Constaté** (Apple, « Displaying live data with Live Activities », lu le 08/12/2026) : une Activité vit 8 h au plus,
@@ -606,7 +643,29 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     suffit » ; prouvée par l'essai E2, le test du Mac (`theStaleDateIsOneHourAfterTheSending`) et la galerie ;
   - l'alerte d'un « Suivre » qui échoue (aucun geste ne la provoque) ;
   - la compacte d'une attente ancienne (ni triangle ni orange) : cas rare, quand le Mac s'endort pendant une attente
-    et ne peut envoyer la fin à 2 min ; l'écran verrouillé, lui, le dit.
+    et ne peut envoyer la fin à 2 min ; l'écran verrouillé, lui, le dit. *(Corrigé au plan 6b, G6 : la compacte et la minimale montrent le triangle orange, la
+    dépliée garde la main violette et sa ligne orange, un seul triangle ; captures de la galerie conformes aux yeux de
+    Djoko au banc du 11/12/2026 ; le cas réel, un Mac muet pendant une heure en pleine attente, n'a pas été provoqué.)*
+- **Supposé** (banc de la phase 6b, 11/12/2026) : le retrait de l'alerte au retour devant le Mac et à zéro, sur
+  l'appareil. Les tests le tiennent (appliquer la lecture, puis retirer), mais aucun essai n'a vu la chaîne entière :
+  poussée silencieuse de `jalons-zone`, app réveillée en arrière-plan, lecture de la zone, notification retirée. Djoko garde
+  des sessions non lues, donc le compte n'est pas tombé à zéro au banc ; il a choisi de le constater dans l'usage.
+- **Limite connue** (plan 6b) : le retrait dépend de la poussée silencieuse de `jalons-zone`, qu'iOS peut retarder ou
+  rationner (deux ou trois par heure, sans garantie : voir plus haut). Sans elle, l'alerte reste jusqu'à la lecture
+  suivante (ouverture de l'app, poussée suivante). Une alerte effacée moins d'une minute après sa création reste de même
+  jusqu'à cette lecture, à cause de la garde de 60 s (§ 4).
+- **Limite connue** (relecture finale du plan 6b, M7) : une zone effacée ou perdue (effacement des données iCloud par
+  Djoko, ou iCloud) laisse le miroir vide, et l'alerte en cours se réécrit : l'abonnement notifie cette création au
+  niveau rangé, donc une alerte `actif` sonne une seconde fois, contre la règle « une attente annoncée ne sonne plus ».
+  Cas rare ; pas de code (arbitrage du plan, 11/12/2026) ; passer en passif une alerte recréée est au backlog.
+- **Limite connue** (plan 6b) : après la mise à jour, le cache partagé passe en version 2 et l'ancien s'écarte (son jeton
+  incrémental ne rapporterait jamais les alertes déjà publiées : toute alerte livrée se lirait effacée). Les widgets
+  disent « jamais lu » le temps d'une première lecture, jusqu'au premier rafraîchissement du widget ou de l'app, et la
+  zone se relit une fois depuis zéro.
+- **Limite connue** (§ 4) : la présence se lit par l'inactivité du système (5 min) et le verrou de session, rien d'autre.
+  Lire l'écran sans toucher au Mac plus de 5 min compte comme absent, et une alerte peut partir. Un va-et-vient entre
+  devant le Mac et absent, avec des attentes en cours, crée une alerte neuve à chaque départ, en silence pour ce qui est
+  déjà annoncé (voulu). La présence de départ n'est pas journalisée (backlog).
 
 ## Laissé au constructeur
 
@@ -622,7 +681,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - [x] Phase 3 : publication de l'état dans iCloud
 - [x] Phase 4 : app iOS, liste et frises
 - [x] Phase 5 : notifications et widgets
-- [ ] Phase 6 : Activité en direct en option, volume des notifications et version
+- [x] Phase 6 : Activité en direct en option, volume des notifications et version
 
 La phase 1 est un essai témoin, avec des critères de sortie chiffrés :
 
