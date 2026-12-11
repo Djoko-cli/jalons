@@ -729,8 +729,10 @@ l'extension) et le regard (ligne `toucher`).
     distance, la baisse arrive à son départ suivant (règle 6).
 
   Questions en alternatives à chaque arrivée.
-- [ ] **Étape 8 (Djoko) : le retrait.** Djoko répond à tout : la notification quitte le centre à la lecture suivante.
-  Question : « a) partie ; b) encore là ».
+- [-] **Étape 8 (Djoko) : le retrait.** Djoko répond à tout : la notification quitte le centre à la lecture suivante.
+  Question : « a) partie ; b) encore là ». *Reportée au banc du 11/12/2026 : Djoko garde volontairement des sessions
+  non lues (décision « Garder »), le compte ne tombe pas à zéro ; le remplacement est constaté (une seule notification),
+  le retrait à zéro est tenu par ses tests (point de relecture 4) et se constate dans l'usage.*
 - [ ] **Étape 9 : non-régression de 6a.** Un suivi en direct de quelques minutes, plan du banc : apparition, une tâche
   cochée, « t'attend » puis fin par attente.
 - [ ] **Étape 10 (Djoko) : les mineurs de l'iPhone** (ajoutée à la relecture finale, constat I1). Une question en
