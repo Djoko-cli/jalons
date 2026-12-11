@@ -720,7 +720,7 @@ l'extension) et le regard (ligne `toucher`).
   2 min : aucune notification. Sans contrôle à distance, il revient y répondre au Mac avant les 2 min, et le registre
   note que la présence a changé avant la réponse (le scénario B reste tenu par son test). Question : « a) rien ; b) une
   notification ».
-- [ ] **Étape 7 (Djoko) : le regroupement et la baisse.** Avant de partir, Djoko demande à trois sessions témoins de lui
+- [x] **Étape 7 (Djoko) : le regroupement et la baisse.** Avant de partir, Djoko demande à trois sessions témoins de lui
   poser leur question au bout de 6, 9 et 12 min. Attendu :
   - une alerte sonore ;
   - les suivantes silencieuses dans les 15 min, avec le compte qui monte (« 3 plans t'attendent ») ;
