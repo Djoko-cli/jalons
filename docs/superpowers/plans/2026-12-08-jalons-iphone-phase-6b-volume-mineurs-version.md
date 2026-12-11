@@ -703,7 +703,7 @@ Messages en alternatives ; lecture d'une mesure et feu vert du passage suivant e
 Chaque passage nomme l'état de l'app (fermée d'abord, en arrière-plan, au premier plan) et date la réception (journal de
 l'extension) et le regard (ligne `toucher`).
 
-- [ ] **Étape 1 : préparation**, comme en 6a (instruments, iPhone joignable), plus l'essai du contrôle à distance. Une
+- [x] **Étape 1 : préparation**, comme en 6a (instruments, iPhone joignable), plus l'essai du contrôle à distance. Une
   session témoin est ouverte avec lui ; la session du Mac verrouillée, Djoko y répond depuis l'iPhone. Question :
   « a) la session a reçu la réponse ; b) refus ou rien ». L'issue choisit la voie des étapes 6 et 7 (« Écarts du banc »).
 - [ ] **Étape 2 : le Mac d'abord (I7).** Candidate `0.7.0-candidate-3`, construite depuis `volume-mineurs` et installée comme en 6a
