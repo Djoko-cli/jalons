@@ -812,7 +812,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   - `pgrep -x Jalons`, deux fois.
   - Lignes `depart`, `publication`, `activite | depart`, `alertes | presence` au journal.
   - L'iPhone se réinstalle par `construire.sh`.
-- [ ] **Étape 6 (Djoko) : publier sur GitHub.** Question : publier la 0.7.0 maintenant (étiquette `v0.7.0`, page de la
+- [x] **Étape 6 (Djoko) : publier sur GitHub.** Question : publier la 0.7.0 maintenant (étiquette `v0.7.0`, page de la
   version avec les notes en anglais puis en français, archive et `SHA256SUMS`), ou plus tard. Sur son « oui » seulement :
   - `git tag v0.7.0 main` et `git push origin v0.7.0` ;
   - `gh release create v0.7.0 build/publication/0.7.0/Jalons-0.7.0.zip build/publication/0.7.0/SHA256SUMS --title
