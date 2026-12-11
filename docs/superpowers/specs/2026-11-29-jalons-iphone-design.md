@@ -456,7 +456,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     geste ne provoque. Elle est couverte par les tests, **supposée** sur l'appareil.
 - **Non-régression** (banc de la phase 6b, 11/12/2026, même iPhone, candidate 3 ; `publication.log` du Mac, journaux de
   l'app) : l'Activité apparaît, suit la case cochée jusqu'à la tâche 4 sur 4 (envoi de priorité 10, accepté, statut 200),
-  dit « vous attend » (envoi accepté), puis finit par l'attente (envoi de fin, raison « attente », accepté) ; Djoko a
+  dit « vous attend » (« t'attend » au banc, avant le passage au vouvoiement ; envoi accepté), puis finit par
+  l'attente (envoi de fin, raison « attente », accepté) ; Djoko a
   répondu à chaque question du banc (registre du plan 6b, Tâche 10, étape 9). Aucun plantage de Jalons, sur l'iPhone comme
   sur le Mac.
 

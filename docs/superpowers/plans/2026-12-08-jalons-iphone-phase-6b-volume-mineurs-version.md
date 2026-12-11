@@ -764,7 +764,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
 
 ### Tâche 11 : report sur `main`, spec, backlog
 
-- [ ] **Étape 1 : spec et backlog, dans la copie.**
+- [x] **Étape 1 : spec et backlog, dans la copie.**
   - Spec :
     - au § 4 et dans « Propriétés perçues », la règle et ses mesures ; « Risques » complétés ;
     - au § 6, le rappel de 6a ;
