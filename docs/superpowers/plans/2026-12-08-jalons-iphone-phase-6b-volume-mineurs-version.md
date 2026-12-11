@@ -757,10 +757,10 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   alerte voulue) ; la mémoire garde le dernier son et les attentes annoncées. Absent, s'il ne reste que des attentes déjà
   annoncées et aucune alerte en place, elles se réannoncent en silence (D10 tenue : une attente annoncée ne sonne plus).
   Tests rouges d'abord, une mutation par ingrédient ; la spec (§ 4) le dit au même commit (plans-djoko, règle 19).
-- [ ] **Étape 13 : le vouvoiement.** Tous les textes que Jalons montre, sur le Mac et l'iPhone (écrans, menus,
+- [x] **Étape 13 : le vouvoiement.** Tous les textes que Jalons montre, sur le Mac et l'iPhone (écrans, menus,
   notifications, widgets, Activité, messages d'erreur, libellés d'accessibilité, descriptions d'autorisation), et le
   README côté mode d'emploi, passent au « vous » ; tests, attendus de `captures.sh` et textes cités par la spec suivent.
-- [ ] **Étape 14 : vérification.** Six bilans, Python, `verifier.sh`, `captures.sh` complet ; relecture ciblée (Sonnet).
+- [x] **Étape 14 : vérification.** Six bilans, Python, `verifier.sh`, `captures.sh` complet ; relecture ciblée (Sonnet).
 
 ### Tâche 11 : report sur `main`, spec, backlog
 
