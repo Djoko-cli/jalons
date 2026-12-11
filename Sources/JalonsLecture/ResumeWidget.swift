@@ -180,7 +180,9 @@ extension Lecture {
 }
 
 public enum TexteWidget {
-    public static func attentes(_ ligne: LigneAttentes) -> String {
+    /// `courte` : la forme du widget rectangulaire, « 3 plans en attente », qui tient avec le triangle (choix de Djoko,
+    /// banc de la 6b) ; les autres familles gardent « 3 plans vous attendent ».
+    public static func attentes(_ ligne: LigneAttentes, courte: Bool = false) -> String {
         switch ligne {
         case .nombre(1): "1 plan vous attend"
         case .nombre(let n): "\(n) plans vous attendent"

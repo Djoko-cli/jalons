@@ -251,6 +251,10 @@ import Testing
         #expect(TexteWidget.attentes(.nombre(2)) == "2 plans vous attendent")
         #expect(TexteWidget.attentes(.rien) == "Rien ne vous attend")
         #expect(TexteWidget.attentes(.sessionsInconnues) == "Sessions : état inconnu")
+        #expect(TexteWidget.attentes(.nombre(1), courte: true) == "1 plan en attente")
+        #expect(TexteWidget.attentes(.nombre(3), courte: true) == "3 plans en attente")
+        #expect(TexteWidget.attentes(.rien, courte: true) == "Rien ne vous attend")
+        #expect(TexteWidget.attentes(.sessionsInconnues, courte: true) == "Sessions : état inconnu")
     }
 
     @Test func aReadableMainRoadmapSaysTitleAndMacSummary() throws {
