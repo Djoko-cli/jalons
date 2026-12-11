@@ -775,7 +775,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   - Backlog : « Volume des notifications » passe en « fait (JJ/MM/AAAA) », de même que chaque mineur corrigé ; les mineurs
     écartés y restent avec la raison du tri.
   - Commit sur `volume-mineurs`.
-- [ ] **Étape 2 : report sur `main`**, sur l'accord de Djoko, comme en 6a (tête relue, `capture-entiere` comprise ;
+- [x] **Étape 2 : report sur `main`**, sur l'accord de Djoko, comme en 6a (tête relue, `capture-entiere` comprise ;
   avance rapide ou rebasage soumis ; suites ; balayage ; garde ; `git push`).
 
 ### Tâche 12 : la version unique 0.7.0 et la clôture de la phase 6
