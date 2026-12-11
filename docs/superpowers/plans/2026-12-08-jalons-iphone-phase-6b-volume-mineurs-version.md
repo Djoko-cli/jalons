@@ -817,7 +817,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   - `git tag v0.7.0 main` et `git push origin v0.7.0` ;
   - `gh release create v0.7.0 build/publication/0.7.0/Jalons-0.7.0.zip build/publication/0.7.0/SHA256SUMS --title
     "Jalons 0.7.0" --notes-file <notes 0.7.0, anglais puis français>`.
-- [ ] **Étape 7 : clôture de la phase 6**, liste fixe recopiée (plans-djoko, règle 20) :
+- [x] **Étape 7 : clôture de la phase 6**, liste fixe recopiée (plans-djoko, règle 20) :
   1. case « Phase 6 » cochée (Tâche 11), statut du backlog posé, contrôle Jalons (`frise.png` non vide,
      `barre-des-menus.png` lue), puis le bouton de Djoko :
      `open -g -a Jalons "$HOME/Dev/jalons/docs/superpowers/specs/2026-11-29-jalons-iphone-design.md"` ;
@@ -829,5 +829,5 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
      copies de travail ;
   4. suppression des deux espaces de plan, chacun dans un appel à part, chemins exacts, corbeille par défaut, accord posé
      au point 3. Les copies de travail, l'app les gère.
-- [ ] **Étape 8 : coûts et fin.** Coût mesuré des agents (par `message.id` dédoublonné) à côté de l'estimé. Observations
+- [x] **Étape 8 : coûts et fin.** Coût mesuré des agents (par `message.id` dédoublonné) à côté de l'estimé. Observations
   de la session listées. Puis la ligne « Tu peux archiver cette session ».
