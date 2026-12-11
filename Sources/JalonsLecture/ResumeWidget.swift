@@ -184,8 +184,8 @@ public enum TexteWidget {
     /// banc de la 6b) ; les autres familles gardent « 3 plans vous attendent ».
     public static func attentes(_ ligne: LigneAttentes, courte: Bool = false) -> String {
         switch ligne {
-        case .nombre(1): "1 plan vous attend"
-        case .nombre(let n): "\(n) plans vous attendent"
+        case .nombre(1): courte ? "1 plan en attente" : "1 plan vous attend"
+        case .nombre(let n): courte ? "\(n) plans en attente" : "\(n) plans vous attendent"
         case .rien: "Rien ne vous attend"
         case .sessionsInconnues: "Sessions : état inconnu"
         }

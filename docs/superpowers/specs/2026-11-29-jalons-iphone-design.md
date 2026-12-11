@@ -350,7 +350,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 ### 5. Les widgets
 
 - Écran verrouillé : un widget rond, l'anneau de la principale comme dans la barre des menus ; un widget rectangulaire,
-  « 2 plans vous attendent ».
+  « 2 plans en attente » (forme courte, qui tient avec le triangle : choix de Djoko au banc de la 6b).
   - Au centre du rond, la main et le nombre d'attentes quand un plan attend, sinon le numéro de la phase courante. Un
     avertissement y met le triangle, et une feuille finie la coche. *(choix de Djoko, 07/12/2026)*
   - Le rectangulaire dit les attentes, puis la principale (« Atelier · Phase 3 · 42 % »), puis l'heure. *(idem)*

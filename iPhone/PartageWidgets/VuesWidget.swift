@@ -69,7 +69,7 @@ struct VueWidget: View {
             if let raison = resume.vide {
                 texteVide(raison, triangle: true).font(.subheadline.weight(.semibold))
             } else {
-                ligneAttentes.font(.subheadline.weight(.semibold))
+                ligneAttentes(courte: true).font(.subheadline.weight(.semibold))
                 if let principale = resume.principale {
                     ligneRectangulaire(principale).font(.caption)
                 }
@@ -102,7 +102,7 @@ struct VueWidget: View {
                     lignePrincipale(detail(principale)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                ligneAttentes.font(.caption.weight(.semibold))
+                ligneAttentes().font(.caption.weight(.semibold))
                 ligneHeure.font(.caption2)
             }
         }
@@ -127,7 +127,7 @@ struct VueWidget: View {
                 if let raison = resume.vide {
                     texteVide(raison, triangle: false).font(.subheadline.weight(.semibold))
                 } else {
-                    ligneAttentes.font(.caption.weight(.semibold))
+                    ligneAttentes().font(.caption.weight(.semibold))
                     if resume.attentes.isEmpty {
                         ForEach(resume.autres) { ligneAutre($0) }
                     } else {
@@ -180,19 +180,20 @@ struct VueWidget: View {
         }
     }
 
-    /// « 2 plans vous attendent », « Rien ne vous attend » ou « Sessions : état inconnu » (avec le triangle).
-    private var ligneAttentes: some View {
+    /// « 2 plans vous attendent » (« 2 plans en attente » dans le rectangulaire), « Rien ne vous attend » ou « Sessions : état
+    /// inconnu » (avec le triangle). VoiceOver garde la forme entière (texteAccessible).
+    private func ligneAttentes(courte: Bool = false) -> some View {
         HStack(spacing: 4) {
             switch resume.ligneAttentes {
             case .nombre:
                 if let signe = signeAttentes { icone(signe).widgetAccentable(monochrome) }
-                Text(TexteWidget.attentes(resume.ligneAttentes)).foregroundStyle(style(.attente)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(TexteWidget.attentes(resume.ligneAttentes, courte: courte)).foregroundStyle(style(.attente)).lineLimit(1).minimumScaleFactor(0.8)
                 if resume.causes.sessions { icone(Signes.avertissement) }
             case .rien:
-                Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(TexteWidget.attentes(resume.ligneAttentes, courte: courte)).lineLimit(1).minimumScaleFactor(0.8)
             case .sessionsInconnues:
                 icone(Signes.avertissement)
-                Text(TexteWidget.attentes(resume.ligneAttentes)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(TexteWidget.attentes(resume.ligneAttentes, courte: courte)).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
     }
