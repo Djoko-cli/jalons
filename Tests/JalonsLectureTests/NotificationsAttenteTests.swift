@@ -400,6 +400,62 @@ import Testing
         #expect(NotificationsAttente.aRetirer(alerte, etat: deux, lien: Self.lu, maintenant: Self.maintenant) == [])
     }
 
+    /// Le nom d'une alerte livrée, au format du Mac (`alerte-<ms>`), créée il y a `age` secondes.
+    static func nomAlerte(age: TimeInterval) -> String {
+        "alerte-\(Int(maintenant.addingTimeInterval(-age).timeIntervalSince1970 * 1000))"
+    }
+
+    static func alerteDeLaZone(_ nom: String, livree age: TimeInterval, id: String = "N-1") -> NotificationLivree {
+        NotificationLivree(identifiant: id, genre: .alerte(nom), date: maintenant.addingTimeInterval(-age))
+    }
+
+    @Test func anAlertGoneFromTheZoneLeavesWhileAttentesAreStillDue() {
+        let nom = Self.nomAlerte(age: 300)
+        let livrees = [Self.alerteDeLaZone(nom, livree: 300)]
+        let attentes = Self.etatAvecAttente(depuis: 130)
+        // Le témoin : l'enregistrement est dans la zone, l'attente dure, la notification reste.
+        let avecAlerte = Temoin.etat([Temoin.feuille("F-1")], attentes: [Temoin.attenteLue("A-2", feuille: "F-1", depuis: Self.maintenant.addingTimeInterval(-130))],
+                                      alertes: [Temoin.alerteLue(nom)])
+        #expect(NotificationsAttente.aRetirer(livrees, etat: avecAlerte, lien: Self.lu, maintenant: Self.maintenant) == [])
+        // Le Mac l'a effacée (retour devant le Mac) : la même attente dure toujours, la notification part.
+        #expect(NotificationsAttente.aRetirer(livrees, etat: attentes, lien: Self.lu, maintenant: Self.maintenant) == ["N-1"])
+    }
+
+    @Test func aFreshAlertAbsentFromTheZoneIsKeptForAMinute() {
+        // L'âge se lit dans le nom ; strictement plus de 60 s pour partir.
+        for (age, retrait) in [(0, []), (30, []), (60, []), (61, ["N-1"]), (600, ["N-1"])] as [(TimeInterval, [String])] {
+            let livrees = [Self.alerteDeLaZone(Self.nomAlerte(age: age), livree: age)]
+            #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu,
+                                                  maintenant: Self.maintenant) == retrait, "alerte créée il y a \(age) s")
+        }
+        // Le nom prime sur la date de livraison : livrée à l'instant, créée il y a 5 min (retirée) ; et l'inverse (gardée).
+        let ancienne = [Self.alerteDeLaZone(Self.nomAlerte(age: 300), livree: 5)]
+        #expect(NotificationsAttente.aRetirer(ancienne, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu, maintenant: Self.maintenant) == ["N-1"])
+        let neuve = [Self.alerteDeLaZone(Self.nomAlerte(age: 5), livree: 300)]
+        #expect(NotificationsAttente.aRetirer(neuve, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu, maintenant: Self.maintenant) == [])
+        // Un nom illisible : la date de livraison sert.
+        for (age, retrait) in [(30, []), (61, ["N-1"])] as [(TimeInterval, [String])] {
+            let illisible = [Self.alerteDeLaZone("alerte-xyz", livree: age)]
+            #expect(NotificationsAttente.aRetirer(illisible, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu,
+                                                  maintenant: Self.maintenant) == retrait, "nom illisible, livrée il y a \(age) s")
+        }
+    }
+
+    /// De bout en bout : l'enregistrement `Alerte` lu dans la zone, puis supprimé par le Mac, puis la notification retirée.
+    @Test func theAlertDeletedByTheMacIsLeftByTheNotification() {
+        let nom = Self.nomAlerte(age: 300)
+        var zone = EtatZone()
+        let attente = Temoin.attenteLue("A-2", feuille: "F-1", depuis: Self.maintenant.addingTimeInterval(-400))
+        zone.appliquer(modifies: [.feuille(Temoin.feuille("F-1")), .attente(attente), .alerte(Temoin.alerteLue(nom))], supprimes: [])
+        let livrees = [Self.alerteDeLaZone(nom, livree: 300)]
+        #expect(zone.alertes[nom] == Temoin.alerteLue(nom))
+        #expect(NotificationsAttente.aRetirer(livrees, etat: zone, lien: Self.lu, maintenant: Self.maintenant) == [])
+        // La lecture suivante apporte la suppression de l'enregistrement ; l'attente, elle, dure encore.
+        zone.appliquer(modifies: [], supprimes: [nom])
+        #expect(zone.alertes.isEmpty && zone.attentes["A-2"] != nil)
+        #expect(NotificationsAttente.aRetirer(livrees, etat: zone, lien: Self.lu, maintenant: Self.maintenant) == ["N-1"])
+    }
+
     @Test func aFailedReadRemovesNoNotification() async {
         let livrees = [Self.livree("N-1", attente: "A-1", age: 120)]
         let liens: [Lien] = [.injoignable(depuis: Self.maintenant), .compteAbsent, .jamaisLu, .zoneAbsente]
@@ -608,9 +664,8 @@ import Testing
         #expect(await Self.traiter(Self.alerte(), Enregistreur()) == TraitementNotification.deSecours(Self.alerte()))
     }
 
-    /// Les lecteurs d'autres types côté iPhone : `CloudKitSourceZone.enregistrement` ne connaît que `Feuille` et `Attente`
-    /// (donc `EtatZone.appliquer` ne reçoit jamais d'alerte) ; une `Alerte`, même complète, est ignorée de la zone.
-    @Test func anAlertRecordIsIgnoredByTheZoneReader() {
+    /// Le lecteur de la zone lit l'enregistrement `Alerte` (son nom) : il n'est plus compté parmi les `ignores`.
+    @Test func anAlertRecordIsReadByTheZoneReader() {
         let alerte = CKRecord(recordType: CloudSchema.Alerte.type, recordID: CKRecord.ID(recordName: "alerte-1", zoneID: Self.zone))
         alerte[CloudSchema.Alerte.niveau] = "passif"
         alerte[CloudSchema.Alerte.nombre] = 2
@@ -619,7 +674,7 @@ import Testing
         alerte[CloudSchema.Alerte.question] = "Question inventée ?"
         alerte[CloudSchema.Alerte.depuis] = Self.maintenant
         alerte[CloudSchema.Alerte.mac] = "MAC-1"
-        #expect(CloudKitSourceZone.enregistrement(alerte) == nil)
+        #expect(CloudKitSourceZone.enregistrement(alerte) == .alerte(AlerteLue(nom: "alerte-1")))
         // Le témoin : le même enregistrement sous le type `Attente`, avec ses champs, est lu.
         let attente = CKRecord(recordType: CloudSchema.Attente.type, recordID: CKRecord.ID(recordName: "A-1", zoneID: Self.zone))
         attente[CloudSchema.Attente.feuille] = "F-1"

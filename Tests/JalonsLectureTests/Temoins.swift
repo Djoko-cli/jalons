@@ -54,9 +54,12 @@ enum Temoin {
         AttenteLue(nom: nom, feuille: feuille, titreFeuille: "Feuille inventée", question: "Question inventée ?", depuis: depuis, mac: mac)
     }
 
-    static func etat(_ feuilles: [FeuilleLue] = [], attentes: [AttenteLue] = []) -> EtatZone {
+    static func alerteLue(_ nom: String) -> AlerteLue { AlerteLue(nom: nom) }
+
+    static func etat(_ feuilles: [FeuilleLue] = [], attentes: [AttenteLue] = [], alertes: [AlerteLue] = []) -> EtatZone {
         var etat = EtatZone()
-        etat.appliquer(modifies: feuilles.map(EnregistrementZone.feuille) + attentes.map(EnregistrementZone.attente), supprimes: [])
+        etat.appliquer(modifies: feuilles.map(EnregistrementZone.feuille) + attentes.map(EnregistrementZone.attente)
+                       + alertes.map(EnregistrementZone.alerte), supprimes: [])
         return etat
     }
 }

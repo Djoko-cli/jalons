@@ -28,6 +28,31 @@ import Testing
         }
     }
 
+    /// La forme que l'app écrivait avant les alertes : ni clé `alertes` dans l'état, version 1.
+    static let ancienEtat = #"{"feuilles":{},"attentes":{"A-1":{"nom":"A-1","feuille":"F-1","titreFeuille":"Feuille inventée","question":"Question inventée ?","depuis":0,"mac":"MAC-1"}}}"#
+
+    @Test func anOldStateWithoutAlertsStillDecodes() throws {
+        let etat = try JSONDecoder().decode(EtatZone.self, from: Data(Self.ancienEtat.utf8))
+        #expect(etat.alertes.isEmpty)
+        #expect(etat.attentes["A-1"]?.titreFeuille == "Feuille inventée")
+        // La nouvelle forme se relit à l'identique, alertes comprises.
+        var neuf = etat
+        neuf.appliquer(modifies: [.alerte(AlerteLue(nom: "alerte-1"))], supprimes: [])
+        let encodeur = JSONEncoder()
+        #expect(try JSONDecoder().decode(EtatZone.self, from: encodeur.encode(neuf)) == neuf)
+    }
+
+    /// Un cache d'avant les alertes ne dit rien des alertes en place, et son jeton ne les rapporterait jamais : il s'écarte,
+    /// la zone se relit depuis zéro (sinon toute notification d'alerte serait prise pour effacée).
+    @Test func anOldCacheIsSetAsideSoTheZoneIsReadFromScratch() throws {
+        try avecDossier { dossier in
+            let url = dossier.appendingPathComponent("cache.json")
+            let ancien = #"{"version":1,"jeton":"SjE=","luLe":0,"etat":"# + Self.ancienEtat + "}"
+            try Data(ancien.utf8).write(to: url)
+            #expect(FichierCache.lire(url) == .failure(.autreVersion(1)))
+        }
+    }
+
     @Test func aMissingFileIsAbsent() throws {
         try avecDossier { dossier in
             #expect(FichierCache.lire(dossier.appendingPathComponent("rien.json")) == .failure(.absent))

@@ -34,19 +34,28 @@ public struct AttenteLue: Codable, Sendable, Equatable {
     }
 }
 
+/// Une alerte en place : l'enregistrement `Alerte` de la zone. Seul son nom (`alerte-<ms>`) sert, au retrait de sa notification.
+public struct AlerteLue: Codable, Sendable, Equatable {
+    public var nom: String
+    public init(nom: String) { self.nom = nom }
+}
+
 public enum EnregistrementZone: Codable, Sendable, Equatable {
     case feuille(FeuilleLue)
     case attente(AttenteLue)
+    case alerte(AlerteLue)
 }
 
 /// Les enregistrements de la zone, par nom d'enregistrement : ce que le cache garde et ce que la liste lit.
 public struct EtatZone: Codable, Sendable, Equatable {
     public private(set) var feuilles: [String: FeuilleLue]
     public private(set) var attentes: [String: AttenteLue]
+    public private(set) var alertes: [String: AlerteLue]
 
     public init() {
         feuilles = [:]
         attentes = [:]
+        alertes = [:]
     }
 
     /// Les modifications d'abord, puis les suppressions ; un nom inconnu ne change rien.
@@ -55,16 +64,19 @@ public struct EtatZone: Codable, Sendable, Equatable {
             switch enregistrement {
             case .feuille(let feuille): feuilles[feuille.nom] = feuille
             case .attente(let attente): attentes[attente.nom] = attente
+            case .alerte: break
             }
         }
         for nom in supprimes {
             feuilles[nom] = nil
             attentes[nom] = nil
+            alertes[nom] = nil
         }
     }
 
     public mutating func vider() {
         feuilles = [:]
         attentes = [:]
+        alertes = [:]
     }
 }
