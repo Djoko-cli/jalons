@@ -746,7 +746,7 @@ l'extension) et le regard (ligne `toucher`).
   - m21 : une feuille dont la cible du renvoi ne s'ouvre pas, par une capture de la galerie : la ligne reste, en texte
     seul, sans lien (arbitrage M8) ; Djoko la garde ou préfère son retrait ;
   - G10, facultatif : une Activité qui passe minuit montre l'heure de la veille avec sa date à la mise à jour suivante.
-- [ ] **Étape 11 : relevés et verdict.** Plantages après chaque étape, journal système ; chaque critère avec sa mesure
+- [x] **Étape 11 : relevés et verdict.** Plantages après chaque étape, journal système ; chaque critère avec sa mesure
   et sa source. Un écart revient à Djoko avant la Tâche 11.
 
 ### Tâche 11 : report sur `main`, spec, backlog
