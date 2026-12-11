@@ -15,7 +15,7 @@ idée du 04/12/2026 complétée le 08/12/2026). Exemple : l'essai E2 du plan 6a 
 **Buts**
 
 1. Chaque étape faite avec Djoko porte une marque rose sur la frise, et garde son état.
-2. Une tâche et une phase disent combien il reste d'étapes avec lui : « encore 2 avec toi ».
+2. Une tâche et une phase disent combien il reste d'étapes avec lui : « encore 2 avec vous ».
 3. Une étape à passages se déplie par son propre chevron, après ceux de la phase et de la tâche, avec le compte de ses
    passages : « 3/6 ».
 4. L'iPhone montre la même chose, avec les mêmes signes (phase 2).
@@ -24,7 +24,7 @@ idée du 04/12/2026 complétée le 08/12/2026). Exemple : l'essai E2 du plan 6a 
 **Non-buts**
 
 - Une liste transversale des bancs, ou un « prochain banc » en tête (choix de Djoko, 08/12/2026).
-- Distinguer banc, geste et décision (choix de Djoko, 09/12/2026 : un seul « avec toi »).
+- Distinguer banc, geste et décision (choix de Djoko, 09/12/2026 : un seul « avec vous »).
 - Changer l'icône de la barre des menus ou le menu : le violet y dit déjà quand une session attend Djoko.
 - Réécrire les plans existants, ou écrire dans un plan : Jalons lit et n'écrit jamais.
 
@@ -33,7 +33,7 @@ idée du 04/12/2026 complétée le 08/12/2026). Exemple : l'essai E2 du plan 6a 
 - Le rose masque l'état d'une étape (son glyphe, son texte), ou se confond avec le violet des attentes.
 - Un pourcentage, un compteur ou un camembert change de valeur sur un plan existant.
 - L'app 0.7.0 de l'iPhone lit mal l'instantané, ou y voit une étape de moins qu'avant.
-- Une étape comptée « avec toi » à cause de l'identité git `Djoko-cli`.
+- Une étape comptée « avec vous » à cause de l'identité git `Djoko-cli`.
 
 ## Propriétés perçues
 
@@ -42,7 +42,7 @@ Les exigences sont **supposées** tenues jusqu'à leur mesure, faite dans la pha
 | Propriété | Exigence | Mesure |
 |---|---|---|
 | Repère d'un coup d'œil | Chaque étape marquée montre la silhouette rose en fin de ligne ; son glyphe d'état et son texte ne changent pas | Phase 1, banc sur les frises réelles |
-| Compte juste | « encore N avec toi » égale les étapes marquées ni cochées ni reportées ; rien quand il n'en reste aucune | Phase 1, tests et banc |
+| Compte juste | « encore N avec vous » égale les étapes marquées ni cochées ni reportées ; rien quand il n'en reste aucune | Phase 1, tests et banc |
 | Rien ne bouge | Pourcentages, compteurs et camemberts identiques avant et après, sur les mêmes plans | Phase 1, captures `-snapshotDir` avant et après |
 | Rose lisible | La silhouette et le compte se distinguent du violet des attentes, en apparence claire et sombre, à 280 points de large | Phase 1, captures claires et sombres, regard de Djoko |
 | Passages | Le chevron d'une étape à passages les déplie ; « k/n » suit leurs cases ; un passage ajouté au plan paraît dans la seconde | Phase 1, banc |
@@ -84,7 +84,7 @@ est la proposition du concepteur, validée avec cette spec.
 
 ### 1. Le marqueur
 
-- Une étape est « avec toi » quand le texte de sa case contient `(Djoko` suivi aussitôt d'une parenthèse fermante, d'une
+- Une étape est « avec vous » quand le texte de sa case contient `(Djoko` suivi aussitôt d'une parenthèse fermante, d'une
   virgule ou d'une espace : « (Djoko) », « (Djoko, sur l'iPhone) », « (Djoko présent) ». `(Djoko-cli …)` n'en est pas
   une. Le marqueur vaut où qu'il soit dans le texte de la case : après « Étape N », en fin de titre, après le gras.
 - Seules les cases portent le marqueur : ni un titre de tâche, ni la prose. Le nom est une constante de `JalonsCore`.
@@ -119,22 +119,22 @@ est la proposition du concepteur, validée avec cette spec.
 
 ### 3. Le compte rose
 
-- « encore N avec toi » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape
+- « encore N avec vous » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape
   compte une fois, ses passages non ; une étape dont seul un passage porte le marqueur compte aussi. L'étiquette est le
-  choix de Djoko au banc du même jour : « N avec toi » se lisait « un banc avec toi », sans dire qu'il reste à faire.
+  choix de Djoko au banc du même jour : « N avec vous » se lisait « un banc avec vous », sans dire qu'il reste à faire.
 - Sur une tâche, il va sous son titre. Sur une phase, il va sur la ligne « PHASE N », après le numéro, et compte les
   étapes de tous ses plans, cases hors tâche comprises.
 - Rien quand il n'en reste aucune ; rien non plus sur la ligne d'une phase cochée. Les tâches d'une phase cochée gardent
   le leur, lu dans leurs cases.
-- VoiceOver dit « 2 étapes avec toi restent ».
+- VoiceOver dit « 2 étapes avec vous restent ».
 
 ### 4. Le rose
 
 - Une sixième teinte dans `JalonsSignes`, `avecToi` : le rose framboise, le même sur le Mac et l'iPhone, en sRGB clair
   227, 54, 127 (`#E3367F`), sombre 255, 92, 157 (`#FF5C9D`), et pour le contraste accru 194, 31, 102 et 255, 133, 184 ;
-  et un signe `Signes.avecToi` (silhouette, libellé « avec toi »). Choix de Djoko au banc du 09/12/2026 : le rose du
+  et un signe `Signes.avecToi` (silhouette, libellé « avec vous »). Choix de Djoko au banc du 09/12/2026 : le rose du
   système (`Color.pink`) se lisait « entre rose et rouge » en apparence claire.
-- Il colore la silhouette en fin de ligne d'une étape marquée, le compte « encore N avec toi », le « k/n » d'une étape
+- Il colore la silhouette en fin de ligne d'une étape marquée, le compte « encore N avec vous », le « k/n » d'une étape
   marquée, et le filet qui longe ses passages montrés.
 - Il ne colore jamais le glyphe d'état, le texte d'une étape, ni un fond : le violet des attentes garde seul les fonds
   teintés.
@@ -173,7 +173,7 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 - **Constaté** (relevé des plans des dépôts de Djoko, 09/12/2026) : environ 145 cases portent déjà le marqueur, dans six
   dépôts (36 dans Jalons, 84 dans un seul autre), sous une trentaine de formes ; elles s'allument toutes dès la phase 1.
   Deux formes citent Djoko sans qu'il agisse dans l'étape (« (Djoko l'a déjà posé … ) », « (Djoko prévenu : … ) ») :
-  elles compteront « avec toi ». Accepté.
+  elles compteront « avec vous ». Accepté.
 - **Constaté** (même relevé) : le marquage d'aujourd'hui est irrégulier. Des étapes où Djoko agit ne sont pas marquées
   (plan 6a, tâche 9, « Étape 6 : cinq mesures » ; plan de la phase 4, étapes 3 et 5 de son banc). Le compte sera bas sur
   ces plans ; la règle du § 5 vaut pour les plans à venir.
@@ -193,7 +193,7 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
   macOS résout les apparences à contraste accru en apparences ordinaires, et « Augmenter le contraste » n'a pas été
   essayé.
 - **Constaté** (banc du 09/12/2026) : à 280 points de large, la largeur minimale de la frise, tout se lit, « encore 14
-  avec toi » compris.
+  avec vous » compris.
 
 ## Laissé au constructeur
 

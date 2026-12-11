@@ -153,7 +153,7 @@ import Testing
     }
 
     /// Absent, toutes les attentes dues déjà annoncées, mais aucune alerte en cours (retour devant le Mac, ou écriture
-    /// perdue) : elles se réannoncent en silence, une seule fois (règle 6 bis, Tâche 10b).
+    /// perdue) : elles se réannoncent en silence, une seule fois (règle 6 bis, Tâche 10, étapes 12 et 13).
     @Test func withoutACurrentAlertAnnouncedAttentesAreReannouncedSilently() {
         let w1 = attente("W1", depuis: 0)
         let w2 = attente("W2", depuis: 60)
@@ -225,7 +225,7 @@ import Testing
         #expect(neuve(parti, a: 450, .passif, compte: 1, de: w2))
     }
 
-    // MARK: - le retour devant le Mac (Tâche 10b)
+    // MARK: - le retour devant le Mac (Tâche 10, étapes 12 et 13)
 
     /// Devant le Mac, l'alerte en place se retire ; la mémoire garde le dernier son et les attentes annoncées.
     @Test func comingBackRetractsTheCurrentAlertAndKeepsTheMemoryOfTheSound() {

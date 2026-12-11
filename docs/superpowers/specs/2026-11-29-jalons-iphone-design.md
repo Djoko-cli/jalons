@@ -337,14 +337,19 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     celles de la plus récente ; une attente plus jeune n'est ni comptée ni nommée ;
   - absent, quand une attente annoncée se règle et que d'autres attendent encore, une mise à jour silencieuse donne le
     bon compte ; devant le Mac, rien ne s'écrit, et la mise à jour attend son départ ;
-  - **au retour devant le Mac, l'alerte en place se retire** (le Mac efface son enregistrement `Alerte`, l'iPhone retire
-    la notification) ; la mémoire garde le dernier son et les attentes annoncées. En repartant, ce qui attend encore se
+  - **au retour devant le Mac, l'alerte en place se retire** (le Mac efface son enregistrement `Alerte` ; l'iPhone retire
+    la notification à la lecture suivante de la zone, déclenchée par la poussée silencieuse de `jalons-zone` : il lit les
+    enregistrements `Alerte` de la zone, et retire toute alerte livrée dont l'enregistrement n'y est plus, une fois créée
+    depuis plus de 60 s, l'instant que porte son nom ; une alerte neuve peut arriver avant la lecture qui la voit) ; la mémoire garde le dernier son et les attentes annoncées. En repartant, ce qui attend encore se
     réannonce en silence, même le quart d'heure passé ; un son ne vient qu'avec une attente nouvelle, le quart d'heure
-    passé *(choix de Djoko, au banc, 11/12/2026 ; plan 6b, Tâche 10b)* ;
-  - la notification quitte le centre quand plus aucune attente n'a 2 min, à la lecture suivante et passé 60 s ;
+    passé *(choix de Djoko, au banc, 11/12/2026 ; plan 6b, Tâche 10, étapes 12 et 13)* ;
+  - un redémarrage de Jalons pendant que Djoko est devant le Mac, suivi de son départ, réannonce en silence ce qui attend
+    (voulu) ; le point « un redémarrage ne fait ni sonner ni réannoncer » vaut pour un redémarrage pendant une absence ;
+  - la notification quitte aussi le centre quand plus aucune attente n'a 2 min, à la lecture suivante et passé 60 s ;
     l'iPhone n'en garde qu'une, la plus récente ; la mémoire des alertes survit à un redémarrage de Jalons ;
   - le Mac écrit un enregistrement `Alerte` par alerte (création = notification) et efface la précédente ; l'abonnement
-    `jalons-alertes` remplace `jalons-attentes`, que la nouvelle app retire ; une alerte reste sur une lecture
+    `jalons-alertes` remplace `jalons-attentes`, que la nouvelle app retire ; le cache de la zone, partagé par l'app, les
+    widgets et l'extension, passe en version 2 (il porte les alertes en place) et l'ancien s'écarte, la zone se relisant depuis zéro ; une alerte reste sur une lecture
     incomplète des fiches, comme une attente.
 
 ### 5. Les widgets
