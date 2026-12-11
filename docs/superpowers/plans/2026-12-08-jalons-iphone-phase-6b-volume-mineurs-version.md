@@ -706,7 +706,7 @@ l'extension) et le regard (ligne `toucher`).
 - [x] **Étape 1 : préparation**, comme en 6a (instruments, iPhone joignable), plus l'essai du contrôle à distance. Une
   session témoin est ouverte avec lui ; la session du Mac verrouillée, Djoko y répond depuis l'iPhone. Question :
   « a) la session a reçu la réponse ; b) refus ou rien ». L'issue choisit la voie des étapes 6 et 7 (« Écarts du banc »).
-- [ ] **Étape 2 : le Mac d'abord (I7).** Candidate `0.7.0-candidate-3`, construite depuis `volume-mineurs` et installée comme en 6a
+- [x] **Étape 2 : le Mac d'abord (I7).** Candidate `0.7.0-candidate-3`, construite depuis `volume-mineurs` et installée comme en 6a
   (Tâche 9, étape 2), à la place de la `0.7.0-candidate-2`, mise de côté (relecture finale, constat I1). Mesure de transition : une attente naît, l'ancienne app de
   l'iPhone notifie encore une fois (journal de l'extension). Question en alternatives.
 - [ ] **Étape 3 : l'iPhone.** `construire.sh`. Le journal porte `jalons-alertes` enregistré et `jalons-attentes` retiré.
