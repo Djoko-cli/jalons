@@ -780,7 +780,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
 
 ### Tâche 12 : la version unique 0.7.0 et la clôture de la phase 6
 
-- [ ] **Étape 1 : les numéros.** `git grep -n -E '0\.6\.0'` dans tout le dépôt, chaque occurrence classée :
+- [x] **Étape 1 : les numéros.** `git grep -n -E '0\.6\.0'` dans tout le dépôt, chaque occurrence classée :
   - à monter : `VERSION` de `scripts/build-app.sh` (l. 10 : 0.6.0 le 08/12), déjà à 0.7.0 depuis la Tâche 9 de 6a ;
   - historique à garder : notes, plans, spec ;
   - autre composant.
