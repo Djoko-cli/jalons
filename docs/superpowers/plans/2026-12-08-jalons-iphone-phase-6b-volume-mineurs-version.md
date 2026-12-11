@@ -803,7 +803,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   - Les tests du clone : six bilans, Python, `verifier.sh`.
   - Puis la répétition : `/usr/bin/env NOTARISER=0 /bin/bash scripts/publier.sh --repetition 0.7.0`. Attendu :
     « produits : build/repetition/0.7.0 », aucun refus du profil.
-- [ ] **Étape 4 : publication notarisée**, session déverrouillée, Djoko présent.
+- [x] **Étape 4 : publication notarisée**, session déverrouillée, Djoko présent.
   - `bash scripts/publier.sh 0.7.0` dans un onglet derrière une liste blanche, attendu par `guetter.sh`.
   - Attendu : « notarisation acceptée », « app agrafée et acceptée par Gatekeeper », « produits :
     build/publication/0.7.0 ».
