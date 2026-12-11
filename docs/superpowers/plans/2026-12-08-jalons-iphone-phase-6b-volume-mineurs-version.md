@@ -710,7 +710,7 @@ l'extension) et le regard (ligne `toucher`).
   (Tâche 9, étape 2), à la place de la `0.7.0-candidate-2`, mise de côté (relecture finale, constat I1). Mesure de transition : une attente naît, l'ancienne app de
   l'iPhone notifie encore une fois (journal de l'extension). Question en alternatives.
 - [x] **Étape 3 : l'iPhone.** `construire.sh`. Le journal porte `jalons-alertes` enregistré et `jalons-attentes` retiré.
-- [ ] **Étape 4 (Djoko) : devant le Mac.** Djoko au Mac, une session témoin lui pose une question : rien sur l'iPhone
+- [x] **Étape 4 (Djoko) : devant le Mac.** Djoko au Mac, une session témoin lui pose une question : rien sur l'iPhone
   pendant 6 min. Le journal du Mac dit `presence etat=devant`. Question : « Quelque chose sur l'iPhone ? a) rien ;
   b) une notification (quand ?) ».
 - [ ] **Étape 5 (Djoko) : il s'en va.** Il verrouille sa session : `presence etat=absent` ; l'attente (plus de 2 min)
