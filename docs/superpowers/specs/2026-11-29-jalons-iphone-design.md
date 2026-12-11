@@ -340,7 +340,8 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - **au retour devant le Mac, l'alerte en place se retire** (le Mac efface son enregistrement `Alerte` ; l'iPhone retire
     la notification à la lecture suivante de la zone, déclenchée par la poussée silencieuse de `jalons-zone` : il lit les
     enregistrements `Alerte` de la zone, et retire toute alerte livrée dont l'enregistrement n'y est plus, une fois créée
-    depuis plus de 60 s, l'instant que porte son nom ; une alerte neuve peut arriver avant la lecture qui la voit) ; la mémoire garde le dernier son et les attentes annoncées. En repartant, ce qui attend encore se
+    depuis plus de 60 s, l'instant que porte son nom ; une alerte neuve peut arriver avant la lecture qui la voit ; une alerte effacée moins d'une minute après sa
+    création reste donc jusqu'à la lecture suivante, qu'aucune poussée ne garantit) ; la mémoire garde le dernier son et les attentes annoncées. En repartant, ce qui attend encore se
     réannonce en silence, même le quart d'heure passé ; un son ne vient qu'avec une attente nouvelle, le quart d'heure
     passé *(choix de Djoko, au banc, 11/12/2026 ; plan 6b, Tâche 10, étapes 12 et 13)* ;
   - un redémarrage de Jalons pendant que Djoko est devant le Mac, suivi de son départ, réannonce en silence ce qui attend
