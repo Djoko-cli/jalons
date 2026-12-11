@@ -749,6 +749,20 @@ l'extension) et le regard (ligne `toucher`).
 - [x] **Étape 11 : relevés et verdict.** Plantages après chaque étape, journal système ; chaque critère avec sa mesure
   et sa source. Un écart revient à Djoko avant la Tâche 11.
 
+### Tâche 10b : après le banc, le retrait au retour et le vouvoiement (ajoutée le 11/12/2026)
+
+Deux décisions de Djoko au banc : l'alerte quitte l'iPhone quand il revient au Mac (« a) La retirer ») ; les apps
+vouvoient (règle absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
+
+- [ ] **Étape 1 : le retrait au retour.** `DecideurAlertes.decider` : devant le Mac, l'alerte en place se retire (aucune
+  alerte voulue) ; la mémoire garde le dernier son et les attentes annoncées. Absent, s'il ne reste que des attentes déjà
+  annoncées et aucune alerte en place, elles se réannoncent en silence (D10 tenue : une attente annoncée ne sonne plus).
+  Tests rouges d'abord, une mutation par ingrédient ; la spec (§ 4) le dit au même commit (plans-djoko, règle 19).
+- [ ] **Étape 2 : le vouvoiement.** Tous les textes que Jalons montre, sur le Mac et l'iPhone (écrans, menus,
+  notifications, widgets, Activité, messages d'erreur, libellés d'accessibilité, descriptions d'autorisation), et le
+  README côté mode d'emploi, passent au « vous » ; tests, attendus de `captures.sh` et textes cités par la spec suivent.
+- [ ] **Étape 3 : vérification.** Six bilans, Python, `verifier.sh`, `captures.sh` complet ; relecture ciblée (Sonnet).
+
 ### Tâche 11 : report sur `main`, spec, backlog
 
 - [ ] **Étape 1 : spec et backlog, dans la copie.**
