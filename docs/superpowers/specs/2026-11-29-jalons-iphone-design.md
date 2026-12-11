@@ -328,7 +328,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - **Volume** *(choix de Djoko, 08/12/2026 ; plan 6b, D5, D10 et D11)*. Le Mac décide des alertes, l'iPhone les montre :
   - devant le Mac (session ouverte, entrée il y a moins de 5 min, lus comme macstatusd : inactivité du système et verrou
-    de session), rien sur l'iPhone ;
+    de session), rien sur l'iPhone, et l'alerte qui s'y trouvait se retire ;
   - absent, une attente qui dure 2 min et n'a pas été annoncée se notifie ; en quittant le Mac, ce qui attend depuis
     2 min part en une alerte ; une attente annoncée ne sonne plus, et rien ne sonne sans attente nouvelle (pas de
     rappel) ;
@@ -337,6 +337,10 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     celles de la plus récente ; une attente plus jeune n'est ni comptée ni nommée ;
   - absent, quand une attente annoncée se règle et que d'autres attendent encore, une mise à jour silencieuse donne le
     bon compte ; devant le Mac, rien ne s'écrit, et la mise à jour attend son départ ;
+  - **au retour devant le Mac, l'alerte en place se retire** (le Mac efface son enregistrement `Alerte`, l'iPhone retire
+    la notification) ; la mémoire garde le dernier son et les attentes annoncées. En repartant, ce qui attend encore se
+    réannonce en silence, même le quart d'heure passé ; un son ne vient qu'avec une attente nouvelle, le quart d'heure
+    passé *(choix de Djoko, au banc, 11/12/2026 ; plan 6b, Tâche 10b)* ;
   - la notification quitte le centre quand plus aucune attente n'a 2 min, à la lecture suivante et passé 60 s ;
     l'iPhone n'en garde qu'une, la plus récente ; la mémoire des alertes survit à un redémarrage de Jalons ;
   - le Mac écrit un enregistrement `Alerte` par alerte (création = notification) et efface la précédente ; l'abonnement

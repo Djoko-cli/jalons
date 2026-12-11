@@ -507,15 +507,16 @@ private final class Banc {
         try #require(await eventually { banc.details().count == 2 })
         let nom = RecordNaming.alerte(creeeLe: t0.addingTimeInterval(200))
         #expect(banc.details() == ["presence etat=absent", "alerte niveau=actif nombre=1 enregistrement=\(nom)"])
-        // Il revient : la présence se dit, l'alerte reste.
+        // Il revient : la présence se dit, puis l'alerte se retire.
         banc.reel.inactivite = 0
         presence.relever()
-        try #require(await eventually { banc.details().count == 3 })
-        #expect(banc.details()[2] == "presence etat=devant")
-        // L'attente se règle : l'alerte tombe.
-        banc.source.input = entree(titreMarque)
         try #require(await eventually { banc.details().count == 4 })
+        #expect(banc.details()[2] == "presence etat=devant")
         #expect(banc.details()[3] == "aucune")
+        // L'attente se règle pendant qu'il est devant : il n'y a plus rien à retirer, rien de plus ne se dit.
+        banc.source.input = entree(titreMarque)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(banc.details().count == 4)
 
         let texte = banc.lignes().joined(separator: "\n")
         #expect(!texte.contains(titreMarque))

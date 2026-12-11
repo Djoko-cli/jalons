@@ -152,16 +152,20 @@ import Testing
         #expect(decide([w1], memoire, a: 400) == memoire)
     }
 
-    /// Absent, toutes les attentes dues déjà annoncées, mais aucune alerte en cours (mémoire écrite à la main, par
-    /// exemple une écriture perdue) : rien ne se met à jour, il n'y a rien à mettre à jour (règle 6).
-    @Test func withoutACurrentAlertAnnouncedAttentesChangeNothing() {
+    /// Absent, toutes les attentes dues déjà annoncées, mais aucune alerte en cours (retour devant le Mac, ou écriture
+    /// perdue) : elles se réannoncent en silence, une seule fois (règle 6 bis, Tâche 10b).
+    @Test func withoutACurrentAlertAnnouncedAttentesAreReannouncedSilently() {
         let w1 = attente("W1", depuis: 0)
         let w2 = attente("W2", depuis: 60)
         let un = MemoireAlertes(annoncees: ["W1"], derniereSonore: at(120), courante: nil)
         let deux = MemoireAlertes(annoncees: ["W1", "W2"], derniereSonore: at(120), courante: nil)
         for t in [121.0, 500, 100_000] {
-            #expect(decide([w1], un, a: t) == un)
-            #expect(decide([w1, w2], deux, a: t) == deux)
+            let a = decide([w1], un, a: t)
+            #expect(neuve(a, a: t, .passif, compte: 1, de: w1))
+            #expect(a.derniereSonore == at(120) && a.annoncees == ["W1"])
+            let b = decide([w1, w2], deux, a: t + 100)
+            #expect(neuve(b, a: t + 100, .passif, compte: 2, de: w2))
+            #expect(b.derniereSonore == at(120) && b.annoncees == ["W1", "W2"])
         }
     }
 
@@ -209,13 +213,13 @@ import Testing
         #expect(neuve(m, a: 130, .actif, compte: 1, de: w1))
     }
 
-    @Test func whilePresentTheCurrentAlertIsKeptEvenIfTheCountChanged() {
+    @Test func whilePresentTheCurrentAlertIsRetractedAndTheCountWaitsForTheDeparture() {
         let w1 = attente("W1", depuis: 0)
         let w2 = attente("W2", depuis: 60)
         let m180 = decide([w1, w2], decide([w1, w2], a: 120), a: 180)
-        // W1 se règle pendant que Djoko est devant : la mise à jour attend son départ
+        // W1 se règle pendant que Djoko est devant : l'alerte se retire, la réannonce attend son départ
         let devant = decide([w2], m180, a: 400, presence: .devant)
-        #expect(devant.courante == m180.courante)
+        #expect(devant.courante == nil)
         #expect(devant.annoncees == ["W2"])
         let parti = decide([w2], devant, a: 450)
         #expect(neuve(parti, a: 450, .passif, compte: 1, de: w2))
@@ -237,7 +241,7 @@ import Testing
     @Test func leavingAgainReannouncesTheAnnouncedAttentesSilently() {
         let w1 = attente("W1", depuis: 0)
         let w2 = attente("W2", depuis: 60)
-        let devant = decide([w1, w2], decide([w1, w2], a: 120), a: 400, presence: .devant)
+        let devant = decide([w1, w2], decide([w1, w2], decide([w1, w2], a: 120), a: 180), a: 400, presence: .devant)
         #expect(devant.courante == nil)
         for t in [401.0, 5_000, 100_000] {
             let m = decide([w1, w2], devant, a: t)

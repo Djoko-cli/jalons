@@ -77,8 +77,10 @@ public enum DecideurAlertes {
     /// Délai minimal entre deux alertes sonores.
     public static let intervalleSonore: TimeInterval = 900
 
-    /// Les règles, dans l'ordre : 1 lecture incomplète, 2 mémoire réduite, 3 aucune attente due, 4 devant, 5 attente
-    /// neuve, 6 compte qui baisse, 7 rien. La nouvelle mémoire porte l'alerte voulue dans `courante`.
+    /// Les règles, dans l'ordre : 1 lecture incomplète, 2 mémoire réduite, 3 aucune attente due, 4 devant (l'alerte en
+    /// place se retire ; le dernier son et les attentes annoncées restent), 5 attente neuve, 6 compte qui baisse,
+    /// 6 bis aucune alerte en place et des attentes annoncées : réannonce silencieuse, 7 rien. La nouvelle mémoire
+    /// porte l'alerte voulue dans `courante`.
     public static func decider(attentes: [AttenteVue], presence: Presence, lectureComplete: Bool,
                                memoire: MemoireAlertes, maintenant: Date) -> MemoireAlertes {
         guard lectureComplete else { return memoire }
@@ -89,7 +91,10 @@ public enum DecideurAlertes {
             suivante.courante = nil
             return suivante
         }
-        guard presence == .absent else { return suivante }
+        guard presence == .absent else {
+            suivante.courante = nil
+            return suivante
+        }
         let neuves = dues.filter { !suivante.annoncees.contains($0.nom) }
         if !neuves.isEmpty {
             let sonore = suivante.derniereSonore.map { maintenant.timeIntervalSince($0) >= intervalleSonore } ?? true
@@ -98,6 +103,9 @@ public enum DecideurAlertes {
             suivante.annoncees.formUnion(dues.map(\.nom))
             if sonore { suivante.derniereSonore = maintenant }
         } else if let courante = suivante.courante, courante.nombre != dues.count || !courante.designe(recente) {
+            suivante.courante = alerte(recente, nombre: dues.count, niveau: .passif, maintenant: maintenant)
+        } else if suivante.courante == nil {
+            // Repartie après un retour : ce qui attend encore, déjà annoncé, se réannonce en silence (D10).
             suivante.courante = alerte(recente, nombre: dues.count, niveau: .passif, maintenant: maintenant)
         }
         return suivante
