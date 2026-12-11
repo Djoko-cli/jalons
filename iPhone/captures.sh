@@ -61,7 +61,8 @@ attendus() {
     titre-long) echo "Chantier de la grande|Phase 2|Mis à jour" ;;
     renvoi-orphelin) echo "Atelier fictif|Mis à jour" ;;
     galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans vous attendent|Chantier de la|Phase 2|Mis à jour" ;;
-    galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans vous attendent|Chantier de" ;;
+    # Coupure assumée : dans le rectangulaire, avec le triangle, « 3 plans vous attendent » se lit « 3 plans vous attend… ».
+    galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans vous attend|Chantier de" ;;
     complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|Vous attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|Assembler une ferme|Couper les pièces" ;;
     galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans vous attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Réfection|Mis à jour" ;;
     galerie:deux-mac) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne vous attend|Mis à jour" ;;
