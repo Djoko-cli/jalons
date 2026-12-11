@@ -735,7 +735,7 @@ l'extension) et le regard (ligne `toucher`).
   le retrait à zéro est tenu par ses tests (point de relecture 4) et se constate dans l'usage.*
 - [x] **Étape 9 : non-régression de 6a.** Un suivi en direct de quelques minutes, plan du banc : apparition, une tâche
   cochée, « t'attend » puis fin par attente.
-- [ ] **Étape 10 (Djoko) : les mineurs de l'iPhone** (ajoutée à la relecture finale, constat I1). Une question en
+- [x] **Étape 10 (Djoko) : les mineurs de l'iPhone** (ajoutée à la relecture finale, constat I1). Une question en
   alternatives par point :
   - G2 : Activités en direct coupées dans les Réglages, puis « Suivre » : le texte du refus (« Autorise-la dans les
     Réglages ») ; puis le texte d'un autre échec (`activiteImpossible`), montré dans le chat ou par une capture : Djoko
