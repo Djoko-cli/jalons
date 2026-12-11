@@ -713,7 +713,7 @@ l'extension) et le regard (ligne `toucher`).
 - [x] **Étape 4 (Djoko) : devant le Mac.** Djoko au Mac, une session témoin lui pose une question : rien sur l'iPhone
   pendant 6 min. Le journal du Mac dit `presence etat=devant`. Question : « Quelque chose sur l'iPhone ? a) rien ;
   b) une notification (quand ?) ».
-- [ ] **Étape 5 (Djoko) : il s'en va.** Il verrouille sa session : `presence etat=absent` ; l'attente (plus de 2 min)
+- [x] **Étape 5 (Djoko) : il s'en va.** Il verrouille sa session : `presence etat=absent` ; l'attente (plus de 2 min)
   part en une alerte sonore, « Un plan t'attend… ». Question : « a) bandeau et son ; b) silence ; c) rien ».
 - [ ] **Étape 6 (Djoko) : l'attente brève.** Avant de partir, Djoko demande à une session témoin d'attendre 6 min (une
   commande `sleep` en arrière-plan) puis de lui poser une question. Absent, il y répond depuis l'iPhone en moins de
