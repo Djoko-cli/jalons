@@ -318,8 +318,9 @@ import Testing
     }
 
     /// Un état où une attente dure depuis `age` secondes.
-    static func etatAvecAttente(depuis age: TimeInterval) -> EtatZone {
-        Temoin.etat([Temoin.feuille("F-1")], attentes: [Temoin.attenteLue("A-2", feuille: "F-1", depuis: maintenant.addingTimeInterval(-age))])
+    static func etatAvecAttente(depuis age: TimeInterval, alertes: [String] = []) -> EtatZone {
+        Temoin.etat([Temoin.feuille("F-1")], attentes: [Temoin.attenteLue("A-2", feuille: "F-1", depuis: maintenant.addingTimeInterval(-age))],
+                    alertes: alertes.map(Temoin.alerteLue))
     }
 
     static let etat = Temoin.etat([Temoin.feuille("F-1")], attentes: [Temoin.attenteLue("A-2", feuille: "F-1")])
@@ -364,14 +365,14 @@ import Testing
     @Test func theAppKeepsOnlyTheNewestAlert() {
         // Une attente de 130 s dure : la plus récente reste, les autres partent, quel que soit leur âge.
         let livrees = [Self.livreeAlerte("N-1", age: 300), Self.livreeAlerte("N-2", age: 100), Self.livreeAlerte("N-3", age: 3600)]
-        #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu, maintenant: Self.maintenant)
+        #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130, alertes: ["alerte-N-1", "alerte-N-2", "alerte-N-3"]), lien: Self.lu, maintenant: Self.maintenant)
                 == ["N-1", "N-3"])
         // La plus récente est celle de la date de livraison, pas celle de la liste.
         let melangees = [Self.livreeAlerte("N-3", age: 3600), Self.livreeAlerte("N-2", age: 100)]
-        #expect(NotificationsAttente.aRetirer(melangees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu, maintenant: Self.maintenant)
+        #expect(NotificationsAttente.aRetirer(melangees, etat: Self.etatAvecAttente(depuis: 130, alertes: ["alerte-N-2", "alerte-N-3"]), lien: Self.lu, maintenant: Self.maintenant)
                 == ["N-3"])
         // Une alerte seule, tant qu'une attente dure, reste.
-        #expect(NotificationsAttente.aRetirer([Self.livreeAlerte("N-1", age: 3600)], etat: Self.etatAvecAttente(depuis: 130),
+        #expect(NotificationsAttente.aRetirer([Self.livreeAlerte("N-1", age: 3600)], etat: Self.etatAvecAttente(depuis: 130, alertes: ["alerte-N-1"]),
                                               lien: Self.lu, maintenant: Self.maintenant) == [])
     }
 
@@ -390,13 +391,13 @@ import Testing
         let alerte = [Self.livreeAlerte("N-1", age: 3600)]
         // 119 s : elle ne la garde pas ; 120 s et plus : elle la garde.
         for (age, retrait) in [(0, ["N-1"]), (60, ["N-1"]), (119, ["N-1"]), (120, []), (121, []), (900, [])] as [(TimeInterval, [String])] {
-            #expect(NotificationsAttente.aRetirer(alerte, etat: Self.etatAvecAttente(depuis: age), lien: Self.lu,
+            #expect(NotificationsAttente.aRetirer(alerte, etat: Self.etatAvecAttente(depuis: age, alertes: ["alerte-N-1"]), lien: Self.lu,
                                                   maintenant: Self.maintenant) == retrait, "une attente de \(age) s")
         }
         // Une jeune et une vieille : la vieille garde l'alerte.
         let deux = Temoin.etat([Temoin.feuille("F-1")], attentes: [
             Temoin.attenteLue("A-1", feuille: "F-1", depuis: Self.maintenant.addingTimeInterval(-10)),
-            Temoin.attenteLue("A-2", feuille: "F-1", depuis: Self.maintenant.addingTimeInterval(-200))])
+            Temoin.attenteLue("A-2", feuille: "F-1", depuis: Self.maintenant.addingTimeInterval(-200))], alertes: [Temoin.alerteLue("alerte-N-1")])
         #expect(NotificationsAttente.aRetirer(alerte, etat: deux, lien: Self.lu, maintenant: Self.maintenant) == [])
     }
 
@@ -503,8 +504,10 @@ import Testing
         // Créée en premier, livrée en dernier : elle ne l'emporte pas.
         let ancienne = Self.livreeCreee("N-ancienne", creeeLe: Self.maintenant.addingTimeInterval(-300), livreeIlYa: 5)
         let recente = Self.livreeCreee("N-recente", creeeLe: Self.maintenant.addingTimeInterval(-290), livreeIlYa: 100)
+        let enZone = Self.etatAvecAttente(depuis: 130, alertes: [RecordNaming.alerte(creeeLe: Self.maintenant.addingTimeInterval(-300)),
+                                                                   RecordNaming.alerte(creeeLe: Self.maintenant.addingTimeInterval(-290))])
         for livrees in [[recente, ancienne], [ancienne, recente]] {
-            #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu,
+            #expect(NotificationsAttente.aRetirer(livrees, etat: enZone, lien: Self.lu,
                                                   maintenant: Self.maintenant) == ["N-ancienne"])
         }
     }
@@ -512,19 +515,20 @@ import Testing
     @Test func anIncomingAlertRemovesOnlyTheAlertsCreatedBeforeIt() async {
         let t0 = Self.maintenant.addingTimeInterval(-300)
         let t1 = t0.addingTimeInterval(10)
+        let enZone = Self.etatAvecAttente(depuis: 130, alertes: [RecordNaming.alerte(creeeLe: t0), RecordNaming.alerte(creeeLe: t1)])
         // La plus ancienne finit en dernier : elle voit la plus récente, déjà livrée, et la laisse.
         let e1 = Enregistreur()
-        _ = await Self.traiter(Self.alerteEntrante(creeeLe: t0), e1, etat: Self.etatAvecAttente(depuis: 130),
+        _ = await Self.traiter(Self.alerteEntrante(creeeLe: t0), e1, etat: enZone,
                                livrees: [Self.livreeCreee("N-recente", creeeLe: t1, livreeIlYa: 100)])
         #expect(e1.appels == ["rafraichir", "livrees", "retirer:", "recharger"])
         // La plus récente finit en dernier : elle retire l'ancienne.
         let e2 = Enregistreur()
-        _ = await Self.traiter(Self.alerteEntrante(creeeLe: t1), e2, etat: Self.etatAvecAttente(depuis: 130),
+        _ = await Self.traiter(Self.alerteEntrante(creeeLe: t1), e2, etat: enZone,
                                livrees: [Self.livreeCreee("N-ancienne", creeeLe: t0, livreeIlYa: 100)])
         #expect(e2.appels == ["rafraichir", "livrees", "retirer:N-ancienne", "recharger"])
         // Aucune ne voit l'autre : à la lecture suivante, la plus récente par création reste, quel que soit l'ordre de livraison.
         let livrees = [Self.livreeCreee("N-recente", creeeLe: t1, livreeIlYa: 100), Self.livreeCreee("N-ancienne", creeeLe: t0, livreeIlYa: 5)]
-        #expect(NotificationsAttente.aRetirer(livrees, etat: Self.etatAvecAttente(depuis: 130), lien: Self.lu,
+        #expect(NotificationsAttente.aRetirer(livrees, etat: enZone, lien: Self.lu,
                                               maintenant: Self.maintenant) == ["N-ancienne"])
     }
 

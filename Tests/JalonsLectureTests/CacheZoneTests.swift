@@ -67,7 +67,7 @@ import Testing
             // Une version future peut avoir une forme que nous ne savons plus lire : la version se lit d'abord.
             try Data(#"{"version": 99, "autre": true}"#.utf8).write(to: url)
             #expect(FichierCache.lire(url) == .failure(.autreVersion(99)))
-            try Data(#"{"version": 1}"#.utf8).write(to: url)
+            try Data(#"{"version": 2}"#.utf8).write(to: url)
             #expect(FichierCache.lire(url) == .failure(.illisible))
         }
     }

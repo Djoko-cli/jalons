@@ -2,7 +2,9 @@ import Foundation
 
 /// Ce que l'app garde sur disque entre deux lancements : l'état de la zone et le jeton qui y mène.
 public struct CacheZone: Codable, Sendable, Equatable {
-    public static let versionActuelle = 1
+    /// 2 : l'état porte les alertes en place. Un cache de la version 1 s'écarte (zone relue depuis zéro) : son jeton ne rapporterait
+    /// jamais les alertes déjà publiées.
+    public static let versionActuelle = 2
     public var version: Int
     public var etat: EtatZone
     public var jeton: Data?

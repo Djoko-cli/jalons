@@ -142,8 +142,11 @@ public enum NotificationsAttente {
     /// retire rien.
     /// - Une attente (l'ancien abonnement) se retire quand elle est résolue, et que la notification a plus d'`ageMinimal`
     ///   secondes : l'attente qu'elle annonce peut ne pas être encore dans la lecture qui précède.
-    /// - Une alerte se retire quand une plus récente est livrée. La plus récente se retire quand aucune attente n'a
-    ///   `ageAttenteDue` secondes ou plus, et qu'elle a plus d'`ageMinimal` secondes.
+    /// - Une alerte se retire quand une plus récente est livrée, ou quand son enregistrement n'est plus dans la zone (le Mac
+    ///   l'a effacée, par exemple au retour devant lui) et qu'elle a été créée il y a plus d'`ageMinimal` secondes (l'instant que
+    ///   porte son nom, sinon sa date de livraison) : une alerte neuve peut arriver avant que la lecture la voie. La plus
+    ///   récente, présente dans la zone, se retire encore quand aucune attente n'a `ageAttenteDue` secondes ou plus, et qu'elle
+    ///   a plus d'`ageMinimal` secondes.
     /// - Une notification d'un autre genre reste.
     public static func aRetirer(_ livrees: [NotificationLivree], etat: EtatZone, lien: Lien, maintenant: Date) -> [String] {
         guard case .lu = lien else { return [] }
@@ -156,7 +159,10 @@ public enum NotificationsAttente {
             let ancienne = maintenant.timeIntervalSince(livree.date) > ageMinimal
             switch livree.genre {
             case .attente(let nom): return etat.attentes[nom] == nil && ancienne
-            case .alerte: return livree.identifiant != plusRecente || (!uneAttenteDure && ancienne)
+            case .alerte(let nom):
+                let creee = RecordNaming.instantCreation(alerte: nom) ?? livree.date
+                let effacee = etat.alertes[nom] == nil && maintenant.timeIntervalSince(creee) > ageMinimal
+                return livree.identifiant != plusRecente || effacee || (!uneAttenteDure && ancienne)
             case .autre: return false
             }
         }.map(\.identifiant)

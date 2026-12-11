@@ -58,13 +58,21 @@ public struct EtatZone: Codable, Sendable, Equatable {
         alertes = [:]
     }
 
+    /// Un état écrit avant les alertes n'a pas la clé `alertes` : aucune alerte.
+    public init(from decodeur: any Decoder) throws {
+        let conteneur = try decodeur.container(keyedBy: CodingKeys.self)
+        feuilles = try conteneur.decode([String: FeuilleLue].self, forKey: .feuilles)
+        attentes = try conteneur.decode([String: AttenteLue].self, forKey: .attentes)
+        alertes = try conteneur.decodeIfPresent([String: AlerteLue].self, forKey: .alertes) ?? [:]
+    }
+
     /// Les modifications d'abord, puis les suppressions ; un nom inconnu ne change rien.
     public mutating func appliquer(modifies: [EnregistrementZone], supprimes: [String]) {
         for enregistrement in modifies {
             switch enregistrement {
             case .feuille(let feuille): feuilles[feuille.nom] = feuille
             case .attente(let attente): attentes[attente.nom] = attente
-            case .alerte: break
+            case .alerte(let alerte): alertes[alerte.nom] = alerte
             }
         }
         for nom in supprimes {

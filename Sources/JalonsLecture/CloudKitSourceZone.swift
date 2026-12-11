@@ -162,6 +162,9 @@ public final class CloudKitSourceZone: SourceZone, Sendable {
             guard let mac = record[CloudSchema.Attente.mac] as? String else { return nil }
             return .attente(AttenteLue(nom: nom, feuille: feuille, titreFeuille: titreFeuille, question: question,
                                        depuis: depuis, mac: mac))
+        case CloudSchema.Alerte.type:
+            // Seule la présence compte (le retrait de la notification) : les champs se lisent dans la charge de la notification.
+            return .alerte(AlerteLue(nom: nom))
         default:
             return nil
         }
