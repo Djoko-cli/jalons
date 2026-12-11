@@ -797,7 +797,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
   - `README.md`, sections anglaise et française de « Jalons on the iPhone » et « Jalons sur l'iPhone » : l'Activité en
     direct (option), la pose de la clé APNs (dossier, droits 600, sans jamais l'afficher), la règle des notifications.
   - Commit, push.
-- [ ] **Étape 3 : le clone de publication.**
+- [x] **Étape 3 : le clone de publication.**
   - `git -C ~/Dev/jalons worktree add --detach .superpowers/wt-publication-0.7.0 main`.
   - `garde.local.txt` copié de la copie principale par `cp -p`, `git check-ignore`, mode relu (600).
   - Les tests du clone : six bilans, Python, `verifier.sh`.
