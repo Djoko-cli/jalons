@@ -715,7 +715,7 @@ l'extension) et le regard (ligne `toucher`).
   b) une notification (quand ?) ».
 - [x] **Étape 5 (Djoko) : il s'en va.** Il verrouille sa session : `presence etat=absent` ; l'attente (plus de 2 min)
   part en une alerte sonore, « Un plan t'attend… ». Question : « a) bandeau et son ; b) silence ; c) rien ».
-- [ ] **Étape 6 (Djoko) : l'attente brève.** Avant de partir, Djoko demande à une session témoin d'attendre 6 min (une
+- [x] **Étape 6 (Djoko) : l'attente brève.** Avant de partir, Djoko demande à une session témoin d'attendre 6 min (une
   commande `sleep` en arrière-plan) puis de lui poser une question. Absent, il y répond depuis l'iPhone en moins de
   2 min : aucune notification. Sans contrôle à distance, il revient y répondre au Mac avant les 2 min, et le registre
   note que la présence a changé avant la réponse (le scénario B reste tenu par son test). Question : « a) rien ; b) une
