@@ -787,7 +787,7 @@ absolue, `~/.claude/CLAUDE.md`, section « Tutoiement »).
 
   La version de l'app de l'iPhone (`MARKETING_VERSION` de `iPhone/project.yml`, l. 22 : 0.1.0 le 08/12) se décide avec
   Djoko par une question à alternatives : a) 0.7.0, comme le Mac ; b) 0.2.0 ; c) autre.
-- [ ] **Étape 2 : notes et README, sur `main`.**
+- [x] **Étape 2 : notes et README, sur `main`.**
   - `NOTES-VERSIONS.md`, section 0.7.0, un bloc **English**, puis un bloc **Français**, au même contenu. La liste se tire
     de `git log --oneline v0.6.0..main`, relu commit par commit :
     - l'app de l'iPhone (liste, frises, notifications, widgets, Activité en direct) ;
