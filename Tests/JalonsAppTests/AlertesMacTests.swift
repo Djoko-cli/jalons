@@ -253,6 +253,36 @@ private final class Banc {
         #expect(alertes.voulue?.nombre == 1)
     }
 
+    /// Il revient devant le Mac : l'alerte voulue tombe (journal « aucune ») ; il repart : ce qui attend encore se
+    /// réannonce en silence sous un nom neuf, sans nouveau son.
+    @Test func comingBackRetractsTheAlertAndLeavingReannouncesItSilently() throws {
+        let banc = Banc(inactivite: 400)
+        defer { banc.tearDown() }
+        banc.source.input = entree(waits: [question()])
+        let alertes = banc.creer()
+        banc.reel.maintenant = t0.addingTimeInterval(120)
+        alertes.evaluer()
+        #expect(try #require(alertes.voulue).niveau == .actif)
+        banc.reel.inactivite = 5
+        banc.presences[0].relever()
+        banc.reel.maintenant = t0.addingTimeInterval(2_000)
+        alertes.evaluer()
+        #expect(alertes.voulue == nil)
+        let memoire = try JSONDecoder().decode(MemoireAlertes.self, from: try #require(banc.reglages.data(forKey: "alertesMemoire")))
+        #expect(memoire.courante == nil)
+        #expect(memoire.derniereSonore == t0.addingTimeInterval(120))
+        #expect(memoire.annoncees.count == 1)
+        #expect(banc.details().last == "aucune")
+        banc.reel.inactivite = 400
+        banc.presences[0].relever()
+        banc.reel.maintenant = t0.addingTimeInterval(2_100)
+        alertes.evaluer()
+        let voulue = try #require(alertes.voulue)
+        #expect(voulue.niveau == .passif)
+        #expect(voulue.nombre == 1)
+        #expect(voulue.nom == RecordNaming.alerte(creeeLe: t0.addingTimeInterval(2_100)))
+    }
+
     @Test func aLockedSessionIsAbsentWhateverTheInactivity() {
         let banc = Banc(inactivite: 0)
         defer { banc.tearDown() }

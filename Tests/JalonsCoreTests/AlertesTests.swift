@@ -221,6 +221,54 @@ import Testing
         #expect(neuve(parti, a: 450, .passif, compte: 1, de: w2))
     }
 
+    // MARK: - le retour devant le Mac (Tâche 10b)
+
+    /// Devant le Mac, l'alerte en place se retire ; la mémoire garde le dernier son et les attentes annoncées.
+    @Test func comingBackRetractsTheCurrentAlertAndKeepsTheMemoryOfTheSound() {
+        let w1 = attente("W1", depuis: 0)
+        let m = decide([w1], memoireSonore(), a: 400, presence: .devant)
+        #expect(m.courante == nil)
+        #expect(m.annoncees == ["W1"])
+        #expect(m.derniereSonore == at(120))
+    }
+
+    /// Au départ suivant, ce qui attend encore et a déjà été annoncé se réannonce en silence, même le quart d'heure
+    /// passé (D10 : une attente annoncée ne sonne plus), sous un nom neuf et au compte des attentes dues.
+    @Test func leavingAgainReannouncesTheAnnouncedAttentesSilently() {
+        let w1 = attente("W1", depuis: 0)
+        let w2 = attente("W2", depuis: 60)
+        let devant = decide([w1, w2], decide([w1, w2], a: 120), a: 400, presence: .devant)
+        #expect(devant.courante == nil)
+        for t in [401.0, 5_000, 100_000] {
+            let m = decide([w1, w2], devant, a: t)
+            #expect(neuve(m, a: t, .passif, compte: 2, de: w2))
+            #expect(m.derniereSonore == devant.derniereSonore)
+            #expect(m.annoncees == ["W1", "W2"])
+        }
+    }
+
+    /// La réannonce est unique : une fois en place, plus rien ne change tant que rien ne change.
+    @Test func aReannouncedAlertIsStable() {
+        let w1 = attente("W1", depuis: 0)
+        let devant = decide([w1], memoireSonore(), a: 400, presence: .devant)
+        let reannoncee = decide([w1], devant, a: 5_000)
+        #expect(reannoncee.courante != nil)
+        for t in [5_001.0, 9_000, 100_000] {
+            #expect(decide([w1], reannoncee, a: t) == reannoncee)
+        }
+    }
+
+    /// Une attente neuve, le quart d'heure passé, sonne au départ comme avant, devant ou non entre-temps.
+    @Test func aNewAttentePastFifteenMinutesStillSoundsOnLeaving() {
+        let w1 = attente("W1", depuis: 0)
+        let w2 = attente("W2", depuis: 1_000)
+        let devant = decide([w1, w2], memoireSonore(), a: 1_200, presence: .devant)
+        #expect(devant.courante == nil)
+        let m = decide([w1, w2], devant, a: 1_210)
+        #expect(neuve(m, a: 1_210, .actif, compte: 2, de: w2))
+        #expect(m.derniereSonore == at(1_210))
+    }
+
     // MARK: - plus rien
 
     @Test func noAttenteClearsTheAlert() {
