@@ -24,6 +24,11 @@ done
 # Un dossier de sortie relatif se lit depuis le dossier d'appel, avant le cd vers le dépôt.
 case "$SORTIE" in /*) ;; build) ;; *) SORTIE="$PWD/$SORTIE" ;; esac
 cd "$(dirname "$0")/.."
+# actool confie la compilation de l'icône au démon ibtoold d'Xcode, qui résout un chemin relatif contre son propre
+# dossier de travail : celui du client qui l'a lancé (un xcodebuild dans iPhone/, par exemple). À partir d'ici,
+# des chemins absolus seulement (constaté à la répétition de la 0.7.0, le 11/12/2026).
+RACINE="$(pwd -P)"
+[ "$SORTIE" = build ] && SORTIE="$RACINE/build"
 
 NOM="Jalons"
 case "$BUNDLE_ID" in
@@ -32,7 +37,7 @@ case "$BUNDLE_ID" in
     *) echo "ERREUR : identifiant inattendu : $BUNDLE_ID" >&2; exit 2 ;;
 esac
 APP="$SORTIE/$NOM.app"
-ICON="Ressources/AppIcon.icon"
+ICON="$RACINE/Ressources/AppIcon.icon"
 
 # Pas d'app sans icône : on s'arrête avant de compiler si elle manque.
 if [ ! -f "$ICON/icon.json" ] || ! ls "$ICON"/Assets/*.png >/dev/null 2>&1; then
@@ -49,7 +54,7 @@ cp "$BIN_DIR/Jalons" "$APP/Contents/MacOS/Jalons"
 
 # L'icône Icon Composer, compilée en AppIcon.icns et Assets.car.
 xcrun actool "$ICON" --compile "$APP/Contents/Resources" --platform macosx --minimum-deployment-target 15.0 \
-    --app-icon AppIcon --output-partial-info-plist "build/icone-partielle.plist" --output-format human-readable-text \
+    --app-icon AppIcon --output-partial-info-plist "$RACINE/build/icone-partielle.plist" --output-format human-readable-text \
     > build/actool.log
 if [ ! -s "$APP/Contents/Resources/AppIcon.icns" ] || [ ! -s "$APP/Contents/Resources/Assets.car" ]; then
     echo "ERREUR : actool n'a pas produit l'icône (voir build/actool.log)" >&2
