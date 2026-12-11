@@ -168,7 +168,7 @@ import Testing
                          name: "local_vue.json")
         var scanner = SessionsScanner(directory: folder.root)
         let report = scanner.scan(now: now).report
-        #expect(report.contains("non archivées : t'attend 0 ; à relire 0 ; terminées 0 ; sans résumé 1\n"))
+        #expect(report.contains("non archivées : vous attend 0 ; à relire 0 ; terminées 0 ; sans résumé 1\n"))
         #expect(report.contains("à relire tues : vues 1 ; travail en cours 1\n"))
     }
 }

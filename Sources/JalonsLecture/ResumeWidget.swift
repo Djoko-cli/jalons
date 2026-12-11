@@ -182,9 +182,9 @@ extension Lecture {
 public enum TexteWidget {
     public static func attentes(_ ligne: LigneAttentes) -> String {
         switch ligne {
-        case .nombre(1): "1 plan t'attend"
-        case .nombre(let n): "\(n) plans t'attendent"
-        case .rien: "Rien ne t'attend"
+        case .nombre(1): "1 plan vous attend"
+        case .nombre(let n): "\(n) plans vous attendent"
+        case .rien: "Rien ne vous attend"
         case .sessionsInconnues: "Sessions : état inconnu"
         }
     }
@@ -200,7 +200,7 @@ public enum TexteWidget {
 
     public static func vide(_ raison: RaisonVide) -> String {
         switch raison {
-        case .premiereLecture: "Ouvre Jalons"
+        case .premiereLecture: "Ouvrez Jalons"
         case .compteAbsent: "Compte iCloud absent"
         case .injoignable: "iCloud injoignable"
         case .rienPublie: "Rien de publié par le Mac"

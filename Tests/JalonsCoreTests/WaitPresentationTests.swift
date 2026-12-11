@@ -72,7 +72,7 @@ import Testing
         #expect(Presentation.accessibilityLabel(state, waitingSessions: 0, sessionsWarning: nil)
                 == Presentation.accessibilityLabel(state))
         #expect(Presentation.accessibilityLabel(state, waitingSessions: 2, sessionsWarning: nil)
-                == Presentation.accessibilityLabel(state) + " ; 2 sessions t'attendent")
+                == Presentation.accessibilityLabel(state) + " ; 2 sessions vous attendent")
         #expect(Presentation.accessibilityLabel(state, waitingSessions: 0, sessionsWarning: "État des sessions illisible : x")
                 == Presentation.accessibilityLabel(state) + " ; état des sessions illisible")
     }
@@ -85,7 +85,7 @@ import Testing
             #expect(Presentation.waitHeadline(question, now: later) == Presentation.waitHeadline(kind: .question, since: since, now: later))
             #expect(Presentation.waitHeadline(review, now: later) == Presentation.waitHeadline(kind: .review, since: since, now: later))
         }
-        #expect(Presentation.waitHeadline(kind: .question, since: since, now: since.addingTimeInterval(3 * 86_400)) == "T'attend depuis 3 j")
+        #expect(Presentation.waitHeadline(kind: .question, since: since, now: since.addingTimeInterval(3 * 86_400)) == "Vous attend depuis 3 j")
         #expect(Presentation.waitHeadline(kind: .review, since: since, now: since.addingTimeInterval(20 * 60)) == "À relire depuis 20 min")
         #expect(Presentation.waitGlyph([question]) == Presentation.waitGlyph(kinds: [.question]))
         #expect(Presentation.waitGlyph([review]) == Presentation.waitGlyph(kinds: [.review]))

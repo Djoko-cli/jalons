@@ -163,7 +163,7 @@ import Testing
         let textes = try #require(NSDictionary(contentsOf: url) as? [String: String])
         let modele = try #require(textes[TexteNotification.cle])
         let attendu = String(format: modele, "Verger d'essai", "Choisir a ou b ?")
-        #expect(attendu.hasPrefix("Un plan t'attend"))
+        #expect(attendu.hasPrefix("Un plan vous attend"))
         #expect(TexteNotification.attente(titreFeuille: "Verger d'essai", question: "Choisir a ou b ?") == attendu)
     }
 
@@ -171,23 +171,23 @@ import Testing
         let url = Self.racine.appendingPathComponent("iPhone/Jalons/fr.lproj/Localizable.strings")
         let textes = try #require(NSDictionary(contentsOf: url) as? [String: String])
         let modele = try #require(textes[TexteNotification.cleAlerte])
-        #expect(modele == "Un plan t'attend — %1$@ : %2$@")
+        #expect(modele == "Un plan vous attend — %1$@ : %2$@")
         #expect(String(format: modele, "Verger d'essai", "Choisir a ou b ?")
                 == TexteNotification.alerte(nombre: 1, titreFeuille: "Verger d'essai", question: "Choisir a ou b ?"))
     }
 
     @Test func oneAttenteKeepsTodaysText() {
         let attendu = TexteNotification.attente(titreFeuille: "Verger d'essai", question: "Choisir a ou b ?")
-        #expect(attendu == "Un plan t'attend — Verger d'essai : Choisir a ou b ?")
+        #expect(attendu == "Un plan vous attend — Verger d'essai : Choisir a ou b ?")
         #expect(TexteNotification.alerte(nombre: 1, titreFeuille: "Verger d'essai", question: "Choisir a ou b ?") == attendu)
         #expect(TexteNotification.alerte(nombre: 0, titreFeuille: "Verger d'essai", question: "Choisir a ou b ?") == attendu)
     }
 
     @Test func severalAttentesSayTheirCount() {
         #expect(TexteNotification.alerte(nombre: 2, titreFeuille: "Verger d'essai", question: "Choisir a ou b ?")
-                == "2 plans t'attendent — Verger d'essai : Choisir a ou b ?")
+                == "2 plans vous attendent — Verger d'essai : Choisir a ou b ?")
         #expect(TexteNotification.alerte(nombre: 12, titreFeuille: "Verger d'essai", question: "Choisir a ou b ?")
-                == "12 plans t'attendent — Verger d'essai : Choisir a ou b ?")
+                == "12 plans vous attendent — Verger d'essai : Choisir a ou b ?")
     }
 
     // MARK: - La lecture de la charge
@@ -548,7 +548,7 @@ import Testing
         let e = Enregistreur()
         let contenu = await Self.traiter(Self.alerte(), e, livrees: livrees)
         #expect(e.appels == ["rafraichir", "livrees", "retirer:N-2,N-3,N-1", "recharger"])
-        #expect(contenu.texte == "2 plans t'attendent — Verger d'essai : Choisir a ou b ?")
+        #expect(contenu.texte == "2 plans vous attendent — Verger d'essai : Choisir a ou b ?")
         #expect(e.journaux == ["notification alerte=alerte-1 niveau=passif champs=oui", "retrait nombre=3",
                                "notification widgets=recharges"])
         // Aucun texte de feuille ni de question au journal.
@@ -575,7 +575,7 @@ import Testing
     @Test func aMissingLevelKeepsCloudKitsLevel() async {
         let sansNiveau = await Self.traiter(Self.alerte(niveau: nil), Enregistreur())
         #expect(sansNiveau.niveau == nil)
-        #expect(sansNiveau.texte == "2 plans t'attendent — Verger d'essai : Choisir a ou b ?")
+        #expect(sansNiveau.texte == "2 plans vous attendent — Verger d'essai : Choisir a ou b ?")
         // Une attente ne porte jamais de niveau.
         #expect(await Self.traiter(Self.complete, Enregistreur()).niveau == nil)
         // Un champ du texte manque : le texte de CloudKit reste, le niveau est quand même rendu.
@@ -592,7 +592,7 @@ import Testing
     }
 
     @Test func theFallbackContentKeepsTheTextAndTheLevel() async {
-        let texte = "2 plans t'attendent — Verger d'essai : Choisir a ou b ?"
+        let texte = "2 plans vous attendent — Verger d'essai : Choisir a ou b ?"
         #expect(TraitementNotification.deSecours(Self.alerte()) == ContenuNotification(texte: texte, niveau: .passif))
         #expect(TraitementNotification.deSecours(Self.alerte(niveau: .actif)) == ContenuNotification(texte: texte, niveau: .actif))
         #expect(TraitementNotification.deSecours(Self.alerte(niveau: nil)) == ContenuNotification(texte: texte, niveau: nil))

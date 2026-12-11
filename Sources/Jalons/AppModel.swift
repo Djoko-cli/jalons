@@ -112,7 +112,7 @@ final class AppModel {
                                      sessionsWatchUnavailable: sessions.watchUnavailable, now: sessions.now)
     }
 
-    /// Une ligne de la section « En attente de toi » du menu.
+    /// Une ligne de la section « En attente de vous » du menu.
     struct MenuWait: Identifiable {
         var id: String
         var title: String

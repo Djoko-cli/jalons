@@ -206,12 +206,12 @@ import Testing
             plan("p2", attentes: [Temoin.attente("b", kind: .review)]),
         ])]))
         let p = try premierePhase(deux)
-        #expect(p.sessionsQuiAttendent == "2 sessions t'attendent")
+        #expect(p.sessionsQuiAttendent == "2 sessions vous attendent")
         #expect(p.sessionsQuiAttendent == Wording.waitingSessions(2))
         #expect(p.typesAttente == [.question, .review])
 
         let une = frise(instantane(phases: [phase(1, .current, plans: [plan(attentes: [Temoin.attente("a")])])]))
-        #expect(try premierePhase(une).sessionsQuiAttendent == "1 session t'attend")
+        #expect(try premierePhase(une).sessionsQuiAttendent == "1 session vous attend")
         let aucune = frise(instantane(phases: [phase(1, .current, plans: [plan()])]))
         #expect(try premierePhase(aucune).sessionsQuiAttendent == nil)
         #expect(try premierePhase(aucune).typesAttente.isEmpty)
@@ -235,13 +235,13 @@ import Testing
         let relecture = WaitSnapshot(id: "r", kind: .review, detail: "Session à relire", sessionTitle: "S2",
                                      since: FriseTests.maintenant.addingTimeInterval(-20 * 60))
         let f = frise(instantane(attentes: [question, relecture]))
-        #expect(f.attentes.map(\.enTete) == ["T'attend depuis 3 j", "À relire depuis 20 min"])
+        #expect(f.attentes.map(\.enTete) == ["Vous attend depuis 3 j", "À relire depuis 20 min"])
         #expect(f.attentes.map(\.detail) == ["Quelle teinte ?", "Session à relire"])
         #expect(f.attentes.map(\.type) == [.question, .review])
         #expect(f.attentes.map(\.id) == ["q", "r"])
         // Le même âge sur une attente de plan.
         let surPlan = frise(instantane(phases: [phase(1, .current, plans: [plan(attentes: [question])])]))
-        #expect(try #require(try premierePhase(surPlan).plans.first).attentes.map(\.enTete) == ["T'attend depuis 3 j"])
+        #expect(try #require(try premierePhase(surPlan).plans.first).attentes.map(\.enTete) == ["Vous attend depuis 3 j"])
     }
 
     @Test func thePointerOpensTheHomeRoadmap() throws {

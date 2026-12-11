@@ -2,7 +2,7 @@ import Foundation
 import JalonsCore
 import JalonsSnapshot
 
-/// Une attente affichée : l'en-tête (« T'attend depuis 3 j ») et le détail de l'instantané.
+/// Une attente affichée : l'en-tête (« Vous attend depuis 3 j ») et le détail de l'instantané.
 public struct AttenteAffichee: Sendable, Equatable, Identifiable {
     public var id: String
     public var type: WaitKind

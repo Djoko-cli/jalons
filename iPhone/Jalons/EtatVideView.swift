@@ -9,7 +9,7 @@ struct EtatVideView: View {
     static func texte(_ raison: RaisonVide) -> String {
         switch raison {
         case .premiereLecture: "Lecture d'iCloud…"
-        case .compteAbsent: "Connecte-toi à iCloud dans les Réglages de l'iPhone"
+        case .compteAbsent: "Connectez-vous à iCloud dans les Réglages de l'iPhone"
         case .injoignable: "iCloud injoignable : rien à montrer pour l'instant"
         case .rienPublie: "Le Mac n'a encore rien publié : Jalons doit tourner sur le Mac"
         }

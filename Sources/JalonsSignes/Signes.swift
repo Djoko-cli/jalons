@@ -48,7 +48,7 @@ public enum Signes {
     public static func attente(_ types: [WaitKind]) -> Signe? {
         guard let glyphe = Presentation.waitGlyph(kinds: types) else { return nil }
         switch glyphe {
-        case .hand: return Signe(glyphe: glyphe.rawValue, teinte: .attente, libelle: "t'attend")
+        case .hand: return Signe(glyphe: glyphe.rawValue, teinte: .attente, libelle: "vous attend")
         case .glasses: return Signe(glyphe: glyphe.rawValue, teinte: .attente, libelle: "à relire")
         }
     }

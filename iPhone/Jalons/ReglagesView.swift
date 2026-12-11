@@ -27,7 +27,7 @@ struct ReglagesView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Le plan choisi s'affiche sur l'écran verrouillé et dans la Dynamic Island, 7 h 50 au plus. Il se choisit dans sa frise.")
                         if suivre && !Composition.activite.autorisees {
-                            Text("Activités en direct refusées : autorise-les dans les Réglages de l'iPhone")
+                            Text("Activités en direct refusées : autorisez-les dans les Réglages de l'iPhone")
                             Button("Ouvrir les Réglages") {
                                 if let url = URL(string: UIApplication.openSettingsURLString) { ouvrirURL(url) }
                             }
@@ -44,7 +44,7 @@ struct ReglagesView: View {
                     if refusee || enAttente {
                         VStack(alignment: .leading, spacing: 8) {
                             if refusee {
-                                Text("Notifications refusées : autorise-les dans les Réglages de l'iPhone")
+                                Text("Notifications refusées : autorisez-les dans les Réglages de l'iPhone")
                                 Button("Ouvrir les Réglages") {
                                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { ouvrirURL(url) }
                                 }

@@ -180,7 +180,7 @@ struct VueWidget: View {
         }
     }
 
-    /// « 2 plans t'attendent », « Rien ne t'attend » ou « Sessions : état inconnu » (avec le triangle).
+    /// « 2 plans vous attendent », « Rien ne vous attend » ou « Sessions : état inconnu » (avec le triangle).
     private var ligneAttentes: some View {
         HStack(spacing: 4) {
             switch resume.ligneAttentes {
@@ -209,7 +209,7 @@ struct VueWidget: View {
         }
     }
 
-    /// Rien à montrer : jamais « Rien ne t'attend » sur une lecture absente.
+    /// Rien à montrer : jamais « Rien ne vous attend » sur une lecture absente.
     /// Le triangle ne s'y pose que sans anneau : avec un anneau, son centre le porte déjà.
     private func texteVide(_ raison: RaisonVide, triangle: Bool) -> some View {
         HStack(spacing: 4) {

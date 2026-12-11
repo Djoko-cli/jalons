@@ -86,7 +86,7 @@ public enum SessionReadError: Error, Sendable, Equatable {
 
 /// La lecture défensive d'une fiche (`local_*.json`), dont le format est interne à l'app Claude et non documenté. Une
 /// forme inattendue est une erreur, jamais une session « sans attente » : sinon un changement de format passerait pour
-/// « rien ne t'attend ». Une fiche archivée est lue sans juger son résumé, puisque Jalons l'ignore.
+/// « rien ne vous attend ». Une fiche archivée est lue sans juger son résumé, puisque Jalons l'ignore.
 public enum SessionFile {
     /// Les statuts connus du résumé du dernier tour : relevés sur le disque le 29/11 et le 02/12/2026 (`completed`, `blocked`,
     /// `review_ready`), et dans le code de l'app le 08/12/2026 (`need_input`, une question ; `failed`, un échec, pour Djoko
@@ -328,7 +328,7 @@ extension SessionsSnapshot {
         let questions = count { if case .question = $0.wait { return true } else { return false } }
         let quiet = live.filter { $0.wait == nil && $0.silenced == nil }
         var lines = ["fiches lues : \(records.count), dont \(records.count - live.count) archivées",
-                     "non archivées : t'attend \(questions) ; à relire \(count { $0.wait == .review }) ; "
+                     "non archivées : vous attend \(questions) ; à relire \(count { $0.wait == .review }) ; "
                         + "terminées \(quiet.filter { $0.status != nil }.count) ; "
                         + "sans résumé \(quiet.filter { $0.status == nil }.count)",
                      "à relire tues : vues \(count { $0.silenced == .seen }) ; "

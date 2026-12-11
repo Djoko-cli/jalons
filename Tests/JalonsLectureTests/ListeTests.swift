@@ -139,7 +139,7 @@ import Testing
         let sansFrise = liste(etat).attentesSansFrise
         #expect(Set(sansFrise.map(\.id)) == ["W-neuve", "W-cassee", "W-manque"])
         let neuve = try #require(sansFrise.first { $0.id == "W-neuve" })
-        #expect(neuve.enTete == "T'attend depuis 2 h")
+        #expect(neuve.enTete == "Vous attend depuis 2 h")
         #expect(neuve.question == "Question inventée ?")
         #expect(neuve.titreFeuille == "Feuille inventée")
     }

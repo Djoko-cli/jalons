@@ -15,7 +15,7 @@ et un plan peut attendre des jours, voire des semaines.
 
 1. Une app iOS dédiée, en lecture seule : la liste des feuilles de route suivies par Jalons sur le Mac, et la frise de
    chacune (phases, plans, tâches, avertissements), avec les mêmes calculs que le Mac.
-2. « T'attend » : sur le Mac (frise, barre des menus) et sur l'iPhone, les plans qu'une session de l'app Claude laisse en
+2. « Vous attend » : sur le Mac (frise, barre des menus) et sur l'iPhone, les plans qu'une session de l'app Claude laisse en
    attente de Djoko, avec la question posée.
 3. Une notification sur l'iPhone quand un plan se met à attendre Djoko ; désactivable dans l'app.
 4. Des widgets (écran verrouillé, écran d'accueil) : l'anneau de la feuille principale, et le nombre de plans qui
@@ -31,7 +31,7 @@ et un plan peut attendre des jours, voire des semaines.
 **Anti-buts** (ce qui ferait échouer le projet, même s'il marche)
 
 - Un fichier d'un dépôt quitte le Mac : seul l'état calculé part, dans l'iCloud privé de Djoko.
-- « Rien ne t'attend » affiché alors que les fiches de session sont illisibles : c'est « état des sessions inconnu ».
+- « Rien ne vous attend » affiché alors que les fiches de session sont illisibles : c'est « état des sessions inconnu ».
 - Une erreur affichée comme un état vide ou vert (règle déjà tenue par le Mac, voir le README).
 - Un état ancien affiché sans sa date : l'iPhone dit toujours quand le Mac a publié pour la dernière fois.
 - Une Activité en direct qui traîne : l'option est coupée par défaut, et l'Activité finit d'elle-même.
@@ -53,7 +53,7 @@ indiquée.
 | Heure des widgets | Chaque widget montre l'heure de ses données, en orange avec le triangle au-delà de 1 h | Phase 5, au banc |
 | Âge de l'état | Toujours affiché ; mis en avant quand le Mac n'a rien publié depuis plus de 1 h | Phase 4 |
 | Mêmes signes qu'au Mac | Mêmes glyphes et mêmes couleurs pour un même état | Phase 4, captures côte à côte |
-| Activité en direct | N'apparaît que si Djoko la demande ; dit « t'attend » dès qu'une attente du plan naît, reprend si elle se règle en moins de 2 min, finit sinon ; finit aussi d'elle-même au plan fini et à 7 h 50 ; reste 15 min sur l'écran verrouillé après sa fin ; son heure passe à l'orange 1 h après le dernier envoi du Mac | Phase 6a, au banc (09/12/2026, vérifications du 10/12/2026 : « Risques ») |
+| Activité en direct | N'apparaît que si Djoko la demande ; dit « vous attend » dès qu'une attente du plan naît, reprend si elle se règle en moins de 2 min, finit sinon ; finit aussi d'elle-même au plan fini et à 7 h 50 ; reste 15 min sur l'écran verrouillé après sa fin ; son heure passe à l'orange 1 h après le dernier envoi du Mac | Phase 6a, au banc (09/12/2026, vérifications du 10/12/2026 : « Risques ») |
 
 La disparition de la notification d'une attente résolue est un choix perçu, confirmé par Djoko à la validation (29/11).
 Le délai des widgets pour une attente résolue est le choix de Djoko du 07/12/2026 (N1 du plan de la phase 5). La spec
@@ -67,7 +67,7 @@ jour (D1 à D3 du plan 6a).
 
 Ce que le banc de la phase 6a a montré à Djoko (09/12/2026 sur son iPhone, corrections vérifiées le 10/12/2026 ; mesures
 et sources en « Risques ») : l'Activité apparaît aussitôt et suit une case cochée en moins d'une minute, cinq fois sur
-cinq, dans les cinq états de l'iPhone essayés ; une rafale de 15 bascules arrive sans refus ; « t'attend » puis la fin à
+cinq, dans les cinq états de l'iPhone essayés ; une rafale de 15 bascules arrive sans refus ; « vous attend » puis la fin à
 2 min, l'attente brève qui n'ouvre rien, la fin au plan fini, l'arrêt du suivi et l'interrupteur coupé se lisent comme
 la spec le dit. Le banc a aussi montré deux écarts, corrigés : la Dynamic Island rognait l'anneau et les textes (des marges
 intérieures les rendent), et une tuile finie du suivi précédent restait au-dessus de la nouvelle (une seule tuile
@@ -115,7 +115,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   attentes, date du calcul. *(les étapes : choix de Djoko, 03/12/2026, pour que la frise de l'iPhone se déplie comme
   celle du Mac)*
 - Un type `Codable` commun au Mac et à l'iPhone, avec un numéro de format. Un iPhone qui reçoit un format plus récent
-  que le sien le dit (« mets à jour l'app ») au lieu d'afficher faux.
+  que le sien le dit (« mettez à jour l'app ») au lieu d'afficher faux.
 - Ce type vit dans un module SwiftPM neuf, Foundation seulement, déclaré pour macOS et iOS, que le projet XcodeGen
   référence par chemin local. C'est possible : `JalonsCore` et `PlanParsing` n'importent que Foundation, CoreGraphics
   et UniformTypeIdentifiers (constaté le 29/11). *(choix du constructeur)*
@@ -139,13 +139,13 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 
 - Source : `~/Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json`, sessions non archivées, lues
   comme l'app Claude les montre (règle relevée dans son code le 08/12/2026) :
-  - `postTurnSummary.status_category` = `blocked` ou `need_input` : **t'attend**, avec la question `needs_action` ;
+  - `postTurnSummary.status_category` = `blocked` ou `need_input` : **vous attend**, avec la question `needs_action` ;
   - `review_ready` : **à relire** ;
   - `completed`, `waiting`, ou absent : rien ;
-  - `failed`, un tour en échec que l'app juge digne d'une notification : **t'attend** avec sa question s'il en pose une
+  - `failed`, un tour en échec que l'app juge digne d'une notification : **vous attend** avec sa question s'il en pose une
     (celle de la boîte de fin de tour d'abord, comme dans l'app, sinon `needs_action`), sinon **à relire** *(choix de
     Djoko, 08/12/2026, après la relecture finale)* ;
-  - quand la session a posé sa boîte de fin de tour (`turnWrapUp`), sa question (`needsUser`) l'emporte : **t'attend**
+  - quand la session a posé sa boîte de fin de tour (`turnWrapUp`), sa question (`needsUser`) l'emporte : **vous attend**
     avec cette question ; une boîte sans question change `blocked` ou `need_input` en **à relire**. *(constaté le 08/12/2026 : 8 sessions non archivées sur 110 changent ainsi de catégorie)*
 - « À relire » veut dire qu'une session a rendu à Djoko un compte rendu qu'il n'a pas encore vu. Il se tait *(choix de
   Djoko, 08/12/2026, après des « à relire » nombreux pour des sessions qui attendaient la relecture de leur propre
@@ -168,7 +168,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     3 h 09, tous revenus, toujours moins de 5 Mo après leur lancement)* Une annexe qui attend Djoko ne tait pas sa
     mère : abandonnée, elle la tairait pour toujours. Les commandes de fond ne comptent pas : un serveur ou un guetteur
     peut tourner des jours.
-  - « T'attend » ne change pas : une question attend sa réponse, vue ou non, travail ou non *(choix de Djoko,
+  - « Vous attend » ne change pas : une question attend sa réponse, vue ou non, travail ou non *(choix de Djoko,
     08/12/2026)*.
   - Limites connues *(relecture finale, 08/12/2026)* : une vraie question que l'app classe `review_ready` (posée en
     texte, hors de la boîte de fin de tour ; constaté au banc de la phase 2) suit la règle des relectures et disparaît
@@ -226,7 +226,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     gris = à venir ou reporté (relevé dans `TimelineView.swift`) ;
   - « à relire » prend le glyphe `eyeglasses`, en violet aussi ; le point violet s'allume pour l'un comme pour l'autre ;
   - la phase qui porte une attente se déplie d'office ;
-  - le menu ouvre sur une section « En attente de toi », une ligne par attente ; un clic ouvre l'app Claude ;
+  - le menu ouvre sur une section « En attente de vous », une ligne par attente ; un clic ouvre l'app Claude ;
   - l'avertissement « état des sessions illisible » va en pied de chaque frise et dans le menu, et allume le triangle
     orange de la barre des menus.
   *(validé par Djoko le 03/12, sur maquette)*
@@ -238,7 +238,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   quand elle est finie, accent sinon), « Phase N · x % », et une pastille violette quand elle ou un de ses plans attend.
   - Une feuille en échec montre le triangle orange et le texte d'échec du Mac, jamais un anneau à 0 %. Elle s'ouvre sur
     sa frise d'échec : le texte, les attentes, le renvoi et les avis.
-  - Une feuille au format plus récent dit « Format plus récent : mets à jour l'app depuis Xcode », un instantané
+  - Une feuille au format plus récent dit « Format plus récent : mettez à jour l'app depuis Xcode », un instantané
     illisible « Instantané illisible ». Leurs attentes vont dans « Attentes sans frise », avec celles dont la feuille
     manque. *(choix de Djoko, 06/12/2026, plan de la phase 4)*
 - **Frise** : les mêmes sections que sur le Mac, avec les mêmes glyphes et les mêmes couleurs, tirés d'un module que la
@@ -302,7 +302,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   ou un redémarrage du Mac ne recrée donc rien ; un nouveau blocage de la même session est une nouvelle attente.
 - Une session « à relire » donne aussi un enregistrement « attente », comme une question : l'app Claude classe parfois
   une vraie question « à relire » (banc de la phase 2). *(choix de Djoko, 03/12/2026)*
-- Un abonnement CloudKit sur la création de ces enregistrements produit une notification visible : « Un plan t'attend
+- Un abonnement CloudKit sur la création de ces enregistrements produit une notification visible : « Un plan vous attend
   — <feuille> : <question> ». Le texte vient des champs de l'enregistrement.
 - Un réglage de l'app coupe ou rétablit l'abonnement. Il vit dans un écran Réglages (bouton ⚙ de la liste), actif par
   défaut. Il dit quand l'autorisation des notifications est refusée, et quand l'abonnement attend iCloud.
@@ -333,7 +333,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     2 min part en une alerte ; une attente annoncée ne sonne plus, et rien ne sonne sans attente nouvelle (pas de
     rappel) ;
   - au plus une alerte sonore toutes les 15 min ; entre deux, une mise à jour silencieuse (niveau passif posé par
-    l'extension) ; le texte compte les attentes de 2 min ou plus : « 3 plans t'attendent — <feuille> : <question> »,
+    l'extension) ; le texte compte les attentes de 2 min ou plus : « 3 plans vous attendent — <feuille> : <question> »,
     celles de la plus récente ; une attente plus jeune n'est ni comptée ni nommée ;
   - absent, quand une attente annoncée se règle et que d'autres attendent encore, une mise à jour silencieuse donne le
     bon compte ; devant le Mac, rien ne s'écrit, et la mise à jour attend son départ ;
@@ -350,7 +350,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 ### 5. Les widgets
 
 - Écran verrouillé : un widget rond, l'anneau de la principale comme dans la barre des menus ; un widget rectangulaire,
-  « 2 plans t'attendent ».
+  « 2 plans vous attendent ».
   - Au centre du rond, la main et le nombre d'attentes quand un plan attend, sinon le numéro de la phase courante. Un
     avertissement y met le triangle, et une feuille finie la coche. *(choix de Djoko, 07/12/2026)*
   - Le rectangulaire dit les attentes, puis la principale (« Atelier · Phase 3 · 42 % »), puis l'heure. *(idem)*
@@ -361,7 +361,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     « 1 heure », « 1 jour », sans « il y a », en texte vivant qu'iOS fait avancer seul ; sa place est réservée par la forme
     la plus large, et l'extension déclare la région `fr`. *(choix de Djoko au banc, 07/12/2026)*
 - Mêmes règles que l'app :
-  - « Rien ne t'attend » seulement quand chaque feuille dit ses sessions lues, sinon « Sessions : état inconnu » ;
+  - « Rien ne vous attend » seulement quand chaque feuille dit ses sessions lues, sinon « Sessions : état inconnu » ;
   - une publication de plus de 1 h passe en orange, avec le triangle ;
   - une lecture d'iCloud en échec, ou un compte absent, met aussi le triangle, l'état et son heure gardés *(arbitrage
     d'exécution du 07/12/2026, d'après la contrainte « iCloud injoignable est un avertissement » ; gardé par Djoko au
@@ -388,7 +388,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   - la clé est neuve, limitée au bac à sable et au sujet de l'app de l'iPhone, rangée en
     `~/Library/Application Support/Jalons/APNs/AuthKey_<identifiant>.p8` (dossier 700, fichier 600 ou 400, contrôlés
     par Jalons, qui refuse toute autre forme et le dit dans son menu) ; l'équipe se lit dans la signature de Jalons ;
-  - seules les attentes du plan suivi comptent : l'Activité dit « t'attend » dès qu'une naît, reprend si elle se règle
+  - seules les attentes du plan suivi comptent : l'Activité dit « vous attend » dès qu'une naît, reprend si elle se règle
     en moins de 2 min, et finit à 2 min sinon (comptées depuis le plus tardif de la naissance de l'attente et du début
     du suivi), quand la notification peut prendre le relais *(D9, décision de Djoko, 10/12/2026)* ; à sa fin, elle
     quitte la Dynamic Island aussitôt et reste 15 min sur l'écran verrouillé ; le Mac la termine lui-même à 7 h 50, au
@@ -398,9 +398,9 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     finie ; un « Suivre » qui échoue ouvre une alerte « Le suivi n'a pas pu démarrer » avec la raison *(décisions de
     Djoko, 10/12/2026)* ;
   - contenu : l'anneau du plan, « Phase 6 · plan 6a · tâche 5 sur 9 », le titre de la tâche, « Mac à 16:05 », en
-    orange avec le triangle une heure après le dernier envoi ; pendant une attente, « Plan 6a t'attend » et la main
-    violette ; fins « Plan 6a fini », « Plan 6a t'attend », « Plan introuvable sur le Mac », « Suivi arrêté après
-    7 h 50 », et sans lettre de plan « Phase 1 : plan fini », « Phase 1 : le plan t'attend » ;
+    orange avec le triangle une heure après le dernier envoi ; pendant une attente, « Plan 6a vous attend » et la main
+    violette ; fins « Plan 6a fini », « Plan 6a vous attend », « Plan introuvable sur le Mac », « Suivi arrêté après
+    7 h 50 », et sans lettre de plan « Phase 1 : plan fini », « Phase 1 : le plan vous attend » ;
   - un enregistrement `Suivi` (nom `suivi`, zone `Jalons`) porte jeton, feuille, Mac de la feuille, plan, début,
     environnement et identifiant de l'Activité ; le Mac le lit toutes les 60 s, et ignore une demande qui vise un autre
     Mac ; il envoie en priorité 10 au changement de tâche, de phase ou d'étape et à chaque fin, en priorité 5 quand seules
@@ -411,7 +411,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     arrondis) : des marges intérieures à la compacte et à la dépliée les dégagent, et Djoko les a vues tenues sur les
     quatre vues (compacte, minimale, dépliée, écran verrouillé) ;
   - l'alerte d'un « Suivre » qui échoue a pour titre « Le suivi n'a pas pu démarrer », et pour raison « L'Activité en
-    direct a été refusée. Autorise-la dans les Réglages de l'iPhone. » ou « Le plan est introuvable dans l'état publié
+    direct a été refusée. Autorisez-la dans les Réglages de l'iPhone. » ou « Le plan est introuvable dans l'état publié
     par le Mac. » ; le texte de refus couvre toute erreur de la demande d'Activité, pas seulement le refus de Djoko
     (distinguer les deux : backlog) ;
   - quand les Activités sont refusées dans les Réglages, le menu n'offre plus les plans mais l'entrée « Activités en
@@ -470,7 +470,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
   question peut être classée « à relire ».
 - **Constaté** (fiches de session et code de l'app Claude, 08/12) : l'app met `lastFocusedAt` à l'heure quand la vue
   d'une session devient visible (et quand elle la désarchive ou la copie), jamais à la fin d'un tour ; sur 110 sessions
-  non archivées (12 h 59), 9 des 12 « à relire » et 30 des 33 « t'attend » avaient été ouvertes après la fin de leur
+  non archivées (12 h 59), 9 des 12 « à relire » et 30 des 33 « vous attend » avaient été ouvertes après la fin de leur
   tour ; à 13 h 04, les 7 attentes non vues l'avaient toutes été peu avant leur fin (jusqu'à 6 sans autre session
   ouverte entre-temps : Djoko les regardait sans doute finir). Le
   statut que montre l'app tient compte de la boîte de fin de tour (§ 2) ; le résumé porte un champ `asks_user` (3
@@ -574,7 +574,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
     l'iPhone pendant la rafale, la livraison des mises à jour intermédiaires est prouvée par les journaux seulement ;
   - battement : envoyé 20 min 5 s après le dernier envoi, priorité 5, accepté ; l'heure « Mac à » de l'écran verrouillé
     avance ;
-  - attente (D9) : fin envoyée 1 min 57 s après « t'attend », l'île vidée, l'écran verrouillé gardant « t'attend » ;
+  - attente (D9) : fin envoyée 1 min 57 s après « vous attend », l'île vidée, l'écran verrouillé gardant « vous attend » ;
     une attente brève revient à la ligne habituelle 26 s après la réponse, sans fin ; le maintien de 15 min sur l'écran
     verrouillé n'a pas été relevé (fins par attente et par plan fini) ;
   - passage d'un plan à l'autre : une seule tuile, l'ancienne Activité retirée 30 ms après le démarrage de la nouvelle,
@@ -588,7 +588,7 @@ attendre des semaines (Djoko) ; l'Activité reste une option.
 - **Constaté** (vérifications du 10/12/2026, candidate 2 du Mac, tête `3f64427`, registre du plan 6a, après le banc) :
   - attente déjà née (D9) : fin envoyée 121,6 s après le début du suivi, l'attente ayant alors près de 6 min ; l'ancienne
     règle aurait fini à la première évaluation ; Djoko a vu l'île se vider à l'heure attendue ;
-  - une seule tuile : au nouveau suivi, la tuile « t'attend » finie a disparu aussitôt, environ 2 min après sa fin,
+  - une seule tuile : au nouveau suivi, la tuile « vous attend » finie a disparu aussitôt, environ 2 min après sa fin,
     bien avant les 15 min de D3 (l'app l'a relevée à l'état fini avant le retrait) ;
   - marges : Djoko voit l'anneau entier et « 2/2 » avec sa marge à la compacte, rien de rogné sur les quatre vues.
 - **Constaté** (banc de la phase 6a) : le test `DebugCaptureTests.theCaptureOfALongRoadmapShowsItWhole` échoue aussi sur

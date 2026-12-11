@@ -28,7 +28,7 @@ import Testing
     }
 
     @Test func theHeadlineSaysWhatTheSessionWaitsFor() {
-        #expect(Presentation.waitHeadline(wait(.question("Une question ?")), now: now) == "T'attend depuis 3 j")
+        #expect(Presentation.waitHeadline(wait(.question("Une question ?")), now: now) == "Vous attend depuis 3 j")
         #expect(Presentation.waitHeadline(wait(.review, ago: 20 * 60), now: now) == "À relire depuis 20 min")
     }
 
@@ -69,7 +69,7 @@ import Testing
 
     @Test func theAccessibilityLabelCountsTheWaitingSessions() {
         #expect(Wording.waitingSessions(0) == nil)
-        #expect(Wording.waitingSessions(1) == "1 session t'attend")
-        #expect(Wording.waitingSessions(3) == "3 sessions t'attendent")
+        #expect(Wording.waitingSessions(1) == "1 session vous attend")
+        #expect(Wording.waitingSessions(3) == "3 sessions vous attendent")
     }
 }

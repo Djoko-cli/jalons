@@ -12,12 +12,12 @@ extension Wording {
         return "depuis \(minutes / (24 * 60)) j"
     }
 
-    /// « 1 session t'attend », « 3 sessions t'attendent » ; nil sans attente.
+    /// « 1 session vous attend », « 3 sessions vous attendent » ; nil sans attente.
     public static func waitingSessions(_ count: Int) -> String? {
         switch count {
         case ..<1: nil
-        case 1: "1 session t'attend"
-        default: "\(count) sessions t'attendent"
+        case 1: "1 session vous attend"
+        default: "\(count) sessions vous attendent"
         }
     }
 }
@@ -70,7 +70,7 @@ extension Presentation {
             + (sessionsWarning == nil ? "" : " ; état des sessions illisible")
     }
 
-    /// « T'attend depuis 3 j », « À relire depuis 20 min ».
+    /// « Vous attend depuis 3 j », « À relire depuis 20 min ».
     public static func waitHeadline(_ wait: Wait, now: Date) -> String {
         waitHeadline(kind: SnapshotBuilder.kind(of: wait), since: wait.since, now: now)
     }
@@ -79,7 +79,7 @@ extension Presentation {
     public static func waitHeadline(kind: WaitKind, since: Date, now: Date) -> String {
         let age = Wording.waitAge(since: since, now: now)
         switch kind {
-        case .question: return "T'attend \(age)"
+        case .question: return "Vous attend \(age)"
         case .review: return "À relire \(age)"
         }
     }
@@ -124,7 +124,7 @@ extension Presentation {
         (problem.map { [sessionsWarning($0)] } ?? []) + (watchUnavailable ? [Wording.sessionsWatchUnavailable] : [])
     }
 
-    /// L'avertissement d'une lecture incomplète des fiches de session : jamais « rien ne t'attend » à sa place.
+    /// L'avertissement d'une lecture incomplète des fiches de session : jamais « rien ne vous attend » à sa place.
     public static func sessionsWarning(_ problem: SessionsProblem) -> String {
         let prefix = "État des sessions illisible : "
         switch problem {

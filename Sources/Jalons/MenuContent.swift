@@ -10,7 +10,7 @@ struct MenuContent: View {
     var body: some View {
         let waits = model.menuWaits
         if !waits.isEmpty {
-            Section("En attente de toi") {
+            Section("En attente de vous") {
                 ForEach(waits) { line in
                     Button {
                         ClaudeApp.open()

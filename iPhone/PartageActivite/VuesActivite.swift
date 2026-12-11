@@ -14,7 +14,7 @@ enum TextesSuivi {
         switch etat.etape {
         case .enCours: return (Suivi.ligne(etat), nil)
         case .attend:
-            return (libelle.map { "Plan \($0) t'attend" } ?? "Phase \(etat.phase) : le plan t'attend", Signes.attente([.question]))
+            return (libelle.map { "Plan \($0) vous attend" } ?? "Phase \(etat.phase) : le plan vous attend", Signes.attente([.question]))
         case .fini:
             return (libelle.map { "Plan \($0) fini" } ?? "Phase \(etat.phase) : plan fini", Signes.tache(.done))
         case .introuvable: return ("Plan introuvable sur le Mac", Signes.avertissement)

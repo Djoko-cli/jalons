@@ -439,7 +439,7 @@ private struct Footer: View {
     var body: some View {
         let warnings = Presentation.warnings(roadmap)
             + (tracker.watchUnavailable ? [Wording.timelineWatchUnavailable] : [])
-        // Les fiches de session : une lecture incomplète se dit sur chaque frise, jamais « rien ne t'attend ».
+        // Les fiches de session : une lecture incomplète se dit sur chaque frise, jamais « rien ne vous attend ».
         let notices = tracker.model?.sessionsNotices ?? []
         VStack(alignment: .leading, spacing: 4) {
             if !notices.isEmpty {

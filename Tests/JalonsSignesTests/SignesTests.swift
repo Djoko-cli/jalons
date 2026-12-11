@@ -34,7 +34,7 @@ import Testing
 
     @Test func aQuestionWinsOverAReview() {
         #expect(Signes.attente([.review, .question])
-                == Signe(glyphe: "hand.raised.fill", teinte: .attente, libelle: "t'attend"))
+                == Signe(glyphe: "hand.raised.fill", teinte: .attente, libelle: "vous attend"))
         #expect(Signes.attente([.review]) == Signe(glyphe: "eyeglasses", teinte: .attente, libelle: "à relire"))
         #expect(Signes.attente([]) == nil)
     }

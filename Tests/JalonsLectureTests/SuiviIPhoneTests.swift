@@ -101,7 +101,7 @@ import Testing
         #expect(EchecSuivi.titre == "Le suivi n'a pas pu démarrer")
         #expect(EchecSuivi.etatIntrouvable.raison == "Le plan est introuvable dans l'état publié par le Mac.")
         #expect(EchecSuivi.activiteRefusee.raison
-                == "L'Activité en direct a été refusée. Autorise-la dans les Réglages de l'iPhone.")
+                == "L'Activité en direct a été refusée. Autorisez-la dans les Réglages de l'iPhone.")
     }
 
     /// G2 : seul un refus de l'utilisateur envoie aux Réglages ; une limite atteinte ou une demande mal formée le dit
@@ -115,7 +115,7 @@ import Testing
         #expect(EchecSuivi.activiteImpossible.raison != EchecSuivi.etatIntrouvable.raison)
         // M9 : « refusée » est le mot du refus de l'utilisateur ; la limite et la demande invalide se disent autrement.
         #expect(EchecSuivi.activiteImpossible.raison
-                == "iOS n'a pas pu lancer l'Activité en direct (trop d'Activités en cours ou demande invalide). Réessaie dans un moment.")
+                == "iOS n'a pas pu lancer l'Activité en direct (trop d'Activités en cours ou demande invalide). Réessayez dans un moment.")
     }
 
     // MARK: - La réconciliation

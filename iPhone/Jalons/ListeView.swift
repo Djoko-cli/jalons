@@ -143,7 +143,7 @@ private struct LigneView: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([ligne.titre, resume, attend ? "un plan t'attend" : nil].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([ligne.titre, resume, attend ? "un plan vous attend" : nil].compactMap { $0 }.joined(separator: ", "))
     }
 
     @ViewBuilder private var icone: some View {
@@ -162,7 +162,7 @@ private struct LigneView: View {
         switch ligne.contenu {
         case .lisible(let resume, _, _, _): resume
         case .echec(let texte, _): texte
-        case .formatPlusRecent: "Format plus récent : mets à jour l'app depuis Xcode"
+        case .formatPlusRecent: "Format plus récent : mettez à jour l'app depuis Xcode"
         case .illisible: "Instantané illisible"
         }
     }

@@ -169,13 +169,13 @@ public enum TexteNotification {
 
     /// La forme de `ATTENTE_ALERTE` dans `Localizable.strings` de l'app : le texte que montre l'extension.
     public static func attente(titreFeuille: String, question: String) -> String {
-        "Un plan t'attend — \(titreFeuille) : \(question)"
+        "Un plan vous attend — \(titreFeuille) : \(question)"
     }
 
-    /// Le texte d'une alerte : celui d'une attente pour une seule, « N plans t'attendent — … » au-delà.
+    /// Le texte d'une alerte : celui d'une attente pour une seule, « N plans vous attendent — … » au-delà.
     public static func alerte(nombre: Int, titreFeuille: String, question: String) -> String {
         nombre <= 1 ? attente(titreFeuille: titreFeuille, question: question)
-            : "\(nombre) plans t'attendent — \(titreFeuille) : \(question)"
+            : "\(nombre) plans vous attendent — \(titreFeuille) : \(question)"
     }
 }
 

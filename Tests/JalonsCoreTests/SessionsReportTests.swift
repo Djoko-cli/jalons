@@ -20,7 +20,7 @@ import Testing
         ], problem: nil)
         #expect(snapshot.report == """
             fiches lues : 5, dont 1 archivées
-            non archivées : t'attend 1 ; à relire 1 ; terminées 1 ; sans résumé 1
+            non archivées : vous attend 1 ; à relire 1 ; terminées 1 ; sans résumé 1
             à relire tues : vues 0 ; travail en cours 0
             problème : aucun
 
@@ -29,7 +29,7 @@ import Testing
     }
 
     /// Le compte suit ce que Jalons montre : une relecture tue (vue, ou qui attend le travail de sa session) n'est plus
-    /// « à relire », et une question de la boîte de fin de tour compte comme « t'attend » même sur un résumé « completed ».
+    /// « à relire », et une question de la boîte de fin de tour compte comme « vous attend » même sur un résumé « completed ».
     @Test func countsWhatJalonsShows() {
         var seen = record("local_a", status: "review_ready", wait: nil)
         seen.silenced = .seen
@@ -40,7 +40,7 @@ import Testing
             record("local_c", status: "completed", wait: .question("Question secrète ?")),
             record("local_d", status: "blocked", wait: .review),
         ], problem: nil)
-        #expect(snapshot.report.contains("non archivées : t'attend 1 ; à relire 1 ; terminées 0 ; sans résumé 0\n"))
+        #expect(snapshot.report.contains("non archivées : vous attend 1 ; à relire 1 ; terminées 0 ; sans résumé 0\n"))
         #expect(snapshot.report.contains("à relire tues : vues 1 ; travail en cours 1\n"))
     }
 

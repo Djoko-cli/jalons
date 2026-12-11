@@ -240,16 +240,16 @@ import Testing
 
     @Test func theEmptyStatesHaveTheirOwnTexts() {
         let textes = [RaisonVide.premiereLecture, .compteAbsent, .injoignable, .rienPublie].map(TexteWidget.vide)
-        #expect(textes == ["Ouvre Jalons", "Compte iCloud absent", "iCloud injoignable", "Rien de publié par le Mac"])
+        #expect(textes == ["Ouvrez Jalons", "Compte iCloud absent", "iCloud injoignable", "Rien de publié par le Mac"])
         #expect(Set(textes).count == 4)
         #expect(resume(EtatZone(), lien: .compteAbsent).vide == .compteAbsent)
         #expect(resume(unique()).vide == nil)
     }
 
     @Test func theWaitLineTexts() {
-        #expect(TexteWidget.attentes(.nombre(1)) == "1 plan t'attend")
-        #expect(TexteWidget.attentes(.nombre(2)) == "2 plans t'attendent")
-        #expect(TexteWidget.attentes(.rien) == "Rien ne t'attend")
+        #expect(TexteWidget.attentes(.nombre(1)) == "1 plan vous attend")
+        #expect(TexteWidget.attentes(.nombre(2)) == "2 plans vous attendent")
+        #expect(TexteWidget.attentes(.rien) == "Rien ne vous attend")
         #expect(TexteWidget.attentes(.sessionsInconnues) == "Sessions : état inconnu")
     }
 

@@ -2,7 +2,7 @@ import JalonsLecture
 import SwiftUI
 import WidgetKit
 
-/// Le widget « Jalons » : l'avancement de la feuille principale et les plans qui t'attendent. Son genre est celui de
+/// Le widget « Jalons » : l'avancement de la feuille principale et les plans qui vous attendent. Son genre est celui de
 /// l'essai de la phase 5 : un widget déjà posé le reste. Il ne rend jamais une frise vide : le cache partagé fait foi
 /// quand la lecture d'iCloud échoue ou dépasse 10 s, et l'heure des données reste affichée.
 struct EntreeJalons: TimelineEntry {
@@ -94,7 +94,7 @@ struct WidgetJalons: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "io.github.djoko-cli.jalons.etat", provider: FournisseurJalons()) { VueEntreeJalons(entree: $0) }
             .configurationDisplayName("Jalons")
-            .description("L'avancement de ta feuille principale et les plans qui t'attendent")
+            .description("L'avancement de votre feuille principale et les plans qui vous attendent")
             .supportedFamilies([.accessoryCircular, .accessoryRectangular, .systemSmall, .systemMedium])
     }
 }
