@@ -202,9 +202,14 @@ private struct PhaseRow: View {
                 } label: {
                     HStack(alignment: .center, spacing: 6) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("PHASE \(phase.number)")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                Text("PHASE \(phase.number)")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                if !phase.isChecked, case let remaining = AvecToi.remaining(in: phase), remaining > 0 {
+                                    WithYouCount(count: remaining)
+                                }
+                            }
                             Text(phase.title.isEmpty ? "Phase \(phase.number)" : Wording.capitalizedFirst(phase.title))
                                 .font(status == .current ? .body.weight(.semibold) : .body)
                                 .foregroundStyle(status == .upcoming ? .secondary : .primary)
@@ -284,6 +289,8 @@ private struct TaskList: View {
     let now: Date
     /// Les tâches dépliées ou repliées à la main, par `PhaseTask.key`.
     @State private var overrides: [String: Bool] = [:]
+    /// Les passages dépliés ou repliés à la main, par tâche et ligne de l'étape (voir `StepList.passagesKey`).
+    @State private var passageOverrides: [String: Bool] = [:]
 
     var body: some View {
         let tasks = phase.tasks
@@ -312,10 +319,15 @@ private struct TaskList: View {
                             IconeDeTache(SnapshotBuilder.taskState(total: item.task.total, deferred: item.task.deferred,
                                                                    status: item.task.status),
                                          part: item.task.progress)
-                            Text(Wording.taskLabel(item.task))
-                                .font(.callout)
-                                .lineLimit(2)
-                                .foregroundStyle(item.task.status == .done ? .secondary : .primary)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(Wording.taskLabel(item.task))
+                                    .font(.callout)
+                                    .lineLimit(2)
+                                    .foregroundStyle(item.task.status == .done ? .secondary : .primary)
+                                if case let remaining = AvecToi.remaining(in: item.task), remaining > 0 {
+                                    WithYouCount(count: remaining)
+                                }
+                            }
                             Spacer(minLength: 6)
                             if item.task.total + item.task.deferred > 0 {
                                 Text(Wording.taskCount(item.task))
@@ -345,7 +357,7 @@ private struct TaskList: View {
                     }
                 }
                 if isExpanded(item) {
-                    StepList(item: item, highlightsNext: item.id == highlighted?.id)
+                    StepList(item: item, highlightsNext: item.id == highlighted?.id, passageOverrides: $passageOverrides)
                         .padding(.leading, 22)
                 }
             }
@@ -400,35 +412,141 @@ private struct PlanHeader: View {
 }
 
 /// Les étapes d'une tâche : cochées, la suivante mise en avant (dans la prochaine tâche seulement), puis celles à
-/// venir. Un clic ouvre le plan.
+/// venir. Une étape à passages porte son « k/n » et son chevron, qui montre ou cache ses passages. Un clic sur une
+/// ligne ouvre le plan.
 private struct StepList: View {
     @Environment(RoadmapTracker.self) private var tracker
     let item: PhaseTask
     let highlightsNext: Bool
+    /// Les passages dépliés ou repliés à la main : un clic l'emporte sur la règle par défaut.
+    @Binding var passageOverrides: [String: Bool]
 
     var body: some View {
         let next = highlightsNext ? item.task.nextStep?.line : nil
         VStack(alignment: .leading, spacing: 3) {
-            ForEach(item.task.steps, id: \.line) { step in
-                let isNext = step.line == next
-                Button {
-                    tracker.open(item.plan)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        IconeDEtape(SnapshotBuilder.stepState(isChecked: step.isChecked, isDeferred: step.isDeferred,
-                                                              isNext: isNext))
-                        Text(Wording.stepLabel(step))
-                            .font(isNext ? .caption.weight(.semibold) : .caption)
-                            .lineLimit(2)
-                            .foregroundStyle(isNext ? .primary : .secondary)
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
+            let groups = AvecToi.groups(of: item.task.steps)
+            let keys = Presentation.passagesKeys(taskKey: item.key, groups: groups)
+            ForEach(Array(groups.enumerated()), id: \.element.step.line) { rank, group in
+                stepRow(group, key: keys[rank], isNext: group.step.line == next)
+                if !group.passages.isEmpty, isShown(group, key: keys[rank], next: next) {
+                    passages(of: group, next: next)
                 }
-                .buttonStyle(.plain)
-                .help("Ouvrir le plan")
             }
         }
+    }
+
+    private func isShown(_ group: StepGroup, key: String, next: Int?) -> Bool {
+        passageOverrides[key] ?? Presentation.passagesUnfoldByDefault(group, nextLine: next)
+    }
+
+    private func stepRow(_ group: StepGroup, key: String, isNext: Bool) -> some View {
+        let step = group.step
+        let next = highlightsNext ? item.task.nextStep?.line : nil
+        return HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Button {
+                tracker.open(item.plan)
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    IconeDEtape(SnapshotBuilder.stepState(isChecked: step.isChecked, isDeferred: step.isDeferred,
+                                                          isNext: isNext))
+                    Text(Wording.stepLabel(step))
+                        .font(isNext ? .caption.weight(.semibold) : .caption)
+                        .lineLimit(2)
+                        .foregroundStyle(isNext ? .primary : .secondary)
+                    Spacer(minLength: 0)
+                    if group.isWithYou { WithYouMark() }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Ouvrir le plan")
+            if !group.passages.isEmpty {
+                let shown = isShown(group, key: key, next: next)
+                if group.totalPassages > 0 {
+                    Text(Wording.passageCount(checked: group.checkedPassages, total: group.totalPassages))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(group.isWithYou ? Signes.avecToi.teinte.couleur : Color.secondary)
+                        .accessibilityLabel(Wording.passageCountSpoken(checked: group.checkedPassages,
+                                                                       total: group.totalPassages))
+                }
+                Button {
+                    passageOverrides[key] = !shown
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(shown ? 90 : 0))
+                        .frame(minWidth: 24, minHeight: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(shown ? "Masquer les passages" : "Afficher les passages")
+                .accessibilityLabel("Passages de \(Wording.stepLabel(step))")
+                .accessibilityValue(shown ? "dépliés" : "repliés")
+            }
+        }
+    }
+
+    /// Les passages en retrait sous leur étape, avec un filet à leur gauche : rose pour une étape avec vous.
+    private func passages(of group: StepGroup, next: Int?) -> some View {
+        let nextPassage = Presentation.passagesUnfoldByDefault(group, nextLine: next)
+            ? Presentation.nextPassageLine(in: group) : nil
+        let filet = group.isWithYou ? Signes.avecToi.teinte.couleur : Color.secondary.opacity(0.35)
+        return HStack(alignment: .top, spacing: 8) {
+            Rectangle()
+                .fill(filet)
+                .frame(width: 2)
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(group.passages, id: \.line) { passage in
+                    let isNext = passage.line == nextPassage
+                    Button {
+                        tracker.open(item.plan)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            IconeDEtape(SnapshotBuilder.stepState(isChecked: passage.isChecked,
+                                                                  isDeferred: passage.isDeferred, isNext: isNext))
+                            Text(Wording.stepLabel(passage))
+                                .font(isNext ? .caption.weight(.semibold) : .caption)
+                                .lineLimit(2)
+                                .foregroundStyle(isNext ? .primary : .secondary)
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Ouvrir le plan")
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 6)
+    }
+}
+
+/// La silhouette rose d'une étape avec Djoko, en fin de ligne : jamais sur le glyphe d'état ni sur le texte.
+private struct WithYouMark: View {
+    var body: some View {
+        Image(systemName: Signes.avecToi.glyphe)
+            .font(.caption2)
+            .foregroundStyle(Signes.avecToi.teinte.couleur)
+            .help(Signes.avecToi.libelle)
+            .accessibilityLabel(Signes.avecToi.libelle)
+    }
+}
+
+/// « encore N avec vous » : la silhouette rose et le compte de ce qui reste, sur une phase ou sous le titre d'une tâche.
+private struct WithYouCount: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: Signes.avecToi.glyphe)
+            Text(Wording.withYou(count))
+        }
+        .font(.caption2.weight(.medium))
+        .foregroundStyle(Signes.avecToi.teinte.couleur)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Wording.withYouRemaining(count))
     }
 }
 
