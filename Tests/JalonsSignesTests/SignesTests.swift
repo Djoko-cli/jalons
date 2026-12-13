@@ -53,6 +53,55 @@ import Testing
         #expect(Teinte.discret.couleur == .secondary)
     }
 
+#if canImport(AppKit)
+    /// La couleur résolue sous une apparence, en sRGB sur 8 bits.
+    private func resolue(_ teinte: Teinte, _ nom: NSAppearance.Name) -> [Int] {
+        var out: [Int] = []
+        NSAppearance(named: nom)!.performAsCurrentDrawingAppearance {
+            let c = NSColor(teinte.couleur).usingColorSpace(.sRGB)!
+            out = [c.redComponent, c.greenComponent, c.blueComponent].map { Int(($0 * 255).rounded()) }
+        }
+        return out
+    }
+
+    private func proche(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) <= 1 } && a.count == 3 }
+
+    @Test func theRaspberryPinkResolvesInLight() {
+        let v = resolue(.avecToi, .aqua)
+        #expect(proche(v, [227, 54, 127]), "\(v)")
+    }
+
+    @Test func theRaspberryPinkResolvesInDark() {
+        let v = resolue(.avecToi, .darkAqua)
+        #expect(proche(v, [255, 92, 157]), "\(v)")
+    }
+
+    @Test func theRaspberryPinkResolvesInLightHighContrast() {
+        let c = Teinte.framboiseAppKit(sombre: false, contraste: true).usingColorSpace(.sRGB)!
+        let v = [c.redComponent, c.greenComponent, c.blueComponent].map { Int(($0 * 255).rounded()) }
+        #expect(proche(v, [194, 31, 102]), "\(v)")
+    }
+
+    @Test func theRaspberryPinkResolvesInDarkHighContrast() {
+        let c = Teinte.framboiseAppKit(sombre: true, contraste: true).usingColorSpace(.sRGB)!
+        let v = [c.redComponent, c.greenComponent, c.blueComponent].map { Int(($0 * 255).rounded()) }
+        #expect(proche(v, [255, 133, 184]), "\(v)")
+    }
+#endif
+
+    @Test func theWithYouSignIsTheSilhouetteInPink() {
+        #expect(Signes.avecToi == Signe(glyphe: "person.fill", teinte: .avecToi, libelle: "avec vous"))
+    }
+
+    @Test func noTaskOrStepStateWearsThePinkTint() {
+        for etat in [TaskState.done, .inProgress, .todo, .deferred] {
+            #expect(Signes.tache(etat).teinte != .avecToi, "tâche \(etat)")
+        }
+        for etat in [StepState.done, .deferred, .next, .todo] {
+            #expect(Signes.etape(etat).teinte != .avecToi, "étape \(etat)")
+        }
+    }
+
     @Test func theRailIsGreenWhenDoneAndGreyOtherwise() {
         #expect(Rail.couleur(fait: true) == Color.green.opacity(0.7))
         #expect(Rail.couleur(fait: false) == Color.secondary.opacity(0.3))
@@ -64,7 +113,7 @@ import Testing
         let signs: [Signe] = tasks.map { Signes.tache($0) }
             + steps.map { Signes.etape($0) }
             + [Signes.attente([.question]), Signes.attente([.review])].compactMap { $0 }
-            + [Signes.avertissement, Signes.copie]
+            + [Signes.avertissement, Signes.copie, Signes.avecToi]
         let used = Set(signs.map(\.teinte))
         for tint in Teinte.allCases { #expect(used.contains(tint), "teinte \(tint) jamais employée") }
     }
@@ -79,7 +128,8 @@ import Testing
         if let s = Signes.attente([.review]) { signes.append(("attente relecture", s)) }
         signes.append(("avertissement", Signes.avertissement))
         signes.append(("copie", Signes.copie))
-        #expect(signes.count == 12)
+        signes.append(("avec vous", Signes.avecToi))
+        #expect(signes.count == 13)
         for (nom, signe) in signes {
             #expect(NSImage(systemSymbolName: signe.glyphe, accessibilityDescription: nil) != nil,
                     "\(nom) : « \(signe.glyphe) » n'existe pas")
