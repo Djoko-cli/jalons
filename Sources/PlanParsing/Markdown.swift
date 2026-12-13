@@ -1,5 +1,6 @@
 // Copie du lecteur de plans d'Orchestre (OrchestreCore/Work, commit d03903e), pour que Jalons se compile seul.
-// Une évolution d'un côté se reporte à la main de l'autre.
+// Une évolution d'un côté se reporte à la main de l'autre. Exception : le retrait des cases et les cases hors tâche
+// gardées en liste (étapes « avec vous » et passages de Jalons) ne sont pas reportés dans Orchestre, presque abandonnée.
 
 import Foundation
 

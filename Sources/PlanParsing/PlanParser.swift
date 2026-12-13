@@ -1,5 +1,6 @@
 // Copie du lecteur de plans d'Orchestre (OrchestreCore/Work, commit d03903e), pour que Jalons se compile seul.
-// Une évolution d'un côté se reporte à la main de l'autre.
+// Une évolution d'un côté se reporte à la main de l'autre. Exception : le retrait des cases et les cases hors tâche
+// gardées en liste (étapes « avec vous » et passages de Jalons) ne sont pas reportés dans Orchestre, presque abandonnée.
 
 import Foundation
 
@@ -12,12 +13,19 @@ public struct ParsedStep: Sendable, Equatable {
     public var line: Int
     /// Case reportée, remplacée ou sans objet (`- [-]`) : ni faite ni à faire, hors des compteurs de la tâche.
     public var isDeferred: Bool
+    /// La case est en retrait : des espaces ou des tabulations avant `- [` ou `* [` dans la ligne brute.
+    public var isIndented: Bool
+    /// Rang de la zone, pour une case hors tâche seulement (0 dans une tâche) : le nombre de titres de niveau 1 à 3 lus avant la case (0 avant le premier titre).
+    public var zone: Int
 
-    public init(text: String, isChecked: Bool, line: Int, isDeferred: Bool = false) {
+    public init(text: String, isChecked: Bool, line: Int, isDeferred: Bool = false, isIndented: Bool = false,
+                zone: Int = 0) {
         self.text = text
         self.isChecked = isChecked
         self.line = line
         self.isDeferred = isDeferred
+        self.isIndented = isIndented
+        self.zone = zone
     }
 }
 
@@ -47,6 +55,8 @@ public struct ParsedPlan: Sendable, Equatable {
     public var looseTotal = 0
     /// Cases reportées hors de toute tâche, hors de `looseTotal`.
     public var looseDeferred = 0
+    /// Les cases hors de toute tâche, reportées comprises, dans l'ordre du plan.
+    public var looseSteps: [ParsedStep] = []
 
     public var anyChecked: Bool { looseChecked > 0 || tasks.contains { $0.checked > 0 } }
 }
@@ -57,37 +67,48 @@ public enum PlanParser {
         var fences = FenceTracker()
         var current: ParsedTask?
         var inFiles = false
+        var zone = 0
         for (index, raw) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
+            let indented = raw.first == " " || raw.first == "\t"
             if fences.isCode(line) { continue }
             if let heading = MarkdownLine.heading(line) {
                 inFiles = false
                 if heading.level == 1 && plan.title == nil { plan.title = heading.text }
                 if heading.level <= 3 {
+                    zone += 1
                     if let task = current { plan.tasks.append(task) }
                     current = heading.level == 3 ? task(from: heading.text, line: index + 1) : nil
                 }
                 continue
             }
             if MarkdownLine.isDeferredCheckbox(line) {
+                let text = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                let step = ParsedStep(text: text, isChecked: false, line: index + 1, isDeferred: true, isIndented: indented)
                 if current != nil {
                     current!.deferred += 1
-                    let text = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-                    current!.steps.append(ParsedStep(text: text, isChecked: false, line: index + 1, isDeferred: true))
+                    current!.steps.append(step)
                 } else {
                     plan.looseDeferred += 1
+                    var step = step
+                    step.zone = zone
+                    plan.looseSteps.append(step)
                 }
                 continue
             }
             if let checked = MarkdownLine.checkbox(line) {
+                let text = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                let step = ParsedStep(text: text, isChecked: checked, line: index + 1, isIndented: indented)
                 if current != nil {
                     current!.total += 1
                     if checked { current!.checked += 1 }
-                    let text = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-                    current!.steps.append(ParsedStep(text: text, isChecked: checked, line: index + 1))
+                    current!.steps.append(step)
                 } else {
                     plan.looseTotal += 1
                     if checked { plan.looseChecked += 1 }
+                    var step = step
+                    step.zone = zone
+                    plan.looseSteps.append(step)
                 }
                 continue
             }

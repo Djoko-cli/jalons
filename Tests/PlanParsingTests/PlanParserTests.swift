@@ -75,7 +75,7 @@ import Testing
         """)
         #expect(plan.tasks[0].steps == [
             ParsedStep(text: "**Étape 1 : écrire le test**", isChecked: true, line: 7),
-            ParsedStep(text: "sous-case", isChecked: false, line: 8),
+            ParsedStep(text: "sous-case", isChecked: false, line: 8, isIndented: true),
             ParsedStep(text: "", isChecked: false, line: 9),
             ParsedStep(text: "**Étape 2 :** lancer `swift test`", isChecked: false, line: 13),
         ])
@@ -204,5 +204,61 @@ import Testing
         """)
         #expect(plan.tasks.map(\.number) == [1, 2])
         #expect(plan.tasks[1].checked == 1)
+    }
+
+    @Test func eachBoxKeepsWhetherItIsIndented() {
+        let plan = PlanParser.parse("""
+        ### Tâche 1 : Banc
+
+        - [ ] **Étape 1 (Djoko) : la clé.**
+          - [x] Passage 1 : app fermée.
+        \t- [-] Passage 2 : repoussé.
+            * [ ] Passage 3 : plus profond.
+        - [ ] Étape 2 : sans retrait.
+        """)
+        #expect(plan.tasks.first?.steps.map(\.isIndented) == [false, true, true, true, false])
+        #expect(plan.tasks.first?.steps.map(\.line) == [3, 4, 5, 6, 7])
+    }
+
+    @Test func looseBoxesAreKeptInOrderWithoutChangingTheCounts() {
+        let plan = PlanParser.parse("""
+        - [x] Case hors tâche 1
+          - [ ] Passage hors tâche 1
+        - [-] Case hors tâche reportée
+
+        ### Tâche 1 : Banc
+
+        - [ ] Étape 1
+
+        ## Annexe
+
+        - [ ] Case d'annexe
+        """)
+        #expect(plan.looseSteps == [
+            ParsedStep(text: "Case hors tâche 1", isChecked: true, line: 1),
+            ParsedStep(text: "Passage hors tâche 1", isChecked: false, line: 2, isIndented: true),
+            ParsedStep(text: "Case hors tâche reportée", isChecked: false, line: 3, isDeferred: true),
+            ParsedStep(text: "Case d'annexe", isChecked: false, line: 11, zone: 2),
+        ])
+        #expect(plan.looseChecked == 1 && plan.looseTotal == 3 && plan.looseDeferred == 1)
+        #expect(plan.tasks.first?.total == 1)
+    }
+
+    @Test func indentedBoxesStillCountLikeAnyOtherBox() {
+        let plan = PlanParser.parse("""
+        - [x] hors tâche
+          - [x] passage hors tâche
+
+        ### Tâche 1 : Banc
+
+        - [x] **Étape 1**
+          - [x] Passage 1
+          - [ ] Passage 2
+          - [-] Passage 3
+        - [ ] Étape 2
+        """)
+        #expect(plan.tasks.first?.checked == 2 && plan.tasks.first?.total == 4 && plan.tasks.first?.deferred == 1)
+        #expect(plan.looseChecked == 2 && plan.looseTotal == 2)
+        #expect(plan.tasks.first?.steps.count == 5)
     }
 }
