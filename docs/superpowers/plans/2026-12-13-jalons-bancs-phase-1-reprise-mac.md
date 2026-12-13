@@ -77,22 +77,22 @@ prototype, `~/Dev/jalons/.superpowers/bancs/`, reste la référence des preuves 
   « vous » ; les commentaires qui citent le libellé aussi ; le README dit « encore N avec vous ». Même filtre : vert.
 - [x] **Étape 5 : aucun tutoiement restant** dans le texte de l'app : `git grep -n -i -E 'avec toi|\btoi\b|\bt'"'"'|\btu\b|\bton\b|\bta\b|\btes\b' -- Sources README.md`
   ne rend que le marqueur « (Djoko) » ou des noms de code, chacun relu.
-- [ ] **Étape 6 : quatre commits clairs**, dans l'ordre : `PlanParsing` et ses tests ; `JalonsCore` et ses tests ;
+- [x] **Étape 6 : quatre commits clairs**, dans l'ordre : `PlanParsing` et ses tests ; `JalonsCore` et ses tests ;
   `JalonsSignes` et ses tests ; `TimelineView.swift` et le README. Chaque commit compile seul : `swift build` après chacun
   (`git stash` interdit : les commits se font fichier par fichier, depuis l'index de la fusion).
 
 ### Tâche 2 : les suites et « rien ne bouge » (contrôleur)
 
-- [ ] **Étape 1 : suite complète** de la tête de `bancs-main` par
+- [x] **Étape 1 : suite complète** de la tête de `bancs-main` par
   `.superpowers/bancs/outils/suite-complete.sh <copie> <journal neuf>` : six bilans de `swift test`, Python, compilation
   de l'iPhone, code 0. Nombre de tests relevé à côté de celui de `main` (même commande sur `main`).
-- [ ] **Étape 2 : comptes des plans réels.** Le lecteur de `main` et celui de la tête, sur les mêmes plans réels, avec
+- [x] **Étape 2 : comptes des plans réels.** Le lecteur de `main` et celui de la tête, sur les mêmes plans réels, avec
   l'outil du 09/12 (`.superpowers/bancs/outils/comptes-plans/main.swift`) : diff vide des comptes. Comptes seuls, jamais
   de titre ; l'outil se rapproche d'abord de la tête (plans-djoko, règle 13).
 
 ### Tâche 3 : relecture finale par Opus (agent neuf)
 
-- [ ] **Étape 1 : la fiche**, dans l'espace du plan : révision figée (la tête de `bancs-main`), diff `main..bancs-main`,
+- [x] **Étape 1 : la fiche**, dans l'espace du plan : révision figée (la tête de `bancs-main`), diff `main..bancs-main`,
   spec § 1 à 5, la règle du vouvoiement, la recherche des appelants de chaque fonction modifiée, les anti-buts de la spec.
   Rapport dans `relecture-finale.md`.
 - [ ] **Étape 2 : les constats** sont triés : ceux qui changent un comportement se corrigent (par le contrôleur, ou par
