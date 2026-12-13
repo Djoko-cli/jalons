@@ -53,6 +53,23 @@ public enum Presentation {
         roadmap.status(of: phase) == .current || hasWaits
     }
 
+    /// Les passages d'une étape sont montrés d'office quand le groupe contient l'étape suivante de la tâche mise en avant.
+    public static func passagesUnfoldByDefault(_ group: StepGroup, nextLine: Int?) -> Bool {
+        guard let nextLine else { return false }
+        return group.step.line == nextLine || group.passages.contains { $0.line == nextLine }
+    }
+
+    /// Les clés du dépli manuel des passages d'une tâche, une par groupe : la clé de la tâche et le rang du groupe, jamais
+    /// un numéro de ligne, pour qu'une ligne insérée au-dessus ne fasse pas perdre le dépli.
+    public static func passagesKeys(taskKey: String, groups: [StepGroup]) -> [String] {
+        groups.indices.map { "\(taskKey)#\($0)" }
+    }
+
+    /// La ligne du premier passage ni coché ni reporté d'un groupe, qui porte le glyphe « étape suivante ».
+    public static func nextPassageLine(in group: StepGroup) -> Int? {
+        group.passages.first { !$0.isChecked && !$0.isDeferred }?.line
+    }
+
     /// Coupe un texte trop long pour une ligne de menu, avec des points de suspension.
     static func truncated(_ text: String, to length: Int) -> String {
         text.count > length ? String(text.prefix(length - 1)).trimmingCharacters(in: .whitespaces) + "…" : text

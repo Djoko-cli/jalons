@@ -147,7 +147,8 @@ public enum RoadmapLoader {
         guard let text = readText(url) else { return nil }
         let plan = PlanParser.parse(text)
         return PlanFile(url: url, title: plan.title, tasks: plan.tasks, looseChecked: plan.looseChecked,
-                        looseTotal: plan.looseTotal, looseDeferred: plan.looseDeferred, copyName: copy)
+                        looseTotal: plan.looseTotal, looseDeferred: plan.looseDeferred, looseSteps: plan.looseSteps,
+                        copyName: copy)
     }
 
     /// La version qui a le plus de cases faites ou reportées ; à égalité, la première (celle de la spec suivie).

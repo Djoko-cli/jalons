@@ -30,6 +30,8 @@ public struct PlanFile: Sendable, Equatable {
     public var looseTotal: Int
     /// Cases reportées hors de toute tâche.
     public var looseDeferred = 0
+    /// Les cases hors de toute tâche, reportées comprises, dans l'ordre du plan.
+    public var looseSteps: [ParsedStep] = []
     /// La copie de travail où ce plan a été lu, quand ce n'est pas celle de la spec suivie (voir `RoadmapLoader`).
     public var copyName: String?
 

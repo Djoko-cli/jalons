@@ -92,4 +92,20 @@ public enum Wording {
         let jour = date.formatted(Date.FormatStyle(locale: fr, timeZone: fuseau).day().month(.abbreviated))
         return "\(jour) à \(heure)"
     }
+
+    /// « encore 1 avec vous », « encore 14 avec vous » : les étapes avec Djoko qui restent.
+    public static func withYou(_ count: Int) -> String { "encore \(count) avec vous" }
+
+    /// VoiceOver : « 1 étape avec vous reste », « 2 étapes avec vous restent ».
+    public static func withYouRemaining(_ count: Int) -> String {
+        count > 1 ? "\(count) étapes avec vous restent" : "\(count) étape avec vous reste"
+    }
+
+    /// « 3/6 » : passages cochés sur passages non reportés.
+    public static func passageCount(checked: Int, total: Int) -> String { "\(checked)/\(total)" }
+
+    /// VoiceOver : « 3 passages faits sur 6 », « 1 passage fait sur 1 ».
+    public static func passageCountSpoken(checked: Int, total: Int) -> String {
+        checked > 1 ? "\(checked) passages faits sur \(total)" : "\(checked) passage fait sur \(total)"
+    }
 }
