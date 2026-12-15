@@ -17,6 +17,42 @@ public struct MarqueAvecVous: View {
     }
 }
 
+/// « PHASE N » et, quand il reste des étapes avec vous, leur compte : sur la même ligne quand il y tient, sinon entier
+/// sous le numéro (le compte dit son unité et s'allonge ; une colonne étroite le couperait en deux lignes). Le même sur le
+/// Mac et sur l'iPhone.
+public struct NumeroDePhase: View {
+    let numero: Int
+    let reste: Int
+
+    public init(_ numero: Int, reste: Int) {
+        self.numero = numero
+        self.reste = reste
+    }
+
+    public var body: some View {
+        if reste > 0 {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    numeroTexte
+                    CompteAvecVous(reste).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    numeroTexte
+                    CompteAvecVous(reste).fixedSize()
+                }
+            }
+        } else {
+            numeroTexte
+        }
+    }
+
+    private var numeroTexte: some View {
+        Text("PHASE \(numero)")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Color.secondary)
+    }
+}
+
 /// « encore N étapes avec vous » : la silhouette rose et le compte de ce qui reste, sur une phase ou sous le titre d'une tâche.
 /// Le même sur le Mac et sur l'iPhone.
 public struct CompteAvecVous: View {

@@ -248,13 +248,8 @@ private struct PhaseView: View {
     private var entete: some View {
         HStack(alignment: .center, spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
-                    Text("PHASE \(phase.id)")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color.secondary)
-                    // Comme sur le Mac : rien sur la ligne d'une phase cochée (le modèle y met 0).
-                    if phase.resteAvecVous > 0 { CompteAvecVous(phase.resteAvecVous) }
-                }
+                // Comme sur le Mac : rien sur la ligne d'une phase cochée (le modèle y met 0).
+                NumeroDePhase(phase.id, reste: phase.resteAvecVous)
                 Text(phase.titre)
                     .font(phase.etat == .current ? .body.weight(.semibold) : .body)
                     .foregroundStyle(phase.etat == .upcoming ? Color.secondary : Color.primary)

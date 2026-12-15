@@ -202,14 +202,7 @@ private struct PhaseRow: View {
                 } label: {
                     HStack(alignment: .center, spacing: 6) {
                         VStack(alignment: .leading, spacing: 1) {
-                            HStack(spacing: 6) {
-                                Text("PHASE \(phase.number)")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                if !phase.isChecked, case let remaining = AvecToi.remaining(in: phase), remaining > 0 {
-                                    CompteAvecVous(remaining)
-                                }
-                            }
+                            NumeroDePhase(phase.number, reste: phase.isChecked ? 0 : AvecToi.remaining(in: phase))
                             Text(phase.title.isEmpty ? "Phase \(phase.number)" : Wording.capitalizedFirst(phase.title))
                                 .font(status == .current ? .body.weight(.semibold) : .body)
                                 .foregroundStyle(status == .upcoming ? .secondary : .primary)

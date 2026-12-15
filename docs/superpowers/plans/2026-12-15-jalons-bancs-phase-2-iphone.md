@@ -483,7 +483,7 @@ Les règles :
     `~/Library/Caches/jalons-build/installee-avant-0.9.0-candidate-1`.
   - `pgrep -x Jalons`, deux fois, puis les lignes `depart` et `publication` au journal.
   - La candidate suit cette spec (`open -g -a Jalons <spec>`), et sa capture `-snapshotDir` est regardée.
-- [ ] **Étape 4 (Djoko) : le banc, passage par passage.** Pour chaque passage :
+- [x] **Étape 4 (Djoko) : le banc, passage par passage.** Pour chaque passage :
   - les témoins du producteur (section « Écarts du banc ») ;
   - la capture du Mac jointe, et une question à deux issues : a) conforme, b) écart, à dire ;
   - le feu vert du passage suivant, dans un autre message.
@@ -496,7 +496,7 @@ Les règles :
     lecture suivante, avec le « k/n » à jour.
   - [-] Passage 5 (au choix de Djoko) : « Augmenter le contraste » sur l'iPhone ; le rose reste lisible.
   - [x] Passage 6 (ajouté) : un passage posé en route, coché d'emblée, pour le passage 4.
-- [ ] **Étape 5 : la mesure dans la spec.** La spec, « Propriétés perçues », reçoit un bloc « Mesuré en phase 2 ».
+- [x] **Étape 5 : la mesure dans la spec.** La spec, « Propriétés perçues », reçoit un bloc « Mesuré en phase 2 ».
 
 ### Tâche 9 : relecture finale (Opus) et report sur `main`
 

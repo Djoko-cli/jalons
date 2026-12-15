@@ -54,6 +54,17 @@ au plan paraît aussitôt, et un dépli fait à la main tient ; rien ne bouge : 
 128 plans réels, et compteurs identiques à ceux de l'app témoin sur la feuille inventée ; le rose se distingue du violet
 et se lit rose en clair comme en sombre ; à la largeur minimale, tout se lit. Reste à mesurer : l'iPhone (phase 2).
 
+**Mesuré en phase 2** (candidate `0.9.0-candidate-1` notarisée au vrai identifiant sur le Mac, iPhone réel, banc avec
+Djoko du 15/12/2026 sur la frise réelle de cette spec) : l'app 0.8.0 de l'iPhone lit l'instantané de la candidate, étapes
+à plat comme avant, rien d'illisible ni d'ignoré ; l'app 0.9.0 montre les mêmes marques, comptes, « k/n », passages et
+dépli que le Mac, en clair comme en sombre ; un passage ajouté au plan paraît sur l'iPhone moins d'une seconde après la
+publication du Mac. La parité est tenue par les tests sur un plan inventé, et les captures du simulateur ne trouvent
+aucun rose sur un glyphe d'état ni sur le violet des attentes. Au banc, « encore 1 avec vous » à côté de « 4/6 » s'est lu
+comme un compte de passages : le texte dit désormais son unité (§ 3) ; trop long pour la ligne « PHASE N » d'une
+colonne étroite (l'iPhone), il passe entier sous le numéro, et reste sur la ligne quand il y tient (le Mac à sa largeur
+ordinaire). Reste supposé : le contraste accru (passage reporté par Djoko), et la largeur minimale de 280 points du Mac,
+non remesurée avec le texte allongé.
+
 ## Contraintes
 
 - `PlanParsing` est une copie du lecteur de plans d'Orchestre (en-tête de ses fichiers). Orchestre est presque
