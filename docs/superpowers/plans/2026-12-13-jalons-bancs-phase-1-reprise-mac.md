@@ -115,9 +115,10 @@ prototype, `~/Dev/jalons/.superpowers/bancs/`, reste la référence des preuves 
 
 ### Tâche 5 : report sur `main`, version et publication
 
-- [ ] **Étape 1 : report.** Depuis `~/Dev/jalons` : `git merge --ff-only bancs-main` (après un `git rebase main` dans la
+- [x] **Étape 1 : report.** Depuis `~/Dev/jalons` : `git merge --ff-only bancs-main` (après un `git rebase main` dans la
   copie si `main` a bougé, suite relancée), push. Case « Phase 1 » de la spec cochée, statut du backlog posé, contrôle
   Jalons (`frise.png` non vide, `barre-des-menus.png` lue).
+  15/12 : `bancs-main` rebasée sur `main` (seul le plan avait bougé), report en avance rapide `d45184b` à `a4424e6`, poussé ; depuis la suite complète, seul le README a changé (`git diff --stat 7c98b7f a4424e6`). Case et backlog : `d3bfb17`.
 - [x] **Étape 2 (Djoko) : le numéro.** Question : a) 0.8.0 pour le Mac et l'iPhone, b) 0.8.0 pour le Mac seul,
   c) autre.
   Réponse de Djoko (13/12) : 0.8.0 pour le Mac et l'iPhone.
@@ -141,9 +142,12 @@ prototype, `~/Dev/jalons/.superpowers/bancs/`, reste la référence des preuves 
 
 - [x] **Étape 1** : case cochée et contrôle Jalons (Tâche 5, étape 1), relus ; bouton de Djoko donné.
   Faits le 15/12 (`d3bfb17`) : frise de la spec à 50 %, « Phase 1 : Terminée », barre des menus « Phase 2 · 0 % », sans triangle.
-- [ ] **Étape 2** : inventaire de l'arbre ignoré de `wt-bancs`, `wt-bancs-main` et du clone de publication
+- [x] **Étape 2** : inventaire de l'arbre ignoré de `wt-bancs`, `wt-bancs-main` et du clone de publication
   (`git status --porcelain --ignored`) ; chaque fichier absent de la destination est copié sans écraser (`cp -pn`),
   prouvé par `diff -rq`.
-- [ ] **Étape 3 (Djoko)** : une même question pour cette copie et le retrait des copies `wt-bancs`, `wt-bancs-main` et
+  15/12 : seuls des produits régénérables dans `wt-bancs`, `wt-bancs-main`, `wt-relecture-bancs` et `wt-verif-bancs-main` ; `build/publication/0.8.0` et `build/repetition/0.8.0` du clone copiés dans `~/Dev/jalons/build/` par `cp -pRn`, `diff -rq` au code 0.
+- [x] **Étape 3 (Djoko)** : une même question pour cette copie et le retrait des copies `wt-bancs`, `wt-bancs-main` et
   du clone ; la branche `bancs` est gardée.
-- [ ] **Étape 4** : retraits, chacun dans un appel à part, accord posé à l'étape 3. Observations de la session listées.
+  « Oui, copie et retire », 15/12.
+- [x] **Étape 4** : retraits, chacun dans un appel à part, accord posé à l'étape 3. Observations de la session listées.
+  Cinq copies retirées par `git worktree remove`, chacune dans un appel, code 0 ; branches `bancs` et `bancs-main` gardées ; espaces `.superpowers/bancs/` et `.superpowers/bancs-main/` gardés. Observations : 0450 écrite, 0321 étendue.
