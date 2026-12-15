@@ -17,14 +17,14 @@ public struct MarqueAvecVous: View {
     }
 }
 
-/// « encore N avec vous » : la silhouette rose et le compte de ce qui reste, sur une phase ou sous le titre d'une tâche.
+/// « encore N étapes avec vous » : la silhouette rose et le compte de ce qui reste, sur une phase ou sous le titre d'une tâche.
 /// Le même sur le Mac et sur l'iPhone.
 public struct CompteAvecVous: View {
     let nombre: Int
 
     public init(_ nombre: Int) { self.nombre = nombre }
 
-    /// « encore 2 avec vous ».
+    /// « encore 2 étapes avec vous », « encore 1 étape avec vous ».
     public var texte: String { Wording.withYou(nombre) }
 
     /// Ce que VoiceOver dit : « 2 étapes avec vous restent ».

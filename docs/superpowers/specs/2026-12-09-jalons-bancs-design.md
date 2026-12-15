@@ -15,7 +15,7 @@ idée du 04/12/2026 complétée le 08/12/2026). Exemple : l'essai E2 du plan 6a 
 **Buts**
 
 1. Chaque étape faite avec Djoko porte une marque rose sur la frise, et garde son état.
-2. Une tâche et une phase disent combien il reste d'étapes avec lui : « encore 2 avec vous ».
+2. Une tâche et une phase disent combien il reste d'étapes avec lui : « encore 2 étapes avec vous ».
 3. Une étape à passages se déplie par son propre chevron, après ceux de la phase et de la tâche, avec le compte de ses
    passages : « 3/6 ».
 4. L'iPhone montre la même chose, avec les mêmes signes (phase 2).
@@ -42,7 +42,7 @@ Les exigences sont **supposées** tenues jusqu'à leur mesure, faite dans la pha
 | Propriété | Exigence | Mesure |
 |---|---|---|
 | Repère d'un coup d'œil | Chaque étape marquée montre la silhouette rose en fin de ligne ; son glyphe d'état et son texte ne changent pas | Phase 1, banc sur les frises réelles |
-| Compte juste | « encore N avec vous » égale les étapes marquées ni cochées ni reportées ; rien quand il n'en reste aucune | Phase 1, tests et banc |
+| Compte juste | « encore N étapes avec vous » égale les étapes marquées ni cochées ni reportées ; rien quand il n'en reste aucune | Phase 1, tests et banc |
 | Rien ne bouge | Pourcentages, compteurs et camemberts identiques avant et après, sur les mêmes plans | Phase 1, captures `-snapshotDir` avant et après |
 | Rose lisible | La silhouette et le compte se distinguent du violet des attentes, en apparence claire et sombre, à 280 points de large | Phase 1, captures claires et sombres, regard de Djoko |
 | Passages | Le chevron d'une étape à passages les déplie ; « k/n » suit leurs cases ; un passage ajouté au plan paraît dans la seconde | Phase 1, banc |
@@ -122,6 +122,9 @@ est la proposition du concepteur, validée avec cette spec.
 - « encore N avec vous » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape
   compte une fois, ses passages non ; une étape dont seul un passage porte le marqueur compte aussi. L'étiquette est le
   choix de Djoko au banc du même jour : « N avec vous » se lisait « un banc avec vous », sans dire qu'il reste à faire.
+  Au banc de la phase 2 (15/12/2026), « encore 1 avec vous » à côté de « 4/6 » s'est lu comme un compte de passages
+  incohérent : le texte dit désormais son unité, « encore 1 étape avec vous », « encore 2 étapes avec vous », comme
+  VoiceOver (choix de Djoko) ; ce qui est compté ne change pas.
 - Sur une tâche, il va sous son titre. Sur une phase, il va sur la ligne « PHASE N », après le numéro, et compte les
   étapes de tous ses plans, cases hors tâche comprises.
 - Rien quand il n'en reste aucune ; rien non plus sur la ligne d'une phase cochée. Les tâches d'une phase cochée gardent
@@ -134,7 +137,7 @@ est la proposition du concepteur, validée avec cette spec.
   227, 54, 127 (`#E3367F`), sombre 255, 92, 157 (`#FF5C9D`), et pour le contraste accru 194, 31, 102 et 255, 133, 184 ;
   et un signe `Signes.avecToi` (silhouette, libellé « avec vous »). Choix de Djoko au banc du 09/12/2026 : le rose du
   système (`Color.pink`) se lisait « entre rose et rouge » en apparence claire.
-- Il colore la silhouette en fin de ligne d'une étape marquée, le compte « encore N avec vous », le « k/n » d'une étape
+- Il colore la silhouette en fin de ligne d'une étape marquée, le compte « encore N étapes avec vous », le « k/n » d'une étape
   marquée, et le filet qui longe ses passages montrés.
 - Il ne colore jamais le glyphe d'état, le texte d'une étape, ni un fond : le violet des attentes garde seul les fonds
   teintés.

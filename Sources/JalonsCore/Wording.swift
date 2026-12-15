@@ -93,8 +93,12 @@ public enum Wording {
         return "\(jour) à \(heure)"
     }
 
-    /// « encore 1 avec vous », « encore 14 avec vous » : les étapes avec Djoko qui restent.
-    public static func withYou(_ count: Int) -> String { "encore \(count) avec vous" }
+    /// « encore 1 étape avec vous », « encore 14 étapes avec vous » : les étapes avec Djoko qui restent. Le texte dit son
+    /// unité, comme VoiceOver : à côté du « k/n » d'une étape à passages, il ne se lit pas comme un compte de passages
+    /// (choix de Djoko au banc de la phase 2, 15/12/2026).
+    public static func withYou(_ count: Int) -> String {
+        count > 1 ? "encore \(count) étapes avec vous" : "encore \(count) étape avec vous"
+    }
 
     /// VoiceOver : « 1 étape avec vous reste », « 2 étapes avec vous restent ».
     public static func withYouRemaining(_ count: Int) -> String {

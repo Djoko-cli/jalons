@@ -305,9 +305,9 @@ import Testing
     // MARK: Les textes
 
     @Test func theCountsAreWorded() {
-        #expect(Wording.withYou(1) == "encore 1 avec vous")
-        #expect(Wording.withYou(2) == "encore 2 avec vous")
-        #expect(Wording.withYou(14) == "encore 14 avec vous")
+        #expect(Wording.withYou(1) == "encore 1 étape avec vous")
+        #expect(Wording.withYou(2) == "encore 2 étapes avec vous")
+        #expect(Wording.withYou(14) == "encore 14 étapes avec vous")
         #expect(Wording.withYouRemaining(1) == "1 étape avec vous reste")
         #expect(Wording.withYouRemaining(2) == "2 étapes avec vous restent")
     }

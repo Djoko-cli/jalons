@@ -5,7 +5,8 @@ import Testing
 /// du Mac.
 @MainActor @Suite struct AvecVousTests {
     @Test func theWithYouSignsReadAndSpeakAsTheMac() {
-        #expect(CompteAvecVous(2).texte == "encore 2 avec vous")
+        #expect(CompteAvecVous(2).texte == "encore 2 étapes avec vous")
+        #expect(CompteAvecVous(1).texte == "encore 1 étape avec vous")
         #expect(CompteAvecVous(2).libelleDit == "2 étapes avec vous restent")
         #expect(CompteAvecVous(1).libelleDit == "1 étape avec vous reste")
         #expect(MarqueAvecVous.libelle == "avec vous")

@@ -473,7 +473,7 @@ Les règles :
   - `git grep -n -F '0.8.0'` : chaque occurrence est classée à monter, historique à garder, ou autre composant.
   - `VERSION` de `scripts/build-app.sh` et `MARKETING_VERSION` de `iPhone/project.yml` passent au numéro retenu.
   - Les tests Python passent. Commit.
-- [ ] **Étape 3 : la candidate du Mac.**
+- [x] **Étape 3 : la candidate du Mac.**
   - `garde.local.txt` est copié dans la copie par `cp -p`, mode relu (600).
   - La répétition : `NOTARISER=0 bash scripts/publier.sh --repetition 0.9.0`.
   - Le profil répond (`notarytool history`, sortie masquée), puis `bash scripts/publier.sh 0.9.0`, session
@@ -487,14 +487,15 @@ Les règles :
   - les témoins du producteur (section « Écarts du banc ») ;
   - la capture du Mac jointe, et une question à deux issues : a) conforme, b) écart, à dire ;
   - le feu vert du passage suivant, dans un autre message.
-  - [ ] Passage 1 : l'iPhone en 0.8.0 lit l'instantané de la candidate : la frise des bancs s'ouvre, ses étapes à plat
+  - [x] Passage 1 : l'iPhone en 0.8.0 lit l'instantané de la candidate : la frise des bancs s'ouvre, ses étapes à plat
     comme avant, et rien n'est « illisible ».
-  - [ ] Passage 2 : l'iPhone en candidate (`construire.sh`, numéro de compilation relu), en apparence claire :
+  - [x] Passage 2 : l'iPhone en candidate (`construire.sh`, numéro de compilation relu), en apparence claire :
     silhouettes, comptes et passages comme sur la capture du Mac.
-  - [ ] Passage 3 : le même regard, en apparence sombre.
-  - [ ] Passage 4 : le contrôleur ajoute un passage sous cette étape, puis le coche. Il paraît sur l'iPhone à la
+  - [x] Passage 3 : le même regard, en apparence sombre.
+  - [x] Passage 4 : le contrôleur ajoute un passage sous cette étape, puis le coche. Il paraît sur l'iPhone à la
     lecture suivante, avec le « k/n » à jour.
-  - [ ] Passage 5 (au choix de Djoko) : « Augmenter le contraste » sur l'iPhone ; le rose reste lisible.
+  - [-] Passage 5 (au choix de Djoko) : « Augmenter le contraste » sur l'iPhone ; le rose reste lisible.
+  - [x] Passage 6 (ajouté) : un passage posé en route, coché d'emblée, pour le passage 4.
 - [ ] **Étape 5 : la mesure dans la spec.** La spec, « Propriétés perçues », reçoit un bloc « Mesuré en phase 2 ».
 
 ### Tâche 9 : relecture finale (Opus) et report sur `main`

@@ -51,7 +51,7 @@ public struct TacheAffichee: Sendable, Equatable {
     public var cle: String
     /// La part de son camembert quand elle est en cours : `TaskSnapshot.progress`, la règle du Mac.
     public var part: Double
-    /// « encore N avec vous » sous son titre : ses étapes avec vous ni faites ni reportées.
+    /// « encore N étapes avec vous » sous son titre : ses étapes avec vous ni faites ni reportées.
     public var resteAvecVous: Int = 0
 }
 
@@ -81,7 +81,7 @@ public struct PhaseAffichee: Sendable, Equatable, Identifiable {
     public var sessionsQuiAttendent: String?
     public var plans: [PlanAffiche]
     public var plansIllisibles: [String]
-    /// « encore N avec vous » sur la ligne de la phase : rien pour une phase cochée, cases hors tâche comprises.
+    /// « encore N étapes avec vous » sur la ligne de la phase : rien pour une phase cochée, cases hors tâche comprises.
     public var resteAvecVous: Int = 0
 }
 
