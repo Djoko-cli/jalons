@@ -233,7 +233,7 @@ Le plan inventé de cette tâche et de la suivante, `planBancs`, se range dans `
 - [ ] Autre zone (Djoko) : hors tâche
 ```
 
-- [ ] **Étape 1 : les tests et les signatures vides.**
+- [x] **Étape 1 : les tests et les signatures vides.**
   - Les champs, `snapshotMarks` (qui rend des paires nulles) et `remainingLoose` (qui rend 0) sont posés, sans rien
     remplir. La suite compile.
   - Dans `RoadmapSnapshotTests` :
@@ -253,17 +253,17 @@ Le plan inventé de cette tâche et de la suivante, `planBancs`, se range dans `
       - `looseWithYou == 2` ;
     - `aPlanWithoutMarksPublishesTheSameJson`, sur `Samples.planPhase2` : le JSON encodé ne contient ni `withYou`, ni
       `passageOf`, ni `looseWithYou`, et `looseWithYou == nil` (pas 0).
-- [ ] **Étape 2 : rouge.** `swift test --filter 'RoadmapSnapshotTests|SnapshotBuilderTests'` : seul
+- [x] **Étape 2 : rouge.** `swift test --filter 'RoadmapSnapshotTests|SnapshotBuilderTests'` : seul
   `theSnapshotCarriesTheMarksAndThePassages` est rouge. Les quatre tests de `RoadmapSnapshotTests` et
   `aPlanWithoutMarksPublishesTheSameJson` sont verts dès le départ : ce sont des gardes, prouvées par les mutations de
   l'étape 4.
-- [ ] **Étape 3 : vert.**
+- [x] **Étape 3 : vert.**
   - `snapshotMarks` parcourt `AvecToi.groups(of:)` dans l'ordre : `(group.isWithYou ? true : nil, nil)` pour l'étape,
     puis `(nil, rang de l'étape)` pour chaque passage.
   - `remainingLoose` compte les groupes des seules zones hors tâche.
   - `SnapshotBuilder.task(of:isNext:)` pose les deux champs de chaque étape ; le plan prend `looseWithYou` quand
     `remainingLoose` dépasse 0. Même filtre : vert.
-- [ ] **Étape 4 : spec et commit.** La spec, § 6, nomme les champs (D2) et le compte hors tâche (D1). Commit du code,
+- [x] **Étape 4 : spec et commit.** La spec, § 6, nomme les champs (D2) et le compte hors tâche (D1). Commit du code,
   des tests et de la spec ; `git diff --stat` vide ensuite.
 - [ ] **Étape 5 : mutations**, sur le travail commité. Chacune est posée (le `git diff` n'est pas vide), lancée par
   `swift test --filter` borné de l'extérieur, puis défaite (`git checkout --`, `git diff --stat` vide) :

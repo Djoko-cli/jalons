@@ -66,10 +66,14 @@ public enum AvecToi {
 
     /// Les groupes d'un plan : chaque tâche est une zone, et les cases hors tâche se coupent à chaque titre de niveau 1 à 3.
     public static func groups(in plan: PlanFile) -> [StepGroup] {
-        var looseZones: [Int: [ParsedStep]] = [:]
-        for step in plan.looseSteps { looseZones[step.zone, default: []].append(step) }
-        let loose = looseZones.keys.sorted().map { looseZones[$0] ?? [] }
-        return groups(zones: loose + plan.tasks.map(\.steps))
+        groups(zones: looseZones(of: plan) + plan.tasks.map(\.steps))
+    }
+
+    /// Les zones de cases hors tâche d'un plan, dans l'ordre : une par bloc qu'un titre de niveau 1 à 3 coupe.
+    private static func looseZones(of plan: PlanFile) -> [[ParsedStep]] {
+        var zones: [Int: [ParsedStep]] = [:]
+        for step in plan.looseSteps { zones[step.zone, default: []].append(step) }
+        return zones.keys.sorted().map { zones[$0] ?? [] }
     }
 
     /// Les étapes « avec vous » d'une tâche dont la case n'est ni cochée ni reportée ; une étape compte une fois.
@@ -81,6 +85,23 @@ public enum AvecToi {
     public static func remaining(in phase: Phase) -> Int {
         phase.isChecked ? 0 : phase.plans.reduce(0) { $0 + remaining(in: $1) }
     }
+
+    /// Ce que l'instantané porte pour chaque case, dans l'ordre des étapes (phase 2 des bancs, décision D2) : la marque
+    /// sur l'étape d'un groupe avec vous (`true`, jamais `false`), et pour un passage le rang de son étape dans la liste.
+    /// Les groupes se suivent dans l'ordre des cases, chaque case dans un seul groupe : la liste rendue a une paire par
+    /// case, dans l'ordre de `steps`.
+    public static func snapshotMarks(of steps: [ParsedStep]) -> [(withYou: Bool?, passageOf: Int?)] {
+        var marks: [(withYou: Bool?, passageOf: Int?)] = []
+        for group in groups(of: steps) {
+            let rank = marks.count
+            marks.append((group.isWithYou ? true : nil, nil))
+            marks.append(contentsOf: group.passages.map { _ in (nil, rank) })
+        }
+        return marks
+    }
+
+    /// Les étapes avec vous des seules cases hors tâche : `remaining(in plan:)` sans ses tâches (décision D1).
+    public static func remainingLoose(in plan: PlanFile) -> Int { count(groups(zones: looseZones(of: plan))) }
 
     private static func count(_ groups: [StepGroup]) -> Int { groups.filter { $0.isWithYou && $0.isOpen }.count }
 }

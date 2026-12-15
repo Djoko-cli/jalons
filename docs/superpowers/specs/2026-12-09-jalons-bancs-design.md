@@ -151,11 +151,19 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 
 ### 6. L'iPhone (phase 2)
 
-- L'instantané garde sa liste d'étapes à plat. `StepSnapshot` gagne deux champs facultatifs : la marque, et pour un
-  passage le rang de son étape dans la liste. Le format ne monte pas : l'app 0.7.0 ignore ces champs et lit la même liste
-  qu'avant.
-- L'app tire le compte, les « k/n » et le dépli de ces champs, par les mêmes fonctions que le Mac ; un test vérifie que
-  le Mac et l'iPhone donnent les mêmes valeurs, comme pour le camembert.
+- L'instantané garde sa liste d'étapes à plat. `StepSnapshot` gagne deux champs facultatifs, absents du JSON quand ils
+  sont vides (décision D2 du plan de la phase 2, 15/12/2026) :
+  - `withYou` vaut `true` sur l'étape d'un groupe avec vous (sa case ou l'un de ses passages porte le marqueur), et rien
+    ailleurs, passages compris : jamais `false`, si bien qu'une étape sans marque s'écrit comme avant ;
+  - `passageOf` donne, pour un passage, le rang de son étape dans la liste des étapes de la tâche, à partir de 0.
+
+  L'iPhone ne relit jamais le marqueur dans le libellé.
+- Les cases hors tâche ne sont pas dans l'instantané, alors que le compte d'une phase les compte (§ 3). `PlanSnapshot`
+  gagne donc `looseWithYou` : le nombre d'étapes avec vous hors tâche qui restent, calculé sur le Mac, absent quand il
+  n'y en a aucune. Sur l'iPhone, le compte d'une phase ajoute ce nombre à celui de ses tâches (décision D1, 15/12/2026).
+- Le format ne monte pas : les apps 0.7.0 et 0.8.0 ignorent ces champs et lisent la même liste qu'avant.
+- L'app tire le compte, les « k/n » et le dépli de ces champs, par les mêmes règles que le Mac (`AvecToi`) ; un test
+  vérifie que le Mac et l'iPhone donnent les mêmes valeurs, comme pour le camembert.
 - Rien ne change dans le schéma CloudKit : tout passe dans le champ `instantane` de l'enregistrement `Feuille`
   (`Sources/JalonsSnapshot/CloudSchema.swift`).
 

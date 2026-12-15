@@ -119,6 +119,7 @@ public enum SnapshotBuilder {
         let plans = phase.plans.map { plan -> PlanSnapshot in
             let items = tasks[taskIndex..<taskIndex + plan.tasks.count]
             taskIndex += plan.tasks.count
+            let loose = AvecToi.remainingLoose(in: plan)
             return PlanSnapshot(
                 name: plan.url.lastPathComponent,
                 title: plan.title ?? plan.url.deletingPathExtension().lastPathComponent,
@@ -127,7 +128,8 @@ public enum SnapshotBuilder {
                 total: plan.looseTotal + plan.tasks.reduce(0) { $0 + $1.total },
                 deferred: plan.looseDeferred + plan.tasks.reduce(0) { $0 + $1.deferred },
                 tasks: items.map { task(of: $0, isNext: $0.id == highlighted) },
-                waits: waits.filter { $0.plan == plan.url }.map(snapshot(of:)))
+                waits: waits.filter { $0.plan == plan.url }.map(snapshot(of:)),
+                looseWithYou: loose > 0 ? loose : nil)
         }
         return PhaseSnapshot(
             number: phase.number, title: phase.title.isEmpty ? "Phase \(phase.number)" : Wording.capitalizedFirst(phase.title),
@@ -163,9 +165,12 @@ public enum SnapshotBuilder {
         let parsed = item.task
         let next = isNext ? parsed.steps.firstIndex { !$0.isChecked && !$0.isDeferred } : nil
         let state = taskState(total: parsed.total, deferred: parsed.deferred, status: parsed.status)
+        let marks = AvecToi.snapshotMarks(of: parsed.steps)
         let steps = parsed.steps.enumerated().map { index, step -> StepSnapshot in
             let state = stepState(isChecked: step.isChecked, isDeferred: step.isDeferred, isNext: index == next)
-            return StepSnapshot(label: Wording.stepLabel(step), state: state)
+            let mark = marks.indices.contains(index) ? marks[index] : (withYou: nil, passageOf: nil)
+            return StepSnapshot(label: Wording.stepLabel(step), state: state, withYou: mark.withYou,
+                                passageOf: mark.passageOf)
         }
         return TaskSnapshot(label: Wording.taskLabel(parsed), state: state,
                             count: parsed.total + parsed.deferred == 0 ? nil : Wording.taskCount(parsed),

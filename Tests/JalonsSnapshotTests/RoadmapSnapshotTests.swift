@@ -150,4 +150,38 @@ struct JalonsSnapshotTests {
         #expect(CloudSchema.Attente.depuis == "depuis")
         #expect(CloudSchema.Attente.mac == "mac")
     }
+
+    // MARK: - Étapes avec vous et passages (phase 2 des bancs) : des champs facultatifs, absents quand ils sont vides
+
+    /// Garde verte dès le départ, prouvée par la mutation M1 : une étape sans marque s'écrit comme avant, et un plan
+    /// sans compte hors tâche n'a pas la clé.
+    @Test func aStepWithoutMarkEncodesAsBefore() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let step = String(decoding: try encoder.encode(StepSnapshot(label: "a", state: .todo)), as: UTF8.self)
+        #expect(step == #"{"label":"a","state":"todo"}"#)
+        let plan = PlanSnapshot(name: "phase-2a.md", title: "Plan 2a", copyName: nil, checked: 0, total: 1,
+                                deferred: 0, tasks: [], waits: [])
+        let text = String(decoding: try encoder.encode(plan), as: UTF8.self)
+        #expect(!text.contains("looseWithYou"), "\(text)")
+    }
+
+    /// Garde : l'instantané d'un Mac qui précède les champs se lit, champs nuls.
+    @Test func anOldJsonReadsWithoutMarks() throws {
+        let step = try JSONDecoder().decode(StepSnapshot.self, from: Data(#"{"label":"a","state":"todo"}"#.utf8))
+        #expect(step.withYou == nil)
+        #expect(step.passageOf == nil)
+    }
+
+    /// Garde : une app qui précède les champs (son type n'a que `label` et `state`, comme la 0.8.0) lit une étape qui
+    /// les porte.
+    @Test func theNewKeysDoNotStopAnOldReader() throws {
+        struct EtapeDe080: Decodable { let label: String; let state: StepState }
+        let data = try JSONEncoder().encode(StepSnapshot(label: "b", state: .todo, withYou: true, passageOf: 0))
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(text.contains(#""withYou":true"#) && text.contains(#""passageOf":0"#), "\(text)")
+        let old = try JSONDecoder().decode(EtapeDe080.self, from: data)
+        #expect(old.label == "b")
+        #expect(old.state == .todo)
+    }
 }

@@ -30,6 +30,34 @@ import Testing
     - [ ] Étape 1
     """
 
+    /// Le plan inventé des étapes avec vous et des passages (phase 2 des bancs) : une case hors tâche marquée avec son
+    /// passage, trois tâches (les passages, les cas limites, une tâche faite), puis une autre zone hors tâche.
+    private let planBancs = """
+    - [ ] Hors tâche (Djoko) : avant les tâches
+      - [x] Son passage
+
+    ### Tâche 1 : les passages
+    - [x] Étape 1 (Djoko) : faite, trois passages
+      - [x] Passage 1
+      - [ ] Passage 2
+      - [-] Passage 3
+    - [ ] Étape 2 : seul un passage porte la marque
+      - [ ] Passage (Djoko) : marqué
+    - [ ] Étape 3 (Djoko-cli) : pas une marque
+
+    ### Tâche 2 : les cas limites
+      - [ ] En retrait sans case avant elle
+    - [ ] Étape (Djoko, présent) : passages tous reportés
+      - [-] Passage A
+      - [-] Passage B
+
+    ### Tâche 3 : faite
+    - [x] Étape (Djoko) : cochée
+
+    ## Après les tâches
+    - [ ] Autre zone (Djoko) : hors tâche
+    """
+
     private func place(_ repository: String = "/depot/.git") -> WaitPlace {
         WaitPlace(repository: repository, copyRoots: ["/depot"], plansByCopy: [:])
     }
@@ -91,6 +119,36 @@ import Testing
         let partsDuMac = try at(roadmap.phases, 1).tasks.map(\.task.progress)
         #expect(partsDuMac == [0.1, 0, 0.9, 1, 5.0 / 9.0, 0], "\(partsDuMac)")
         #expect(partsDeLInstantane == partsDuMac, "\(partsDeLInstantane) contre \(partsDuMac)")
+    }
+
+    /// L'instantané porte la marque et, pour un passage, le rang de son étape, case par case (D2), et le compte des étapes
+    /// avec vous hors tâche (D1). Valeurs relevées le 15/12/2026 sur les vraies règles d'`AvecToi` (test jetable sur
+    /// `main`) : la marque d'un passage remonte sur son étape, `(Djoko-cli)` n'en est pas une, une case en retrait sans
+    /// case avant elle reste une étape.
+    @Test func theSnapshotCarriesTheMarksAndThePassages() throws {
+        let source = try loaded(plans: ["phase-2-bancs.md": planBancs])
+        let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
+        let plan = try #require(try at(snapshot.phases, 1).plans.first)
+        #expect(plan.tasks.count == 3)
+        #expect(plan.tasks.map { $0.steps.map(\.withYou) } == [
+            [true, nil, nil, nil, true, nil, nil], [nil, true, nil, nil], [true],
+        ])
+        #expect(plan.tasks.map { $0.steps.map(\.passageOf) } == [
+            [nil, 0, 0, 0, nil, 4, nil], [nil, nil, 1, 1], [nil],
+        ])
+        #expect(plan.looseWithYou == 2)
+    }
+
+    /// Garde verte dès le départ, prouvée par les mutations M1 et M3 : un plan sans marque ni passage publie le même JSON
+    /// qu'avant, sans aucune des nouvelles clés, et sans compte hors tâche (nil, pas 0).
+    @Test func aPlanWithoutMarksPublishesTheSameJson() throws {
+        let source = try loaded()
+        let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
+        let text = String(decoding: try snapshot.encoded(), as: UTF8.self)
+        for key in ["withYou", "passageOf", "looseWithYou"] {
+            #expect(!text.contains("\"\(key)\""), "clé \(key) publiée")
+        }
+        #expect(try #require(try at(snapshot.phases, 1).plans.first).looseWithYou == nil)
     }
 
     @Test func aLoadedRoadmapCarriesWhatTheTimelineShows() throws {

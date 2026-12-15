@@ -14,12 +14,21 @@ public enum SnapshotDecodeError: Error, Equatable {
     case unreadable(String)
 }
 
+/// Une case d'une tâche. `withYou` et `passageOf` (phase 2 des bancs) sont facultatifs et absents du JSON quand ils sont
+/// vides : une étape sans marque ni passage s'écrit comme avant, et une app qui les précède les ignore.
 public struct StepSnapshot: Codable, Sendable, Equatable {
     public var label: String
     public var state: StepState
-    public init(label: String, state: StepState) {
+    /// `true` sur l'étape d'un groupe avec vous (sa case ou l'un de ses passages porte le marqueur) ; nil partout
+    /// ailleurs, passages compris, jamais `false`.
+    public var withYou: Bool?
+    /// Pour un passage, le rang de son étape dans `TaskSnapshot.steps` (à partir de 0) ; nil pour une étape.
+    public var passageOf: Int?
+    public init(label: String, state: StepState, withYou: Bool? = nil, passageOf: Int? = nil) {
         self.label = label
         self.state = state
+        self.withYou = withYou
+        self.passageOf = passageOf
     }
 }
 
@@ -75,8 +84,11 @@ public struct PlanSnapshot: Codable, Sendable, Equatable {
     public var deferred: Int
     public var tasks: [TaskSnapshot]
     public var waits: [WaitSnapshot]
+    /// Les étapes avec vous des cases hors tâche qui restent, que l'instantané ne porte pas ; nil quand il n'y en a
+    /// aucune, jamais 0 (phase 2 des bancs, décision D1).
+    public var looseWithYou: Int?
     public init(name: String, title: String, copyName: String?, checked: Int, total: Int, deferred: Int,
-                tasks: [TaskSnapshot], waits: [WaitSnapshot]) {
+                tasks: [TaskSnapshot], waits: [WaitSnapshot], looseWithYou: Int? = nil) {
         self.name = name
         self.title = title
         self.copyName = copyName
@@ -85,6 +97,7 @@ public struct PlanSnapshot: Codable, Sendable, Equatable {
         self.deferred = deferred
         self.tasks = tasks
         self.waits = waits
+        self.looseWithYou = looseWithYou
     }
 }
 
