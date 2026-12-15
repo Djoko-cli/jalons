@@ -507,7 +507,7 @@ Les règles :
   - la question de l'anti-but : l'app 0.8.0 lit-elle toujours l'instantané ?
   - un plafond de 30 appels.
   Le rapport va dans `relecture-finale.md`.
-- [ ] **Étape 2 : les constats**, triés comme à la Tâche 7.
+- [x] **Étape 2 : les constats**, triés comme à la Tâche 7.
 - [ ] **Étape 3 : le report.**
   - Depuis `~/Dev/jalons` : `git merge --ff-only bancs-iphone`. Si `main` a bougé, la copie est d'abord rebasée et
     `suite.sh` relancé. Puis le push.
