@@ -178,13 +178,13 @@ Ce qui change depuis la phase 1 (plans-djoko, règle 16) :
 
 ### Tâche 1 : copie de travail et suite de départ (contrôleur)
 
-- [ ] **Étape 1 : la copie.**
+- [x] **Étape 1 : la copie.**
   - `git -C ~/Dev/jalons worktree add -b bancs-iphone .superpowers/wt-bancs-iphone main`, puis `git check-ignore` sur
     `.superpowers/`.
   - `cp -p` de `iPhone/Config/Local.xcconfig` dans la copie, pour que l'iPhone y compile ; mode relu (600).
-- [ ] **Étape 2 : les outils.** `lancer-suite.sh` et `suite.sh` de `.superpowers/bancs-main/` sont copiés dans l'espace
+- [x] **Étape 2 : les outils.** `lancer-suite.sh` et `suite.sh` de `.superpowers/bancs-main/` sont copiés dans l'espace
   du plan, la variable `E` de `lancer-suite.sh` pointée sur l'espace. `/bin/bash -n` sur les deux.
-- [ ] **Étape 3 : la suite de départ.** `suite.sh` sur la copie : six bilans Swift (951 tests à `8974406`), Python
+- [x] **Étape 3 : la suite de départ.** `suite.sh` sur la copie : six bilans Swift (951 tests à `8974406`), Python
   (105), `iPhone/verifier.sh` au code 0. Les nombres vont au registre.
 
 ### Tâche 2 : l'instantané porte la marque et les passages (`JalonsSnapshot`, `JalonsCore`)
