@@ -508,7 +508,7 @@ Les règles :
   - un plafond de 30 appels.
   Le rapport va dans `relecture-finale.md`.
 - [x] **Étape 2 : les constats**, triés comme à la Tâche 7.
-- [ ] **Étape 3 : le report.**
+- [x] **Étape 3 : le report.**
   - Depuis `~/Dev/jalons` : `git merge --ff-only bancs-iphone`. Si `main` a bougé, la copie est d'abord rebasée et
     `suite.sh` relancé. Puis le push.
   - La case « Phase 2 » de la spec est cochée, le § 6 complété, et le statut du backlog posé.

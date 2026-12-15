@@ -193,6 +193,9 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
   `2026-12-13-jalons-bancs-phase-1-reprise-mac.md`), textes au « vous », relecture finale par Opus prête, banc conforme
   sur la frise réelle de la refonte d'un autre dépôt ; elle sort dans la 0.8.0 (Mac et iPhone, décision de Djoko du
   13/12/2026).
+- État au 15/12/2026 : phase 2 (l'iPhone) sur `main` (`264d303` à `1811eed`, plan
+  `2026-12-15-jalons-bancs-phase-2-iphone.md`), relue par Sonnet puis par Opus, banc conforme sur une candidate notarisée
+  et l'iPhone réel ; le compte dit son unité depuis ce banc ; elle sort dans la 0.9.0 (Mac et iPhone, choix de Djoko).
 
 ## Risques
 
@@ -230,7 +233,7 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 ## Feuille de route
 
 - [x] Phase 1 : le Mac, étapes avec toi et passages sur la frise
-- [ ] Phase 2 : l'iPhone, après la 0.7.0
+- [x] Phase 2 : l'iPhone, après la 0.7.0
 
 L'ordre tient contre les dépendances : la phase 2 lit les règles de la phase 1 (`JalonsCore`) et attend la 0.7.0, qui
 touche les mêmes fichiers de l'iPhone (`Frise.swift`, `FriseView.swift`, `Fixtures.swift`, `captures.sh`). Aucune
