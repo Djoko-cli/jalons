@@ -207,7 +207,7 @@ private struct PhaseRow: View {
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(.secondary)
                                 if !phase.isChecked, case let remaining = AvecToi.remaining(in: phase), remaining > 0 {
-                                    WithYouCount(count: remaining)
+                                    CompteAvecVous(remaining)
                                 }
                             }
                             Text(phase.title.isEmpty ? "Phase \(phase.number)" : Wording.capitalizedFirst(phase.title))
@@ -325,7 +325,7 @@ private struct TaskList: View {
                                     .lineLimit(2)
                                     .foregroundStyle(item.task.status == .done ? .secondary : .primary)
                                 if case let remaining = AvecToi.remaining(in: item.task), remaining > 0 {
-                                    WithYouCount(count: remaining)
+                                    CompteAvecVous(remaining)
                                 }
                             }
                             Spacer(minLength: 6)
@@ -454,7 +454,7 @@ private struct StepList: View {
                         .lineLimit(2)
                         .foregroundStyle(isNext ? .primary : .secondary)
                     Spacer(minLength: 0)
-                    if group.isWithYou { WithYouMark() }
+                    if group.isWithYou { MarqueAvecVous() }
                 }
                 .contentShape(Rectangle())
             }
@@ -520,33 +520,6 @@ private struct StepList: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, 6)
-    }
-}
-
-/// La silhouette rose d'une étape avec Djoko, en fin de ligne : jamais sur le glyphe d'état ni sur le texte.
-private struct WithYouMark: View {
-    var body: some View {
-        Image(systemName: Signes.avecToi.glyphe)
-            .font(.caption2)
-            .foregroundStyle(Signes.avecToi.teinte.couleur)
-            .help(Signes.avecToi.libelle)
-            .accessibilityLabel(Signes.avecToi.libelle)
-    }
-}
-
-/// « encore N avec vous » : la silhouette rose et le compte de ce qui reste, sur une phase ou sous le titre d'une tâche.
-private struct WithYouCount: View {
-    let count: Int
-
-    var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: Signes.avecToi.glyphe)
-            Text(Wording.withYou(count))
-        }
-        .font(.caption2.weight(.medium))
-        .foregroundStyle(Signes.avecToi.teinte.couleur)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Wording.withYouRemaining(count))
     }
 }
 

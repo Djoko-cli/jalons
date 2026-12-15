@@ -383,7 +383,7 @@ Les règles :
   - Les champs posés sans être remplis, cinq tests sont rouges.
   - `anOldSnapshotShowsTheStepsAsBefore` est vert dès le départ : c'est une garde, prouvée par M10.
   - Les 22 tests d'avant restent verts.
-- [ ] **Étape 3 : commit, puis mutations** sur le travail commité, comme à la Tâche 2.
+- [x] **Étape 3 : commit, puis mutations** sur le travail commité, comme à la Tâche 2.
   - M9, le passage garde l'état de l'instantané au lieu de `.next` : `theNextStepAndItsFirstPassageBothCarryTheNextGlyph`
     doit échouer.
   - M10, `avecVous` vrai pour toute étape : `anOldSnapshotShowsTheStepsAsBefore` doit échouer.
@@ -400,15 +400,15 @@ Les règles :
   (`Wording.withYou`) et `public var libelleDit: String` (`Wording.withYouRemaining`).
 - Leurs corps sont ceux de `WithYouMark` et `WithYouCount`, modificateurs compris.
 
-- [ ] **Étape 1 : le test.** `theWithYouSignsReadAndSpeakAsTheMac` :
+- [x] **Étape 1 : le test.** `theWithYouSignsReadAndSpeakAsTheMac` :
   - `CompteAvecVous(2).texte == "encore 2 avec vous"` ;
   - `CompteAvecVous(2).libelleDit == "2 étapes avec vous restent"` ;
   - `CompteAvecVous(1).libelleDit == "1 étape avec vous reste"` ;
   - `MarqueAvecVous.libelle == "avec vous"`.
   Rouge, puis vert une fois le fichier posé.
-- [ ] **Étape 2 : le Mac.** `TimelineView` emploie `MarqueAvecVous` et `CompteAvecVous` ; `WithYouMark` et
+- [x] **Étape 2 : le Mac.** `TimelineView` emploie `MarqueAvecVous` et `CompteAvecVous` ; `WithYouMark` et
   `WithYouCount` disparaissent. Le diff du Mac ne montre que ce déplacement. `swift build`.
-- [ ] **Étape 3 : l'iPhone.** `FriseView` dessine ce que porte le modèle :
+- [x] **Étape 3 : l'iPhone.** `FriseView` dessine ce que porte le modèle :
   - la ligne d'une phase : `CompteAvecVous` après « PHASE N », quand le compte dépasse 0 ;
   - la ligne d'une tâche : `CompteAvecVous` sous le titre ;
   - la ligne d'une étape : glyphe, libellé, `MarqueAvecVous` en fin de ligne, puis le « k/n » (rose pour une étape avec
@@ -416,7 +416,7 @@ Les règles :
   - le chevron reprend les mots du Mac : « Passages de … », « dépliés » ou « repliés » ;
   - les passages, en retrait, avec un filet de 2 points à gauche (rose pour une étape avec vous, gris à 0,35 sinon) ;
   - un `@State passages: [String: Bool]`, à la clé `"\(phase.id)-\(clePassages)"`, l'emporte sur `passagesDeplies`.
-- [ ] **Étape 4 : vérifier et commiter.** `suite.sh` complète : six bilans Swift, Python et `iPhone/verifier.sh` au
+- [x] **Étape 4 : vérifier et commiter.** `suite.sh` complète : six bilans Swift, Python et `iPhone/verifier.sh` au
   code 0. Puis commit.
 
 ### Tâche 6 : les feuilles inventées et les captures (`iPhone/`, README)

@@ -16,6 +16,8 @@ struct FriseView: View {
     /// Les phases et les tâches dépliées ou repliées à la main ; sinon ce que dit la frise.
     @State private var phases: [Int: Bool] = [:]
     @State private var taches: [String: Bool] = [:]
+    /// Les passages dépliés ou repliés à la main, par phase et par clé de passages (la tâche et le rang de l'étape).
+    @State private var passages: [String: Bool] = [:]
     @State private var suivreActif = Composition.reglageActivite
     @State private var echecSuivi: EchecSuivi?
     @Environment(\.openURL) private var ouvrirURL
@@ -37,6 +39,10 @@ struct FriseView: View {
                                     depliee: Binding(get: { phases[phase.id] ?? phase.depliee }, set: { phases[phase.id] = $0 }),
                                     tache: { cle, defaut in
                                         Binding(get: { taches["\(phase.id)-\(cle)"] ?? defaut }, set: { taches["\(phase.id)-\(cle)"] = $0 })
+                                    },
+                                    passage: { cle, defaut in
+                                        Binding(get: { passages["\(phase.id)-\(cle)"] ?? defaut },
+                                                set: { passages["\(phase.id)-\(cle)"] = $0 })
                                     })
                             }
                         }
@@ -203,6 +209,7 @@ private struct PhaseView: View {
     let precedenteFaite: Bool
     let depliee: Binding<Bool>
     let tache: (String, Bool) -> Binding<Bool>
+    let passage: (String, Bool) -> Binding<Bool>
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -210,7 +217,7 @@ private struct PhaseView: View {
             Group {
                 if peutSeDeplier {
                     DisclosureGroup(isExpanded: depliee) {
-                        PlansView(phase: phase, tache: tache).padding(.top, 4)
+                        PlansView(phase: phase, tache: tache, passage: passage).padding(.top, 4)
                     } label: {
                         entete
                     }
@@ -241,9 +248,13 @@ private struct PhaseView: View {
     private var entete: some View {
         HStack(alignment: .center, spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("PHASE \(phase.id)")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color.secondary)
+                HStack(spacing: 6) {
+                    Text("PHASE \(phase.id)")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.secondary)
+                    // Comme sur le Mac : rien sur la ligne d'une phase cochée (le modèle y met 0).
+                    if phase.resteAvecVous > 0 { CompteAvecVous(phase.resteAvecVous) }
+                }
                 Text(phase.titre)
                     .font(phase.etat == .current ? .body.weight(.semibold) : .body)
                     .foregroundStyle(phase.etat == .upcoming ? Color.secondary : Color.primary)
@@ -292,6 +303,7 @@ private struct RailDePhase: View {
 private struct PlansView: View {
     let phase: PhaseAffichee
     let tache: (String, Bool) -> Binding<Bool>
+    let passage: (String, Bool) -> Binding<Bool>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -301,7 +313,7 @@ private struct PlansView: View {
                     AttenteView(enTete: attente.enTete, detail: attente.detail, type: attente.type, session: attente.session)
                 }
                 ForEach(Array(plan.taches.enumerated()), id: \.offset) { _, item in
-                    TacheView(tache: item, depliee: tache(item.cle, item.depliee))
+                    TacheView(tache: item, depliee: tache(item.cle, item.depliee), passage: passage)
                 }
             }
             ForEach(phase.plansIllisibles, id: \.self) { texte in
@@ -338,6 +350,7 @@ private struct EnTetePlan: View {
 private struct TacheView: View {
     let tache: TacheAffichee
     let depliee: Binding<Bool>
+    let passage: (String, Bool) -> Binding<Bool>
 
     var body: some View {
         if tache.etapes.isEmpty {
@@ -346,16 +359,8 @@ private struct TacheView: View {
             DisclosureGroup(isExpanded: depliee) {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(Array(tache.etapes.enumerated()), id: \.offset) { _, etape in
-                        // La suivante n'est mise en avant que dans la prochaine tâche.
-                        let suivante = etape.etat == .next && tache.estSuivante
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            IconeDEtape(etape.etat)
-                            Text(etape.libelle)
-                                .font(suivante ? .caption.weight(.semibold) : .caption)
-                                .foregroundStyle(suivante ? Color.primary : Color.secondary)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                        }
+                        EtapeView(etape: etape, tacheSuivante: tache.estSuivante,
+                                  deplie: etape.passages.isEmpty ? nil : passage(etape.clePassages, etape.passagesDeplies))
                     }
                 }
                 .padding(.top, 3)
@@ -368,15 +373,94 @@ private struct TacheView: View {
     private var ligne: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             IconeDeTache(tache.etat, part: tache.part)
-            Text(tache.libelle)
-                .font(.callout)
-                .foregroundStyle(tache.etat == .done || tache.etat == .deferred ? Color.secondary : Color.primary)
-                .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(tache.libelle)
+                    .font(.callout)
+                    .foregroundStyle(tache.etat == .done || tache.etat == .deferred ? Color.secondary : Color.primary)
+                    .multilineTextAlignment(.leading)
+                if tache.resteAvecVous > 0 { CompteAvecVous(tache.resteAvecVous) }
+            }
             Spacer(minLength: 6)
             if let compte = tache.compte {
                 Text(compte).font(.caption.monospacedDigit()).foregroundStyle(Color.secondary)
             }
         }
+    }
+}
+
+/// Une étape, comme sur le Mac : son glyphe et son libellé (la suivante n'est mise en avant que dans la prochaine tâche),
+/// la silhouette rose d'une étape avec vous en fin de ligne, puis, pour une étape à passages, le « k/n » et le chevron
+/// qui montre ou cache ses passages, en retrait derrière un filet (rose pour une étape avec vous).
+private struct EtapeView: View {
+    let etape: EtapeAffichee
+    let tacheSuivante: Bool
+    /// Le dépli de ses passages (un toucher l'emporte sur `passagesDeplies`) ; nil sans passage.
+    let deplie: Binding<Bool>?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ligne
+            if let deplie, deplie.wrappedValue {
+                passages
+            }
+        }
+    }
+
+    private var ligne: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            IconeDEtape(etape.etat)
+            libelle(etape)
+            Spacer(minLength: 0)
+            if etape.avecVous { MarqueAvecVous() }
+            if let deplie {
+                if let compte = etape.comptePassages {
+                    Text(compte)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(etape.avecVous ? Signes.avecToi.teinte.couleur : Color.secondary)
+                        .accessibilityLabel(etape.comptePassagesDit ?? compte)
+                }
+                Button {
+                    deplie.wrappedValue.toggle()
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(deplie.wrappedValue ? 90 : 0))
+                        .frame(minWidth: 32, minHeight: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Passages de \(etape.libelle)")
+                .accessibilityValue(deplie.wrappedValue ? "dépliés" : "repliés")
+            }
+        }
+    }
+
+    private var passages: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Rectangle()
+                .fill(etape.avecVous ? Signes.avecToi.teinte.couleur : Color.secondary.opacity(0.35))
+                .frame(width: 2)
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(Array(etape.passages.enumerated()), id: \.offset) { _, passage in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        IconeDEtape(passage.etat)
+                        libelle(passage)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 6)
+    }
+
+    private func libelle(_ etape: EtapeAffichee) -> some View {
+        let suivante = etape.etat == .next && tacheSuivante
+        return Text(etape.libelle)
+            .font(suivante ? .caption.weight(.semibold) : .caption)
+            .foregroundStyle(suivante ? Color.primary : Color.secondary)
+            .multilineTextAlignment(.leading)
     }
 }
 
