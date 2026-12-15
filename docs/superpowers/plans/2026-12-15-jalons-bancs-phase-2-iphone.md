@@ -462,14 +462,14 @@ Les règles :
     de `TacheAffichee` ;
   - les gestes interdits (checkout, switch, stash, reset, clean) et un plafond de 25 appels.
   Le rapport va dans `prototype-revue.md`.
-- [ ] **Étape 2 : les constats.** Ceux qui changent un comportement se corrigent : le contrôleur s'en charge, ou un
+- [x] **Étape 2 : les constats.** Ceux qui changent un comportement se corrigent : le contrôleur s'en charge, ou un
   agent neuf pour une correction bornée. Puis `suite.sh`. Les détails se notent.
 
 ### Tâche 8 : banc avec Djoko (candidate du Mac, iPhone réel)
 
 - [x] **Étape 1 (Djoko) : le numéro.** Question : a) 0.9.0 pour le Mac et l'iPhone, b) 0.9.0 pour le Mac seul,
   c) autre.
-- [ ] **Étape 2 : les numéros, dans la branche.**
+- [x] **Étape 2 : les numéros, dans la branche.**
   - `git grep -n -F '0.8.0'` : chaque occurrence est classée à monter, historique à garder, ou autre composant.
   - `VERSION` de `scripts/build-app.sh` et `MARKETING_VERSION` de `iPhone/project.yml` passent au numéro retenu.
   - Les tests Python passent. Commit.
