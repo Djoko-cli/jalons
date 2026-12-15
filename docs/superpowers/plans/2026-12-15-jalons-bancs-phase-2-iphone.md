@@ -265,7 +265,7 @@ Le plan inventé de cette tâche et de la suivante, `planBancs`, se range dans `
     `remainingLoose` dépasse 0. Même filtre : vert.
 - [x] **Étape 4 : spec et commit.** La spec, § 6, nomme les champs (D2) et le compte hors tâche (D1). Commit du code,
   des tests et de la spec ; `git diff --stat` vide ensuite.
-- [ ] **Étape 5 : mutations**, sur le travail commité. Chacune est posée (le `git diff` n'est pas vide), lancée par
+- [x] **Étape 5 : mutations**, sur le travail commité. Chacune est posée (le `git diff` n'est pas vide), lancée par
   `swift test --filter` borné de l'extérieur, puis défaite (`git checkout --`, `git diff --stat` vide) :
   - M1, `withYou: false` sur une étape sans marque : `aStepWithoutMarkEncodesAsBefore` ou
     `aPlanWithoutMarksPublishesTheSameJson` doit échouer ;
@@ -306,7 +306,7 @@ Les règles :
   plans, plus leurs `looseWithYou ?? 0`.
 - **`Presentation.passagesKeys(taskKey:groups:)`** passe par `passagesKey`.
 
-- [ ] **Étape 1 : les tests et les signatures vides** (`groupes` rend une étape par case, le reste rend 0, nil ou faux).
+- [x] **Étape 1 : les tests et les signatures vides** (`groupes` rend une étape par case, le reste rend 0, nil ou faux).
   - `AvecToiInstantaneTests` :
     - `stepsAndPassagesGroupByTheirRank` : `[A, B(0), C(0), D, E(3)]` donne `[(0, [1, 2]), (3, [4])]` ;
     - `aStrayPassageRankLeavesAnOrdinaryStep` : `[A(5), B, C(0), D(-1), E(2)]` donne cinq groupes sans passage, et
@@ -333,12 +333,12 @@ Les règles :
       - le compte de la phase contre `AvecToi.remaining(in:)`.
     - `theCheckedPhaseBancsAreTheMacBancs` : le même plan, nommé `phase-1-….md`, tombe dans la phase 1, cochée. Mac et
       instantané donnent 0 pour la phase et `[1, 1, 0]` pour les tâches.
-- [ ] **Étape 2 : rouge.** `swift test --filter 'AvecToiInstantaneTests|SnapshotBuilderTests'`.
+- [x] **Étape 2 : rouge.** `swift test --filter 'AvecToiInstantaneTests|SnapshotBuilderTests'`.
   - Rouges : les six autres tests d'`AvecToiInstantaneTests`, et les deux tests de parité.
   - Vert dès le départ : `aStrayPassageRankLeavesAnOrdinaryStep`, puisque la signature vide fait déjà un groupe par
     case. C'est une garde, prouvée par M6.
-- [ ] **Étape 3 : vert.** Même filtre, puis la suite de `JalonsCoreTests`.
-- [ ] **Étape 4 : commit** ; `git diff --stat` vide ensuite.
+- [x] **Étape 3 : vert.** Même filtre, puis la suite de `JalonsCoreTests`.
+- [x] **Étape 4 : commit** ; `git diff --stat` vide ensuite.
 - [ ] **Étape 5 : mutations**, sur le travail commité, posées, lancées et défaites comme à la Tâche 2 :
   - M4, une étape `.deferred` comptée ouverte : `theRemainingCountReadsTheMarkedOpenSteps` doit échouer ;
   - M5, une phase `.done` qui compte quand même : `aCheckedPhaseCountsNothingButItsTasksKeepTheirs` doit échouer ;

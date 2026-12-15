@@ -62,8 +62,12 @@ public enum Presentation {
     /// Les clés du dépli manuel des passages d'une tâche, une par groupe : la clé de la tâche et le rang du groupe, jamais
     /// un numéro de ligne, pour qu'une ligne insérée au-dessus ne fasse pas perdre le dépli.
     public static func passagesKeys(taskKey: String, groups: [StepGroup]) -> [String] {
-        groups.indices.map { "\(taskKey)#\($0)" }
+        groups.indices.map { passagesKey(taskKey: taskKey, rank: $0) }
     }
+
+    /// La clé du dépli manuel des passages d'un groupe : la clé de la tâche et le rang du groupe (l'iPhone la prend
+    /// aussi).
+    public static func passagesKey(taskKey: String, rank: Int) -> String { "\(taskKey)#\(rank)" }
 
     /// La ligne du premier passage ni coché ni reporté d'un groupe, qui porte le glyphe « étape suivante ».
     public static func nextPassageLine(in group: StepGroup) -> Int? {

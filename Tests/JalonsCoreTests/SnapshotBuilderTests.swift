@@ -151,6 +151,72 @@ import Testing
         #expect(try #require(try at(snapshot.phases, 1).plans.first).looseWithYou == nil)
     }
 
+    /// L'iPhone relit dans l'instantané ce que le Mac calcule sur le plan : par tâche, le compte avec vous ; par groupe, le
+    /// « k/n », le dépli d'office et le passage qui porte le glyphe « étape suivante » ; par phase, le compte (cases hors
+    /// tâche comprises). Comparé groupe par groupe, comme `TimelineView` les dessine.
+    private func expectSameBancs(_ mac: Phase, in roadmap: Roadmap, _ published: PhaseSnapshot) throws {
+        let highlighted = Presentation.highlightedTask(mac, in: roadmap)
+        let macTasks = try #require(mac.plans.first).tasks
+        let tasks = try #require(published.plans.first).tasks
+        #expect(tasks.count == macTasks.count)
+        for (macTask, task) in zip(macTasks, tasks) {
+            #expect(task.resteAvecVous == AvecToi.remaining(in: macTask), "\(task.label)")
+            let nextLine = highlighted?.task.line == macTask.line ? macTask.nextStep?.line : nil
+            let macGroups = AvecToi.groups(of: macTask.steps)
+            #expect(task.groupes.count == macGroups.count, "\(task.label) : \(task.groupes.count) groupes")
+            for (macGroup, groupe) in zip(macGroups, task.groupes) {
+                let compte = task.comptePassages(groupe)
+                #expect(compte.faits == macGroup.checkedPassages && compte.comptes == macGroup.totalPassages,
+                        "\(task.label) : \(compte) contre \(macGroup.checkedPassages)/\(macGroup.totalPassages)")
+                let unfolds = Presentation.passagesUnfoldByDefault(macGroup, nextLine: nextLine)
+                #expect(task.passagesDepliesParDefaut(groupe) == unfolds, "\(task.label)")
+                let macNext = (unfolds ? Presentation.nextPassageLine(in: macGroup) : nil)
+                    .flatMap { line in macGroup.passages.first { $0.line == line } }.map(Wording.stepLabel)
+                let next = task.passageSuivant(groupe)
+                    .flatMap { task.steps.indices.contains($0) ? task.steps[$0].label : nil }
+                #expect(next == macNext, "\(task.label) : \(next ?? "-") contre \(macNext ?? "-")")
+            }
+        }
+        #expect(published.resteAvecVous == AvecToi.remaining(in: mac))
+    }
+
+    /// La parité du compte, du « k/n », du dépli et du passage suivant sur `planBancs` en phase 2. Le Mac d'abord, en
+    /// valeurs écrites, relevées le 15/12/2026 par un test jetable lancé sur `main` (8974406) avec les vraies règles.
+    @Test func theSnapshotBancsAreTheMacBancs() throws {
+        let source = try loaded(plans: ["phase-2-bancs.md": planBancs])
+        let roadmap = try #require(source.state.roadmap)
+        let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
+        let mac = try at(roadmap.phases, 1)
+        let macTasks = try #require(mac.plans.first).tasks
+        #expect(macTasks.map { AvecToi.remaining(in: $0) } == [1, 1, 0])
+        #expect(AvecToi.remaining(in: mac) == 4)
+        let highlighted = try #require(Presentation.highlightedTask(mac, in: roadmap))
+        let first = try at(macTasks, 0)
+        #expect(highlighted.task.line == first.line)
+        let firstGroups = AvecToi.groups(of: first.steps)
+        #expect(firstGroups.map { Presentation.passagesUnfoldByDefault($0, nextLine: first.nextStep?.line) }
+                == [true, false, false])
+        let nextPassage = try #require(firstGroups.first.flatMap(Presentation.nextPassageLine(in:)))
+        #expect(firstGroups.first?.passages.first { $0.line == nextPassage }.map(Wording.stepLabel) == "Passage 2")
+        try expectSameBancs(mac, in: roadmap, try at(snapshot.phases, 1))
+    }
+
+    /// Le même plan dans la phase 1, cochée : rien sur la ligne de la phase, et ses tâches gardent leur compte.
+    @Test func theCheckedPhaseBancsAreTheMacBancs() throws {
+        let source = try loaded(plans: ["phase-1-bancs.md": planBancs])
+        let roadmap = try #require(source.state.roadmap)
+        let snapshot = try #require(SnapshotBuilder.roadmaps(input([source]), home: home).first)
+        let mac = try at(roadmap.phases, 0)
+        #expect(mac.isChecked)
+        #expect(AvecToi.remaining(in: mac) == 0)
+        #expect(try #require(mac.plans.first).tasks.map { AvecToi.remaining(in: $0) } == [1, 1, 0])
+        let published = try at(snapshot.phases, 0)
+        #expect(published.state == .done)
+        #expect(published.resteAvecVous == 0)
+        #expect(try #require(published.plans.first).tasks.map(\.resteAvecVous) == [1, 1, 0])
+        try expectSameBancs(mac, in: roadmap, published)
+    }
+
     @Test func aLoadedRoadmapCarriesWhatTheTimelineShows() throws {
         let source = try loaded(plans: ["phase-2-inventaire.md": planWithLooseBoxes])
         let roadmap = try #require(source.state.roadmap)
