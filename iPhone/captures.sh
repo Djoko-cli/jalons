@@ -65,7 +65,7 @@ attendus() {
     renvoi-orphelin) echo "Atelier fictif|Mis à jour" ;;
     galerie:titre-long) echo "Galerie des widgets|Avertissement : oui|plans vous attendent|Chantier de la|Phase 2|Mis à jour" ;;
     galerie:titre-long/rectangle) echo "Galerie des widgets|Rectangulaire|Phase 2|50%|plans en attente|Chantier de" ;;
-    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|Vous attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|encore 2 avec vous|encore 1 avec vous|1/2|ferme centrale" ;;
+    complet/atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|État des sessions illisible|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|contreventement|Vous attend depuis 15 min|Quelle teinte pour la porte|attentes du dépôt|Second plan|copie-essai|À relire depuis 50 min|Relire la charpente|Poser les poutres|chevrons|encore 2 avec vous|encore 1 avec vous|1/2" ;;
     galerie:complet) echo "Galerie des widgets|Avertissement : oui|plans vous attendent|Atelier fictif|Phase 2|Quelle teinte pour la porte|Réfection|Mis à jour" ;;
     galerie:deux-mac) echo "Galerie des widgets|Avertissement : oui|Atelier fictif|Phase 2|Verger d'essai|Rien ne vous attend|Mis à jour" ;;
     galerie:ancienne) echo "Galerie des widgets|Avertissement : oui|publié|Atelier fictif|Phase 2|Rien ne vous attend" ;;
@@ -74,7 +74,7 @@ attendus() {
     galerie:vide-compte) echo "Galerie des widgets|Compte iCloud absent" ;;
     galerie:vide-injoignable) echo "Galerie des widgets|iCloud injoignable" ;;
     galerie:vide-rien) echo "Galerie des widgets|Rien de publié par le Mac" ;;
-    complet/atelier/pied) echo "Couper les pièces|0/2|Poser le faîtage|encore 1 avec vous|PHASE 3|Couverture|PHASE 4|Finitions|Plan illisible|Vous attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
+    complet/atelier/pied) echo "ferme centrale|Couper les pièces|0/2|Poser le faîtage|encore 1 avec vous|PHASE 3|Couverture|PHASE 4|Finitions|Plan illisible|Vous attend depuis 1 j|Quelle couleur pour les tuiles|Lecture incomplète|Plan sans case à cocher|État des sessions illisible|Mis à jour par le Mac" ;;
     complet/lien-atelier) echo "Atelier fictif|Avancement|Mis à jour par le Mac|1 phase terminée sur 4|PHASE 1|Fondations|PHASE 2|Charpente|Vous attend depuis 15 min|Quelle teinte pour la porte" ;;
     complet/reglages) echo "Réglages|Suivre un plan|Le plan choisi|Dynamic Island|Me prévenir quand un|plan m'attend" ;;
     renvoi-orphelin/orphelin) echo "Atelier fictif|1 phase terminée sur 3|2 attentes du dépôt|Disparue d'essai|Mis à jour par le Mac" ;;
