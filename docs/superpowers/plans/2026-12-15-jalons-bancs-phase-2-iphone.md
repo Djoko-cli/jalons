@@ -516,7 +516,7 @@ Les règles :
 
 ### Tâche 10 : la version 0.9.0
 
-- [ ] **Étape 1 : les notes.** Une section 0.9.0 dans `NOTES-VERSIONS.md` : un bloc **English**, puis un bloc
+- [x] **Étape 1 : les notes.** Une section 0.9.0 dans `NOTES-VERSIONS.md` : un bloc **English**, puis un bloc
   **Français**, au « vous ». Commit et push.
 - [ ] **Étape 2 : le clone de publication.**
   - `git worktree add --detach .superpowers/wt-publication-0.9.0 main`.

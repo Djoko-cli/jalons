@@ -1,5 +1,21 @@
 # Notes de version / Release notes
 
+## 0.9.0
+
+### English
+
+- **Steps with you on the iPhone:** the iPhone timeline now shows what the Mac shows: the raspberry-pink silhouette at the end of a step with you, the count of steps still with you under a task and with « PHASE N », and for a step with passes its « k/n » and a chevron that shows or hides them, unfolded by themselves for the next step of the highlighted task. The iPhone reads them in fields the Mac adds to what it publishes, by the Mac's own rules, and tests check that both give the same values.
+- **The count says its unit:** « encore 1 étape avec vous », « encore 3 étapes avec vous », on the Mac and the iPhone, as VoiceOver already said: next to a « k/n », it no longer reads as a count of passes. What is counted does not change. When the « PHASE N » line is too narrow for it, the count goes whole under the number.
+- **Older apps keep working:** the new fields are optional and absent when empty; the iPhone app 0.8.0 still reads what a Mac 0.9.0 publishes, its steps flat as before (checked on a real iPhone). The iCloud format and schema do not change.
+- **The chevron of the passes** is easier to touch on the iPhone.
+
+### Français
+
+- **Les étapes avec vous sur l'iPhone :** la frise de l'iPhone montre maintenant ce que montre le Mac : la silhouette rose framboise en fin de ligne d'une étape avec vous, le compte des étapes avec vous qui restent sous une tâche et avec « PHASE N », et pour une étape à passages son « k/n » et un chevron qui les montre ou les cache, dépliés d'eux-mêmes pour l'étape suivante de la tâche mise en avant. L'iPhone les lit dans des champs que le Mac ajoute à ce qu'il publie, par les règles du Mac, et des tests vérifient que les deux donnent les mêmes valeurs.
+- **Le compte dit son unité :** « encore 1 étape avec vous », « encore 3 étapes avec vous », sur le Mac et l'iPhone, comme le disait déjà VoiceOver : à côté d'un « k/n », il ne se lit plus comme un compte de passages. Ce qui est compté ne change pas. Quand la ligne « PHASE N » est trop étroite pour lui, le compte passe entier sous le numéro.
+- **Les anciennes apps continuent de lire :** les nouveaux champs sont facultatifs et absents quand ils sont vides ; l'app 0.8.0 de l'iPhone lit toujours ce que publie un Mac en 0.9.0, ses étapes à plat comme avant (vérifié sur un vrai iPhone). Le format et le schéma iCloud ne changent pas.
+- **Le chevron des passages** se touche plus facilement sur l'iPhone.
+
 ## 0.8.0
 
 ### English
