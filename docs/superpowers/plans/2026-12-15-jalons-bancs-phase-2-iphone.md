@@ -423,7 +423,7 @@ Les règles :
 
 **Fichiers :** `iPhone/Jalons/Fixtures.swift`, `iPhone/captures.sh`, `iPhone/zone-capture.swift` et `README.md`.
 
-- [ ] **Étape 1 : la feuille de l'atelier.** Dans `planDetaille` :
+- [x] **Étape 1 : la feuille de l'atelier.** Dans `planDetaille` :
   - « Monter les fermes » (la tâche suivante) prend
     `[Tracer les gabarits .done, Assembler la ferme d'essai (Djoko) .next marquée, Passage 1 : ferme de rive .done (1),
     Passage 2 : ferme centrale .todo (1), Passage 3 : reprise .deferred (1), Couper les pièces .todo,
@@ -432,12 +432,12 @@ Les règles :
     Passage 2 : poutre finale .todo (0)]`, avec le compte `0/3`.
   - Attendu : « encore 2 avec vous » sur la phase 2 et « encore 1 avec vous » sous chacune des deux tâches ; « 1/2 » et
     passages dépliés d'office pour la ferme ; « 0/2 » et passages repliés pour la poutre.
-- [ ] **Étape 2 : le framboise mesuré.**
+- [x] **Étape 2 : le framboise mesuré.**
   - `zone-capture` imprime `orange=N framboise=K ecart=M`, l'écart toujours en dernier pour que `captures.sh` le lise
     sans changement.
   - Un pixel est framboise quand r ≥ 180, g ≤ 150, 80 ≤ b ≤ 200 et r − g ≥ 90. Cela couvre `#E3367F` et `#FF5C9D`, et
     écarte le violet et l'orange du système.
-- [ ] **Étape 3 : les attendus.** Pour `complet/atelier` :
+- [x] **Étape 3 : les attendus.** Pour `complet/atelier` :
   - attendus : « encore 2 avec vous », « encore 1 avec vous », « 1/2 », « 0/2 » et « ferme centrale », à la place
     d'« Assembler une ferme » ;
   - refusé : « poutre d'essai », puisque ces passages sont repliés.
@@ -446,11 +446,11 @@ Les règles :
     mesure ;
   - le framboise vaut 0 à gauche de « Assembler la ferme », dans la zone du glyphe ;
   - le framboise vaut 0 sur la ligne violette « Relire la charpente » (témoin).
-- [ ] **Étape 4 : les captures.** Simulateur arrêté au départ :
+- [x] **Étape 4 : les captures.** Simulateur arrêté au départ :
   - `bash iPhone/captures.sh <dossier neuf> complet@feuille-da6244ca7c59d863@atelier complet@feuille-c9b8317482cf7f70@verger`,
     puis la même commande avec `--sombre` ;
   - tous les contrôles passent, et chaque image est regardée.
-- [ ] **Étape 5 : README et commit.** Les sections « Jalons on the iPhone » et « Jalons sur l'iPhone » disent que
+- [x] **Étape 5 : README et commit.** Les sections « Jalons on the iPhone » et « Jalons sur l'iPhone » disent que
   l'iPhone montre les mêmes marques, comptes et passages. Puis commit.
 
 ### Tâche 7 : relecture du prototype (agent neuf, Sonnet)

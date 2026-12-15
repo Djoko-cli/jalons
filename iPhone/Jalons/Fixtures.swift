@@ -251,12 +251,22 @@ enum Fixtures {
         return PlanSnapshot(
             name: "plan-2", title: "Second plan", copyName: "copie-essai", checked: 2, total: 5, deferred: 1,
             tasks: [tache("Poser les poutres maîtresses et les chevrons de l'atelier d'essai", .done, compte: "2/2"),
-                    tache("Monter les fermes", .inProgress, suivante: true, compte: "1/3", etapes: [
+                    // Les bancs (phase 2) : une étape avec vous à passages, dépliés d'office (elle est l'étape suivante),
+                    // une étape sans marque à passages, repliés (« 0/2 » gris), et une tâche à passages repliés.
+                    tache("Monter les fermes", .inProgress, suivante: true, compte: "2/7 · 2 reportées", etapes: [
                         StepSnapshot(label: "Tracer les gabarits", state: .done),
-                        StepSnapshot(label: "Couper les pièces", state: .next),
-                        StepSnapshot(label: "Assembler une ferme", state: .todo),
+                        StepSnapshot(label: "Assembler la ferme d'essai (Djoko)", state: .next, withYou: true),
+                        StepSnapshot(label: "Passage 1 : ferme de rive", state: .done, passageOf: 1),
+                        StepSnapshot(label: "Passage 2 : ferme centrale", state: .todo, passageOf: 1),
+                        StepSnapshot(label: "Passage 3 : reprise", state: .deferred, passageOf: 1),
+                        StepSnapshot(label: "Couper les pièces", state: .todo),
+                        StepSnapshot(label: "Passage 1 : montants", state: .todo, passageOf: 5),
+                        StepSnapshot(label: "Passage 2 : traverses", state: .todo, passageOf: 5),
                         StepSnapshot(label: "Vernir plus tard", state: .deferred)]),
-                    tache("Poser le faîtage", .todo, compte: "0/1", etapes: [StepSnapshot(label: "Fixer la poutre faîtière", state: .todo)]),
+                    tache("Poser le faîtage", .todo, compte: "0/3", etapes: [
+                        StepSnapshot(label: "Fixer la poutre faîtière (Djoko)", state: .todo, withYou: true),
+                        StepSnapshot(label: "Passage 1 : poutre d'essai", state: .todo, passageOf: 0),
+                        StepSnapshot(label: "Passage 2 : poutre finale", state: .todo, passageOf: 0)]),
                     tache("Traiter le bois", .deferred)],
             waits: attentes)
     }
