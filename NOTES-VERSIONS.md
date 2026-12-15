@@ -1,5 +1,25 @@
 # Notes de version / Release notes
 
+## 0.8.0
+
+### English
+
+- **Steps with you:** a plan step whose box carries « (Djoko) » (followed by « ) », « , » or a space, anywhere in its text) shows a raspberry-pink silhouette at the end of its line in the timeline. Its state glyph and its text do not change. Benches, gestures and decisions count the same.
+- **What is left with you:** a task shows « encore N avec vous » under its title, and a phase after its number: N counts the marked steps neither done nor deferred. Nothing shows when none is left, nor on a checked phase.
+- **The passes of a bench:** boxes indented under a step are its passes. The step shows « k/n » (passes done over passes not deferred) and its own chevron, which shows or hides them; they unfold by themselves for the next step of the highlighted task. VoiceOver says « 3 passages faits sur 6 ». Passes stay steps: no counter, pie or progress changes value.
+- **Raspberry pink:** a sixth colour, shared by the Mac and the iPhone, with its dark and increased-contrast variants. It never colours a state glyph, a text or a background: violet keeps the waits.
+- **How to write it:** the README describes the convention (the « (Djoko) » marker after the step number, one indented box per pass, a pass added on the way written under its step with its conditions and verdict, a failed pass deferred with `- [-]`).
+- **The iPhone app** is 0.8.0 too, unchanged: it will show the steps with you in a next version.
+
+### Français
+
+- **Les étapes avec vous :** une étape de plan dont la case porte « (Djoko) » (suivi de « ) », « , » ou d'une espace, où que ce soit dans son texte) montre une silhouette rose framboise en fin de ligne sur la frise. Son glyphe d'état et son texte ne changent pas. Bancs, gestes et décisions comptent pareil.
+- **Ce qui reste avec vous :** une tâche montre « encore N avec vous » sous son titre, et une phase après son numéro : N compte les étapes marquées ni faites ni reportées. Rien ne s'affiche quand il n'en reste aucune, ni sur une phase cochée.
+- **Les passages d'un banc :** les cases en retrait sous une étape sont ses passages. L'étape montre « k/n » (passages faits sur passages non reportés) et son propre chevron, qui les montre ou les cache ; ils se déplient d'eux-mêmes pour l'étape suivante de la tâche mise en avant. VoiceOver dit « 3 passages faits sur 6 ». Les passages restent des étapes : aucun compteur, camembert ni avancement ne change de valeur.
+- **Le rose framboise :** une sixième teinte, commune au Mac et à l'iPhone, avec ses variantes sombre et à contraste accru. Elle ne colore jamais un glyphe d'état, un texte ni un fond : le violet garde les attentes.
+- **Comment l'écrire :** le README décrit la convention (le marqueur « (Djoko) » après le numéro de l'étape, une case en retrait par passage, un passage ajouté en route écrit sous son étape avec ses conditions et son verdict, un passage raté reporté en `- [-]`).
+- **L'app de l'iPhone** passe aussi en 0.8.0, sans changement : elle montrera les étapes avec vous dans une prochaine version.
+
 ## 0.7.0
 
 ### English

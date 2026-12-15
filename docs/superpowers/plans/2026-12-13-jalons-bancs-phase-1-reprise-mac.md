@@ -121,9 +121,11 @@ prototype, `~/Dev/jalons/.superpowers/bancs/`, reste la référence des preuves 
 - [x] **Étape 2 (Djoko) : le numéro.** Question : a) 0.8.0 pour le Mac et l'iPhone, b) 0.8.0 pour le Mac seul,
   c) autre.
   Réponse de Djoko (13/12) : 0.8.0 pour le Mac et l'iPhone.
-- [ ] **Étape 3 : les numéros.** `git grep -n -F '0.7.0'` dans tout le dépôt, chaque occurrence classée : à monter,
+- [x] **Étape 3 : les numéros.** `git grep -n -F '0.7.0'` dans tout le dépôt, chaque occurrence classée : à monter,
   historique à garder, autre composant. Tests de l'Info.plist compris.
-- [ ] **Étape 4 : notes et README** : section de la version dans `NOTES-VERSIONS.md`, bloc **English** puis bloc
+  15/12 : à monter `iPhone/project.yml:22` et `scripts/build-app.sh:10` ; historique, un commentaire de
+  `build-app.sh:29`, les docs et les notes ; aucun test ne fige le numéro.
+- [x] **Étape 4 : notes et README** : section de la version dans `NOTES-VERSIONS.md`, bloc **English** puis bloc
   **Français**, au « vous ». Commit, push.
 - [ ] **Étape 5 : clone de publication**, `git worktree add --detach .superpowers/wt-publication-<version> main`,
   `garde.local.txt` et `iPhone/Config/Local.xcconfig` copiés par `cp -p`, tests du clone, puis la répétition
