@@ -127,17 +127,20 @@ prototype, `~/Dev/jalons/.superpowers/bancs/`, reste la référence des preuves 
   `build-app.sh:29`, les docs et les notes ; aucun test ne fige le numéro.
 - [x] **Étape 4 : notes et README** : section de la version dans `NOTES-VERSIONS.md`, bloc **English** puis bloc
   **Français**, au « vous ». Commit, push.
-- [ ] **Étape 5 : clone de publication**, `git worktree add --detach .superpowers/wt-publication-<version> main`,
+- [x] **Étape 5 : clone de publication**, `git worktree add --detach .superpowers/wt-publication-<version> main`,
   `garde.local.txt` et `iPhone/Config/Local.xcconfig` copiés par `cp -p`, tests du clone, puis la répétition
   `NOTARISER=0 bash scripts/publier.sh --repetition <version>`.
-- [ ] **Étape 6 (Djoko) : publication notarisée et installation**, session déverrouillée : `bash scripts/publier.sh
+- [x] **Étape 6 (Djoko) : publication notarisée et installation**, session déverrouillée : `bash scripts/publier.sh
   <version>`, installation sur le Mac (la frise de la refonte se relit dans la vraie app), l'iPhone selon l'étape 2.
-- [ ] **Étape 7 (Djoko) : GitHub**, sur son « oui » seulement : étiquette `v<version>`, page de la version (notes en
+  15/12 : clone à `306cd3a`, tests verts (951 Swift, Python 105, iPhone code 0), répétition code 0, notarisation acceptée, app agrafée et acceptée par Gatekeeper. Installée sur le Mac (0.7.0 mise de côté dans `~/Library/Caches/jalons-build/installee-avant-0.8.0`), capture de la frise de la refonte par l'app installée lue. iPhone : premier essai refusé (iPhone verrouillé), repris après déverrouillage par Djoko : numéro de compilation installé égal à l'attendu.
+- [x] **Étape 7 (Djoko) : GitHub**, sur son « oui » seulement : étiquette `v<version>`, page de la version (notes en
   anglais puis en français, archive, `SHA256SUMS`).
+  « Oui » de Djoko le 15/12 : étiquette `v0.8.0` sur `306cd3a`, page « Jalons 0.8.0 » avec l'archive et `SHA256SUMS` (empreinte vérifiée), notes en anglais puis en français.
 
 ### Tâche 6 : clôture (plans-djoko, règle 20)
 
-- [ ] **Étape 1** : case cochée et contrôle Jalons (Tâche 5, étape 1), relus ; bouton de Djoko donné.
+- [x] **Étape 1** : case cochée et contrôle Jalons (Tâche 5, étape 1), relus ; bouton de Djoko donné.
+  Faits le 15/12 (`d3bfb17`) : frise de la spec à 50 %, « Phase 1 : Terminée », barre des menus « Phase 2 · 0 % », sans triangle.
 - [ ] **Étape 2** : inventaire de l'arbre ignoré de `wt-bancs`, `wt-bancs-main` et du clone de publication
   (`git status --porcelain --ignored`) ; chaque fichier absent de la destination est copié sans écraser (`cp -pn`),
   prouvé par `diff -rq`.
