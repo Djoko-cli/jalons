@@ -167,6 +167,10 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 - État au 09/12/2026 : prototype de la phase 1 relu par un agent neuf et passé au banc avec Djoko (branche `bancs`,
   tête `83b9674`, suite complète verte). Restent la reprise sur `main` après la 0.7.0, en quelques commits clairs, et la
   relecture finale par Opus.
+- État au 15/12/2026 : phase 1 reprise sur `main` (`d45184b` à `a4424e6`, plan
+  `2026-12-13-jalons-bancs-phase-1-reprise-mac.md`), textes au « vous », relecture finale par Opus prête, banc conforme
+  sur la frise réelle de la refonte d'un autre dépôt ; elle sort dans la 0.8.0 (Mac et iPhone, décision de Djoko du
+  13/12/2026).
 
 ## Risques
 
@@ -203,7 +207,7 @@ convention entre dans le README (anglais puis français), section « Ce qu'elle 
 
 ## Feuille de route
 
-- [ ] Phase 1 : le Mac, étapes avec toi et passages sur la frise
+- [x] Phase 1 : le Mac, étapes avec toi et passages sur la frise
 - [ ] Phase 2 : l'iPhone, après la 0.7.0
 
 L'ordre tient contre les dépendances : la phase 2 lit les règles de la phase 1 (`JalonsCore`) et attend la 0.7.0, qui
