@@ -518,15 +518,15 @@ Les règles :
 
 - [x] **Étape 1 : les notes.** Une section 0.9.0 dans `NOTES-VERSIONS.md` : un bloc **English**, puis un bloc
   **Français**, au « vous ». Commit et push.
-- [ ] **Étape 2 : le clone de publication.**
+- [x] **Étape 2 : le clone de publication.**
   - `git worktree add --detach .superpowers/wt-publication-0.9.0 main`.
   - `garde.local.txt` et `iPhone/Config/Local.xcconfig` copiés par `cp -p`.
   - Les tests du clone, puis la répétition.
-- [ ] **Étape 3 (Djoko) : publication et installation.**
+- [x] **Étape 3 (Djoko) : publication et installation.**
   - `bash scripts/publier.sh 0.9.0`, session déverrouillée.
   - `installer-0.9.0.sh` remplace la candidate, mise de côté.
   - L'iPhone se réinstalle par `construire.sh` depuis le clone ; le numéro de compilation installé égale l'attendu.
-- [ ] **Étape 4 (Djoko) : GitHub, sur son « oui » seulement.**
+- [x] **Étape 4 (Djoko) : GitHub, sur son « oui » seulement.**
   - L'étiquette `v0.9.0`.
   - La page de la version, avec l'archive, `SHA256SUMS` et les notes, en anglais puis en français.
   - Puis l'annonce de la fin des bancs.
