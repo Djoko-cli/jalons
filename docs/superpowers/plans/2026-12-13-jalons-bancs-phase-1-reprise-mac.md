@@ -95,27 +95,32 @@ prototype, `~/Dev/jalons/.superpowers/bancs/`, reste la référence des preuves 
 - [x] **Étape 1 : la fiche**, dans l'espace du plan : révision figée (la tête de `bancs-main`), diff `main..bancs-main`,
   spec § 1 à 5, la règle du vouvoiement, la recherche des appelants de chaque fonction modifiée, les anti-buts de la spec.
   Rapport dans `relecture-finale.md`.
-- [ ] **Étape 2 : les constats** sont triés : ceux qui changent un comportement se corrigent (par le contrôleur, ou par
+- [x] **Étape 2 : les constats** sont triés : ceux qui changent un comportement se corrigent (par le contrôleur, ou par
   un agent neuf pour une correction bornée), puis suite complète ; les détails se notent.
+  Relecture du 13/12 (Opus, 23 tours, 2,84 M jetons relus mesurés pour 3 à 4 M estimés) : prête, 0 important, 1 mineur, 2 détails (`.superpowers/bancs-main/relecture-finale.md`). Mineur corrigé : « nommez chaque plan » au README français (`cec58c8`, phrase déjà sur `main`). Détails notés, sans correctif : la formule « ne colore jamais le texte » du README, et le compte rose d'une phase qui compte des cases hors tâche que la frise ne montre pas (conforme à la spec).
 
 ### Tâche 4 : banc court avec Djoko sur une frise réelle
 
-- [ ] **Étape 1 : l'app de banc.** `scripts/build-app.sh --sortie ~/Library/Caches/jalons-build/bancs-main-<rev>
+- [x] **Étape 1 : l'app de banc.** `scripts/build-app.sh --sortie ~/Library/Caches/jalons-build/bancs-main-<rev>
   --identifiant io.github.djoko-cli.jalons.banc` depuis la copie, puis
   `bash .superpowers/bancs/outils/banc-direct.sh lancer <app> <spec de la refonte> <fichier PID> reelles`.
-- [ ] **Étape 2 (Djoko) : la frise de la refonte.** Question à alternatives : sur la phase 6, la Tâche 10 montre-t-elle
+  `Jalons-banc.app` (identifiant `io.github.djoko-cli.jalons.banc`), construite à `7c98b7f`, code 0.
+- [x] **Étape 2 (Djoko) : la frise de la refonte.** Question à alternatives : sur la phase 6, la Tâche 10 montre-t-elle
   a) la silhouette rose sur ses étapes marquées et « encore N avec vous » sous son titre, au bon compte, b) autre chose
   (dire quoi). Le compte attendu se lit dans le plan, en lecture seule, avant la question.
-- [ ] **Étape 3 (Djoko) : les passages**, sur la feuille inventée du prototype (`.superpowers/bancs/banc-*`) : le
+  13/12, 22 h 47 : « pas de frise » (la fenêtre de l'app de banc n'est pas venue sous les yeux de Djoko ; l'app tournait, fenêtres déplacées au journal). Repris le 15/12 à 13 h 59 par une capture `-snapshotDir` du même binaire (`frise.png` 360 × 1 875 points, frise entière) envoyée à Djoko : Tâche 10 à 5/9, silhouettes sur les étapes 1 à 8, « encore 3 avec vous » sous la tâche et sur la phase 6. Verdict de Djoko : conforme.
+- [-] **Étape 3 (Djoko) : les passages**, sur la feuille inventée du prototype (`.superpowers/bancs/banc-*`) : le
   chevron déplie, « k/n » suit les cases. Puis l'app de banc s'arrête par son PID.
+  Reportée : la logique des passages est celle du prototype passé au banc le 09/12 (diff identique au « vous » près, relecture finale), et le plan réel n'en a aucun. L'app de banc est arrêtée par son PID.
 
 ### Tâche 5 : report sur `main`, version et publication
 
 - [ ] **Étape 1 : report.** Depuis `~/Dev/jalons` : `git merge --ff-only bancs-main` (après un `git rebase main` dans la
   copie si `main` a bougé, suite relancée), push. Case « Phase 1 » de la spec cochée, statut du backlog posé, contrôle
   Jalons (`frise.png` non vide, `barre-des-menus.png` lue).
-- [ ] **Étape 2 (Djoko) : le numéro.** Question : a) 0.8.0 pour le Mac et l'iPhone, b) 0.8.0 pour le Mac seul,
+- [x] **Étape 2 (Djoko) : le numéro.** Question : a) 0.8.0 pour le Mac et l'iPhone, b) 0.8.0 pour le Mac seul,
   c) autre.
+  Réponse de Djoko (13/12) : 0.8.0 pour le Mac et l'iPhone.
 - [ ] **Étape 3 : les numéros.** `git grep -n -F '0.7.0'` dans tout le dépôt, chaque occurrence classée : à monter,
   historique à garder, autre composant. Tests de l'Info.plist compris.
 - [ ] **Étape 4 : notes et README** : section de la version dans `NOTES-VERSIONS.md`, bloc **English** puis bloc
