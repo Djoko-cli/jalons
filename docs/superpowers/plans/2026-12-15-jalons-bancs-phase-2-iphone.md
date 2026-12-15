@@ -533,14 +533,14 @@ Les règles :
 
 ### Tâche 11 : clôture (plans-djoko, règle 20)
 
-- [ ] **Étape 1 : la case et Jalons.** La case et le contrôle Jalons de la Tâche 9 sont relus, et le bouton est donné à
+- [x] **Étape 1 : la case et Jalons.** La case et le contrôle Jalons de la Tâche 9 sont relus, et le bouton est donné à
   Djoko : `open -g -a Jalons "$HOME/Dev/jalons/docs/superpowers/specs/2026-12-09-jalons-bancs-design.md"`.
-- [ ] **Étape 2 : l'inventaire.**
+- [x] **Étape 2 : l'inventaire.**
   - L'arbre ignoré de `wt-bancs-iphone`, de `wt-publication-0.9.0` et des copies de relecture est inventorié par
     `git status --porcelain --ignored`.
   - Les produits `build/publication/0.9.0`, `0.9.0-candidate-1` et `build/repetition/0.9.0` sont copiés dans
     `~/Dev/jalons/build/` par `cp -pRn`, prouvé par `diff -rq`.
-- [ ] **Étape 3 (Djoko) : une seule question** pour la copie, le retrait des copies de travail et la suppression de
+- [x] **Étape 3 (Djoko) : une seule question** pour la copie, le retrait des copies de travail et la suppression de
   l'espace du plan (corbeille). La branche `bancs-iphone` est gardée.
 - [ ] **Étape 4 : les retraits**, chacun dans un appel à part ; l'espace du plan, à son chemin exact, dans un appel à
   lui. Puis le bilan :
