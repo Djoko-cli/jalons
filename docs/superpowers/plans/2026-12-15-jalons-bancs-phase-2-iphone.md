@@ -500,7 +500,7 @@ Les règles :
 
 ### Tâche 9 : relecture finale (Opus) et report sur `main`
 
-- [ ] **Étape 1 : la fiche.** Elle donne :
+- [x] **Étape 1 : la fiche.** Elle donne :
   - la révision figée, la tête de `bancs-iphone`, et la copie détachée du relecteur ;
   - la spec, les décisions et le rapport de la Tâche 7 ;
   - les appelants de chaque fonction modifiée ;

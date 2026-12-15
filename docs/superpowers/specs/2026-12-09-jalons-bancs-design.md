@@ -46,7 +46,7 @@ Les exigences sont **supposées** tenues jusqu'à leur mesure, faite dans la pha
 | Rien ne bouge | Pourcentages, compteurs et camemberts identiques avant et après, sur les mêmes plans | Phase 1, captures `-snapshotDir` avant et après |
 | Rose lisible | La silhouette et le compte se distinguent du violet des attentes, en apparence claire et sombre, à 280 points de large | Phase 1, captures claires et sombres, regard de Djoko |
 | Passages | Le chevron d'une étape à passages les déplie ; « k/n » suit leurs cases ; un passage ajouté au plan paraît dans la seconde | Phase 1, banc |
-| iPhone | Mêmes marques, même compte, même dépli qu'au Mac ; l'app 0.7.0 lit toujours l'instantané | Phase 2, captures côte à côte |
+| iPhone | Mêmes marques, même compte, même dépli qu'au Mac ; l'app 0.8.0 lit toujours l'instantané | Phase 2, captures côte à côte |
 
 **Mesuré en phase 1** (prototype de la branche `bancs`, banc avec Djoko du 09/12/2026, app de banc à part) : repère,
 compte et passages tenus sur une feuille inventée et sur la frise réelle de « Jalons sur l'iPhone » ; un passage ajouté
@@ -130,7 +130,7 @@ est la proposition du concepteur, validée avec cette spec.
 
 ### 3. Le compte rose
 
-- « encore N avec vous » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape
+- « encore N étapes avec vous » compte les étapes marquées ni cochées ni reportées (choix de Djoko, 09/12/2026). Une étape
   compte une fois, ses passages non ; une étape dont seul un passage porte le marqueur compte aussi. L'étiquette est le
   choix de Djoko au banc du même jour : « N avec vous » se lisait « un banc avec vous », sans dire qu'il reste à faire.
   Au banc de la phase 2 (15/12/2026), « encore 1 avec vous » à côté de « 4/6 » s'est lu comme un compte de passages

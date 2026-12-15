@@ -36,9 +36,10 @@ public struct NumeroDePhase: View {
                     numeroTexte
                     CompteAvecVous(reste).fixedSize()
                 }
+                // Le repli peut encore passer à la ligne (grandes tailles de texte) : ni fixedSize ni débordement.
                 VStack(alignment: .leading, spacing: 1) {
                     numeroTexte
-                    CompteAvecVous(reste).fixedSize()
+                    CompteAvecVous(reste)
                 }
             }
         } else {
