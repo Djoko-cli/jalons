@@ -455,7 +455,7 @@ Les règles :
 
 ### Tâche 7 : relecture du prototype (agent neuf, Sonnet)
 
-- [ ] **Étape 1 : la fiche**, dans l'espace du plan. Elle donne :
+- [x] **Étape 1 : la fiche**, dans l'espace du plan. Elle donne :
   - la révision figée, la tête de `bancs-iphone`, avec le diff `main..bancs-iphone` ;
   - la spec (§ 1 à 4 et 6, anti-buts) et les décisions D1 à D4 ;
   - les appelants de `SnapshotBuilder.task`, de `Lecture.frise` et des `init` de `StepSnapshot`, de `EtapeAffichee` et
@@ -467,7 +467,7 @@ Les règles :
 
 ### Tâche 8 : banc avec Djoko (candidate du Mac, iPhone réel)
 
-- [ ] **Étape 1 (Djoko) : le numéro.** Question : a) 0.9.0 pour le Mac et l'iPhone, b) 0.9.0 pour le Mac seul,
+- [x] **Étape 1 (Djoko) : le numéro.** Question : a) 0.9.0 pour le Mac et l'iPhone, b) 0.9.0 pour le Mac seul,
   c) autre.
 - [ ] **Étape 2 : les numéros, dans la branche.**
   - `git grep -n -F '0.8.0'` : chaque occurrence est classée à monter, historique à garder, ou autre composant.

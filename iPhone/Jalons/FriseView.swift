@@ -426,7 +426,7 @@ private struct EtapeView: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(deplie.wrappedValue ? 90 : 0))
-                        .frame(minWidth: 32, minHeight: 24)
+                        .frame(minWidth: 44, minHeight: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

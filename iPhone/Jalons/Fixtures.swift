@@ -249,7 +249,9 @@ enum Fixtures {
             TaskSnapshot(label: libelle, state: etat, count: compte, isNext: suivante, steps: etapes)
         }
         return PlanSnapshot(
-            name: "plan-2", title: "Second plan", copyName: "copie-essai", checked: 2, total: 5, deferred: 1,
+            // Les totaux accordés aux tâches, comme dans un vrai instantané : 2/2, 2/7 et 2 reportées, 0/3, et la tâche
+            // reportée (une case).
+            name: "plan-2", title: "Second plan", copyName: "copie-essai", checked: 4, total: 12, deferred: 3,
             tasks: [tache("Poser les poutres maîtresses et les chevrons de l'atelier d'essai", .done, compte: "2/2"),
                     // Les bancs (phase 2) : une étape avec vous à passages, dépliés d'office (elle est l'étape suivante),
                     // une étape sans marque à passages, repliés (« 0/2 » gris), et une tâche à passages repliés.

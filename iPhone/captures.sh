@@ -106,9 +106,10 @@ attendus() {
 }
 refuses() {
   case "$1" in
-    # Passages repliés (phase 2 des bancs) : ceux d'une étape sans marque de la tâche suivante (« 0/2 » gris), et ceux
-    # d'une tâche qui n'est pas la suivante.
-    complet/atelier|complet/atelier/pied) echo "montants|poutre d'essai" ;;
+    # Passages repliés (phase 2 des bancs) : ceux de « Couper les pièces », étape sans marque de la tâche suivante, dans
+    # la capture où ses témoins positifs (« Couper les pièces », « 0/2 ») se lisent. Les passages de « Poser le faîtage »
+    # ne se refusent pas : sa tâche est repliée, le refus ne pourrait pas échouer (règle prouvée par les tests unitaires).
+    complet/atelier/pied) echo "montants" ;;
     complet) echo "iCloud injoignable|Deux Mac publient|Connectez-vous|Lecture d'iCloud" ;;
     deux-mac) echo "iCloud injoignable|Connectez-vous" ;;
     ancienne) echo "iCloud injoignable|Deux Mac publient" ;;
