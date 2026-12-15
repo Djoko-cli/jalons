@@ -542,7 +542,7 @@ Les règles :
     `~/Dev/jalons/build/` par `cp -pRn`, prouvé par `diff -rq`.
 - [x] **Étape 3 (Djoko) : une seule question** pour la copie, le retrait des copies de travail et la suppression de
   l'espace du plan (corbeille). La branche `bancs-iphone` est gardée.
-- [ ] **Étape 4 : les retraits**, chacun dans un appel à part ; l'espace du plan, à son chemin exact, dans un appel à
+- [x] **Étape 4 : les retraits**, chacun dans un appel à part ; l'espace du plan, à son chemin exact, dans un appel à
   lui. Puis le bilan :
   - les observations de la session ;
   - les coûts mesurés des agents, à côté des estimés ;
