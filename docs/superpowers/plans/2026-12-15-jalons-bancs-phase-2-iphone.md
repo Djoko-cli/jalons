@@ -27,7 +27,8 @@ la version 0.9.0 sort.
 **Spec :** `docs/superpowers/specs/2026-12-09-jalons-bancs-design.md`, § 1 à 4 et 6, « Anti-buts », « Propriétés
 perçues » (ligne « iPhone »), « Feuille de route », case « Phase 2 ».
 
-**Validation :** à valider par Djoko : D1, D6 (section « Décisions »).
+**Validation :** D1 et D6 tranchés par le rédacteur le 15/12/2026 : ce sont des choix de construction, que les règles de
+Djoko et la spec règlent. Restent à Djoko le numéro de version (Tâche 8), les gestes du banc et la publication.
 
 **Copie de travail :** `~/Dev/jalons/.superpowers/wt-bancs-iphone`, branche `bancs-iphone`, partie de `main`. La
 session d'exécution s'ouvre sur `~/Dev/jalons`, sans worktree de l'app : `garde.local.txt` et
@@ -80,7 +81,7 @@ journaux, fiches, rapports), ignoré par git.
 
 ## Décisions
 
-- **D1, le compte hors tâche (à valider par Djoko).**
+- **D1, le compte hors tâche.**
   - Le manque : la spec, § 6, ne fait gagner des champs qu'à `StepSnapshot`. Or, sur le Mac, le compte d'une phase
     compte aussi les cases hors tâche de ses plans (§ 3), que l'instantané ne porte pas.
   - Proposition : `PlanSnapshot.looseWithYou: Int?`, les étapes avec vous hors tâche qui restent, calculées par
@@ -88,7 +89,7 @@ journaux, fiches, rapports), ignoré par git.
     ses tâches.
   - Aucun plan réel n'en a aujourd'hui : la règle ne change rien de visible, mais elle garde « même compte » vrai.
   - Variante écartée : aucun champ, et la spec dit que l'iPhone ne compte pas les cases hors tâche.
-  - Une fois validée, D1 s'écrit dans la spec au commit de la Tâche 2.
+  - D1 s'écrit dans la spec au commit de la Tâche 2.
 - **D2, les champs.**
   - `withYou: Bool?` vaut `true` sur l'étape d'un groupe avec vous (sa case ou un de ses passages porte le marqueur), et
     nil partout ailleurs, passages compris. Jamais `false` : le JSON d'une étape sans marque reste celui d'avant.
@@ -102,10 +103,8 @@ journaux, fiches, rapports), ignoré par git.
   les emploient.
 - **D5, la version :** 0.9.0 pour le Mac et l'iPhone, proposée. Le numéro se fixe avec Djoko à la Tâche 8, avant la
   candidate.
-- **D6, la voie (à choisir par Djoko).**
-  - Recommandée : le contrôleur exécute lui-même, un agent neuf Sonnet relit le prototype (Tâche 7), puis Opus fait la
-    relecture finale (Tâche 9).
-  - Variante légère : la relecture finale seule.
+- **D6, la voie :** la voie courte de CLAUDE.md, pour un changement borné. Le contrôleur exécute lui-même, un agent
+  neuf Sonnet relit le prototype (Tâche 7), puis Opus fait la relecture finale (Tâche 9).
 
 ## Contraintes globales
 
@@ -175,7 +174,6 @@ Ce qui change depuis la phase 1 (plans-djoko, règle 16) :
 
 - Relecture du prototype (Sonnet, 25 tours) : `cout-agent.py estimer 25` donne 1,96 à 2,36 M jetons relus, diff en sus.
 - Relecture finale (Opus, 30 tours au plus) : 2,35 à 2,83 M estimés ; mesuré en phase 1 : 2,84 M pour 23 tours.
-- La variante légère de D6 économise environ 2 M.
 - Le travail du contrôleur, fait dans sa propre session, n'entre pas dans ces chiffres.
 
 ### Tâche 1 : copie de travail et suite de départ (contrôleur)
@@ -265,7 +263,7 @@ Le plan inventé de cette tâche et de la suivante, `planBancs`, se range dans `
   - `remainingLoose` compte les groupes des seules zones hors tâche.
   - `SnapshotBuilder.task(of:isNext:)` pose les deux champs de chaque étape ; le plan prend `looseWithYou` quand
     `remainingLoose` dépasse 0. Même filtre : vert.
-- [ ] **Étape 4 : spec et commit.** La spec, § 6, nomme les champs (D2) et, si Djoko l'a validée, D1. Commit du code,
+- [ ] **Étape 4 : spec et commit.** La spec, § 6, nomme les champs (D2) et le compte hors tâche (D1). Commit du code,
   des tests et de la spec ; `git diff --stat` vide ensuite.
 - [ ] **Étape 5 : mutations**, sur le travail commité. Chacune est posée (le `git diff` n'est pas vide), lancée par
   `swift test --filter` borné de l'extérieur, puis défaite (`git checkout --`, `git diff --stat` vide) :
@@ -455,7 +453,7 @@ Les règles :
 - [ ] **Étape 5 : README et commit.** Les sections « Jalons on the iPhone » et « Jalons sur l'iPhone » disent que
   l'iPhone montre les mêmes marques, comptes et passages. Puis commit.
 
-### Tâche 7 : relecture du prototype (agent neuf, Sonnet ; sautée dans la variante légère)
+### Tâche 7 : relecture du prototype (agent neuf, Sonnet)
 
 - [ ] **Étape 1 : la fiche**, dans l'espace du plan. Elle donne :
   - la révision figée, la tête de `bancs-iphone`, avec le diff `main..bancs-iphone` ;
