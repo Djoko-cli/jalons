@@ -339,7 +339,7 @@ Les règles :
     case. C'est une garde, prouvée par M6.
 - [x] **Étape 3 : vert.** Même filtre, puis la suite de `JalonsCoreTests`.
 - [x] **Étape 4 : commit** ; `git diff --stat` vide ensuite.
-- [ ] **Étape 5 : mutations**, sur le travail commité, posées, lancées et défaites comme à la Tâche 2 :
+- [x] **Étape 5 : mutations**, sur le travail commité, posées, lancées et défaites comme à la Tâche 2 :
   - M4, une étape `.deferred` comptée ouverte : `theRemainingCountReadsTheMarkedOpenSteps` doit échouer ;
   - M5, une phase `.done` qui compte quand même : `aCheckedPhaseCountsNothingButItsTasksKeepTheirs` doit échouer ;
   - M6, tout `passageOf` positif accepté : `aStrayPassageRankLeavesAnOrdinaryStep` doit échouer ;
@@ -363,7 +363,7 @@ Les règles :
   - `comptePassages` vaut nil quand aucun passage n'est compté ;
   - `clePassages` vaut `Presentation.passagesKey(taskKey: cle, rank: rang)`.
 
-- [ ] **Étape 1 : les tests.**
+- [x] **Étape 1 : les tests.**
   - `anOldSnapshotShowsTheStepsAsBefore` : un instantané sans champs garde ses étapes à plat (égales à
     `EtapeAffichee(libelle:etat:)`), sans passage, avec 0 pour la tâche et la phase.
   - `aStepShowsItsPassagesAndItsCount` : sur `[Étape 1 .done marquée, P1(0) .done, P2(0) .next, P3(0) .deferred,
@@ -379,7 +379,7 @@ Les règles :
     vaut 0, et ses tâches gardent leur compte.
   - `aPassageKeyIsTheTaskKeyAndTheStepRank` : les clés valent `"\(cle)#0"` et `"\(cle)#1"`, et un passage ajouté au
     premier groupe ne change pas la clé du second.
-- [ ] **Étape 2 : rouge, puis vert**, avec `swift test --filter FriseTests`.
+- [x] **Étape 2 : rouge, puis vert**, avec `swift test --filter FriseTests`.
   - Les champs posés sans être remplis, cinq tests sont rouges.
   - `anOldSnapshotShowsTheStepsAsBefore` est vert dès le départ : c'est une garde, prouvée par M10.
   - Les 22 tests d'avant restent verts.

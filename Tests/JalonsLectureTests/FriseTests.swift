@@ -178,6 +178,100 @@ import Testing
         #expect(taches.map { $0.etapes.count } == [2, 1, 0])
     }
 
+    // MARK: - Étapes avec vous et passages (phase 2 des bancs)
+
+    /// Une case publiée par un Mac qui pose les champs des bancs : la marque, et pour un passage le rang de son étape.
+    func caseBanc(_ libelle: String, _ etat: StepState = .todo, avecVous: Bool = false, de rang: Int? = nil) -> StepSnapshot {
+        StepSnapshot(label: libelle, state: etat, withYou: avecVous ? true : nil, passageOf: rang)
+    }
+
+    func premiereTache(_ f: Frise) throws -> TacheAffichee {
+        try #require(try premierePhase(f).plans.first?.taches.first)
+    }
+
+    /// Garde verte dès le départ, prouvée par M10 : l'instantané d'un Mac qui précède les champs garde ses étapes à plat,
+    /// telles qu'avant, sans passage ni compte.
+    @Test func anOldSnapshotShowsTheStepsAsBefore() throws {
+        let f = frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
+            tache("Suivante", .inProgress, suivante: true, compte: "1/3",
+                  etapes: [etape("a", .done), etape("b", .next), etape("c")]),
+        ])])]))
+        let t = try premiereTache(f)
+        #expect(t.etapes == [EtapeAffichee(libelle: "a", etat: .done), EtapeAffichee(libelle: "b", etat: .next),
+                             EtapeAffichee(libelle: "c", etat: .todo)])
+        #expect(t.resteAvecVous == 0)
+        #expect(try premierePhase(f).resteAvecVous == 0)
+    }
+
+    @Test func aStepShowsItsPassagesAndItsCount() throws {
+        let t = try premiereTache(frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
+            tache("Banc", .inProgress, suivante: true, compte: "2/5 · 1 reportée", etapes: [
+                caseBanc("Étape 1", .done, avecVous: true), caseBanc("P1", .done, de: 0), caseBanc("P2", .next, de: 0),
+                caseBanc("P3", .deferred, de: 0), caseBanc("Étape 2", .todo, avecVous: true), caseBanc("P4", .todo, de: 4),
+            ]),
+        ])])])))
+        #expect(t.etapes.map(\.libelle) == ["Étape 1", "Étape 2"])
+        #expect(t.etapes.first?.passages.map(\.etat) == [.done, .next, .deferred])
+        #expect(t.etapes.map(\.comptePassages) == ["1/2", "0/1"])
+        #expect(t.etapes.map(\.comptePassagesDit) == ["1 passage fait sur 2", "0 passage fait sur 1"])
+        #expect(t.etapes.map(\.passagesDeplies) == [true, false])
+        #expect(t.etapes.map(\.avecVous) == [true, true])
+        #expect(t.resteAvecVous == 1)
+    }
+
+    @Test func theNextStepAndItsFirstPassageBothCarryTheNextGlyph() throws {
+        let t = try premiereTache(frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
+            tache("Banc", .todo, suivante: true, compte: "0/3", etapes: [
+                caseBanc("Étape", .next, avecVous: true), caseBanc("P1", .todo, de: 0), caseBanc("P2", .todo, de: 0),
+            ]),
+        ])])])))
+        #expect(t.etapes.map(\.etat) == [.next])
+        #expect(t.etapes.first?.passages.map(\.etat) == [.next, .todo])
+    }
+
+    @Test func allDeferredPassagesKeepTheChevronWithoutCount() throws {
+        let t = try premiereTache(frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
+            tache("Banc", .todo, suivante: true, compte: "0/1 · 2 reportées", etapes: [
+                caseBanc("Étape", .next, avecVous: true), caseBanc("PA", .deferred, de: 0),
+                caseBanc("PB", .deferred, de: 0),
+            ]),
+        ])])])))
+        let e = try #require(t.etapes.first)
+        #expect(e.passages.count == 2)
+        #expect(e.comptePassages == nil)
+        #expect(e.comptePassagesDit == nil)
+    }
+
+    /// La phase en cours compte ses tâches et ses cases hors tâche ; la phase cochée ne compte rien sur sa ligne, et ses
+    /// tâches gardent leur compte.
+    @Test func aPhaseAndItsTasksCarryWhatRemainsWithYou() throws {
+        func planAvecVous() -> PlanSnapshot {
+            PlanSnapshot(name: "plan-1", title: "Plan inventé", copyName: nil, checked: 0, total: 1, deferred: 0,
+                         tasks: [tache("Banc", .todo, compte: "0/1", etapes: [caseBanc("Étape", .todo, avecVous: true)])],
+                         waits: [], looseWithYou: 2)
+        }
+        let f = frise(instantane(phases: [phase(1, .done, plans: [planAvecVous()]),
+                                          phase(2, .current, plans: [planAvecVous()])]))
+        #expect(f.phases.map(\.resteAvecVous) == [0, 3])
+        #expect(f.phases.map { $0.plans.flatMap(\.taches).map(\.resteAvecVous) } == [[1], [1]])
+    }
+
+    /// La clé du dépli des passages : la clé de la tâche et le rang de l'étape, que l'ajout d'un passage au-dessus ne
+    /// change pas (comme sur le Mac, jamais un numéro de ligne).
+    @Test func aPassageKeyIsTheTaskKeyAndTheStepRank() throws {
+        func cles(_ etapes: [StepSnapshot]) throws -> (tache: String, passages: [String]) {
+            let t = try premiereTache(frise(instantane(phases: [phase(1, .current, plans: [plan(taches: [
+                tache("Banc", .todo, etapes: etapes),
+            ])])])))
+            return (t.cle, t.etapes.map(\.clePassages))
+        }
+        let avant = try cles([caseBanc("E1"), caseBanc("P1", de: 0), caseBanc("E2"), caseBanc("P2", de: 2)])
+        #expect(avant.passages == ["\(avant.tache)#0", "\(avant.tache)#1"])
+        let apres = try cles([caseBanc("E1"), caseBanc("P1", de: 0), caseBanc("P1 bis", de: 0), caseBanc("E2"),
+                              caseBanc("P2", de: 3)])
+        #expect(apres.passages == avant.passages)
+    }
+
     /// La part d'une tâche, celle de son camembert : étapes faites sur étapes qui ne sont pas reportées, tirée des étapes
     /// de l'instantané, comme sur le Mac (demande de Djoko, 06/12/2026).
     @Test func theShareOfATaskComesFromItsSteps() throws {

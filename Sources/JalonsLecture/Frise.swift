@@ -21,9 +21,23 @@ public struct Renvoi: Sendable, Equatable {
     public var ouvrable: Bool = true
 }
 
+/// Une étape de la frise. Les champs des bancs (phase 2) gardent leur défaut pour une étape sans marque ni passage : un
+/// instantané qui les précède donne les étapes à plat, comme avant.
 public struct EtapeAffichee: Sendable, Equatable {
     public var libelle: String
     public var etat: StepState
+    /// L'étape d'un groupe avec vous : la silhouette rose en fin de ligne, jamais sur un passage.
+    public var avecVous: Bool = false
+    /// Ses passages, en retrait sous elle.
+    public var passages: [EtapeAffichee] = []
+    /// « 1/2 » : passages faits sur passages non reportés ; nil quand aucun n'est compté (le chevron reste).
+    public var comptePassages: String? = nil
+    /// Ce que VoiceOver dit du compte : « 1 passage fait sur 2 ».
+    public var comptePassagesDit: String? = nil
+    /// Les passages se montrent d'office : l'étape suivante de la tâche suivante est dans le groupe.
+    public var passagesDeplies: Bool = false
+    /// La clé du dépli manuel de ses passages : la clé de la tâche et le rang de l'étape ; vide sans passage.
+    public var clePassages: String = ""
 }
 
 public struct TacheAffichee: Sendable, Equatable {
@@ -37,6 +51,8 @@ public struct TacheAffichee: Sendable, Equatable {
     public var cle: String
     /// La part de son camembert quand elle est en cours : `TaskSnapshot.progress`, la règle du Mac.
     public var part: Double
+    /// « encore N avec vous » sous son titre : ses étapes avec vous ni faites ni reportées.
+    public var resteAvecVous: Int = 0
 }
 
 public struct PlanAffiche: Sendable, Equatable {
@@ -65,6 +81,8 @@ public struct PhaseAffichee: Sendable, Equatable, Identifiable {
     public var sessionsQuiAttendent: String?
     public var plans: [PlanAffiche]
     public var plansIllisibles: [String]
+    /// « encore N avec vous » sur la ligne de la phase : rien pour une phase cochée, cases hors tâche comprises.
+    public var resteAvecVous: Int = 0
 }
 
 /// Un plan que l'Activité peut suivre.
@@ -156,15 +174,38 @@ extension Lecture {
                 taches: cles(plan).enumerated().map { index, cle in
                     let tache = plan.tasks[index]
                     return TacheAffichee(libelle: tache.label, etat: tache.state, compte: tache.count, estSuivante: tache.isNext,
-                                  etapes: tache.steps.map { EtapeAffichee(libelle: $0.label, etat: $0.state) },
+                                  etapes: etapes(tache, cle: cle),
                                   depliee: !tache.steps.isEmpty && tache.isNext, cle: cle,
-                                  part: tache.progress)
+                                  part: tache.progress, resteAvecVous: tache.resteAvecVous)
                 })
         }
         return PhaseAffichee(
             id: phase.number, titre: phase.title, etat: phase.state, avancement: phase.progress, sousTitre: phase.subtitle,
             sousTitreAvertit: phase.subtitleIsWarning, depliee: phase.state == .current || !attentes.isEmpty,
             typesAttente: attentes.map(\.kind), sessionsQuiAttendent: Wording.waitingSessions(attentes.count), plans: plans,
-            plansIllisibles: phase.unreadablePlans.map { "Plan illisible : \($0)" })
+            plansIllisibles: phase.unreadablePlans.map { "Plan illisible : \($0)" }, resteAvecVous: phase.resteAvecVous)
+    }
+
+    /// Les étapes d'une tâche, une par groupe, ses passages rangés dedans, par les règles relues dans l'instantané
+    /// (`TaskSnapshot.groupes` et ses jumelles, parité avec le Mac). Un passage qui porte le glyphe « étape suivante »
+    /// prend l'état `.next`. Sans passage, les champs des passages gardent leur défaut : l'étape s'affiche comme avant.
+    private static func etapes(_ tache: TaskSnapshot, cle: String) -> [EtapeAffichee] {
+        tache.groupes.enumerated().compactMap { rang, groupe in
+            guard tache.steps.indices.contains(groupe.etape) else { return nil }
+            let etape = tache.steps[groupe.etape]
+            let suivant = tache.passageSuivant(groupe)
+            let passages = groupe.passages.compactMap { r -> EtapeAffichee? in
+                guard tache.steps.indices.contains(r) else { return nil }
+                return EtapeAffichee(libelle: tache.steps[r].label, etat: r == suivant ? .next : tache.steps[r].state)
+            }
+            let compte = tache.comptePassages(groupe)
+            let estCompte = compte.comptes > 0
+            return EtapeAffichee(
+                libelle: etape.label, etat: etape.state, avecVous: etape.withYou == true, passages: passages,
+                comptePassages: estCompte ? Wording.passageCount(checked: compte.faits, total: compte.comptes) : nil,
+                comptePassagesDit: estCompte ? Wording.passageCountSpoken(checked: compte.faits, total: compte.comptes) : nil,
+                passagesDeplies: !passages.isEmpty && tache.passagesDepliesParDefaut(groupe),
+                clePassages: passages.isEmpty ? "" : Presentation.passagesKey(taskKey: cle, rank: rang))
+        }
     }
 }
