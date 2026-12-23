@@ -8,6 +8,15 @@
 # valeur est trouvée sans tenir compte de la casse ni des accents (perl requis).
 # Toute erreur de lecture refuse, au lieu de laisser passer. Ne jamais contourner
 # (pas de --no-verify).
+# Liste construite à la source (task-observer 0581), seulement dans un dépôt qui la demande par
+# garde.sources.txt (à côté de garde.local.txt, ignoré par git : sinon tout est refusé). Une
+# directive par ligne ; « ~ » vaut $HOME ; lignes vides et commentaires # ignorés :
+#   dossiers <dossier>   les noms de ses sous-dossiers (sauf ceux qui commencent par un point)
+#   specs <motif>        le sujet de chaque spec AAAA-MM-JJ-<sujet>[-design].md des dossiers du motif
+#   sauf <valeur>        une exception
+# Le nom du dépôt et les sujets de ses propres specs (docs/superpowers/specs) sont exclus d'office.
+# Ces valeurs sont cherchées comme mots entiers, sans tenir compte de la casse ni des accents. Une
+# source illisible, une directive inconnue ou une liste vide refusent. Sans le fichier : rien.
 
 export LC_ALL=C   # octets bruts : tr, sed et grep ne butent pas sur un binaire
 export GIT_NO_REPLACE_OBJECTS=1   # objets réels, ceux que git push envoie, pas leurs remplaçants (git replace, filter-repo)
@@ -48,6 +57,54 @@ garde_motifs() { # $1 : nom du garde, $2 : fichier de sortie
   fi
   if [ ! -s "$2" ]; then
     echo "$1 : liste locale du garde vide : refusé" >&2
+    return 1
+  fi
+  garde_sources "$1" "$2.sources"
+}
+
+# Écrit dans $2 la liste construite à la source (fichier vide si le dépôt ne la demande pas),
+# chaque valeur en trois variantes comme la liste locale ; échoue si garde.sources.txt n'est pas
+# ignoré par git, si une source est illisible, si une directive est inconnue ou si la liste est vide.
+garde_sources() { # $1 : nom du garde, $2 : fichier de sortie
+  local haut principal conf
+  : > "$2" || { echo "$1 : liste à la source impossible à écrire : refusé" >&2; return 1; }
+  haut=$(git rev-parse --show-toplevel) && principal=$(git rev-parse --path-format=absolute --git-common-dir) ||
+    { echo "$1 : dépôt illisible (liste à la source) : refusé" >&2; return 1; }
+  principal=$(dirname "$principal")
+  conf="$haut/garde.sources.txt"; [ -e "$conf" ] || conf="$principal/garde.sources.txt"
+  [ -e "$conf" ] || return 0   # le dépôt ne la demande pas : comportement d'avant 0581
+  if ! git -C "$(dirname "$conf")" check-ignore -q garde.sources.txt; then
+    echo "$1 : garde.sources.txt n'est pas ignoré par git : refusé" >&2
+    return 1
+  fi
+  if ! perl -MEncode -MUnicode::Normalize -MFile::Glob=:bsd_glob -e '
+      use strict; my ($conf, $home, @propres) = @ARGV; my (@valeurs, %exclu, %vu);
+      sub cle { my $c = lc NFC(Encode::decode("UTF-8", $_[0])); (my $s = NFD($c)) =~ s/\p{Mn}//g; return NFC($s) }
+      sub sujets { my ($d, $ou) = @_; my @s; opendir(my $h, $d) or die "$ou : source illisible\n";
+        for (readdir $h) { push @s, $1 if /^\d{4}-\d{2}-\d{2}-(.+?)(?:-design)?\.md$/ } closedir $h; return @s }
+      for my $p (@propres) {   # le dépôt lui-même : son nom et les sujets de ses specs
+        (my $nom = $p) =~ s{.*/}{}; $exclu{cle($nom)} = 1; my $d = "$p/docs/superpowers/specs";
+        if (-d $d) { $exclu{cle($_)} = 1 for sujets($d, "specs du dépôt") } }
+      open(my $f, "<", $conf) or die "garde.sources.txt illisible\n";
+      while (my $l = <$f>) {
+        $l =~ s/^\s+|\s+$//g; next if $l eq "" || $l =~ /^#/;
+        my ($k, $v) = split /\s+/, $l, 2; $v = "" unless defined $v; my $ou = "ligne $.";
+        if ($v =~ m{^~(/|$)}) { die "$ou : HOME inconnu\n" if $home eq ""; substr($v, 0, 1) = $home }
+        if ($k eq "dossiers") { opendir(my $h, $v) or die "$ou : source illisible\n";
+          for (readdir $h) { push @valeurs, $_ if !/^\./ && -d "$v/$_" } closedir $h }
+        elsif ($k eq "specs") { my @d = bsd_glob($v, GLOB_ERR); die "$ou : source illisible\n" if GLOB_ERROR;
+          for (@d) { push @valeurs, sujets($_, $ou) if -d $_ } }
+        elsif ($k eq "sauf") { die "$ou : exception vide\n" if $v eq ""; $exclu{cle($v)} = 1 }
+        else { die "$ou : directive inconnue\n" } }
+      for my $v (@valeurs) { next if $exclu{cle($v)};
+        my $c = lc NFC(Encode::decode("UTF-8", $v)); my $d = NFD($c); (my $s = $d) =~ s/\p{Mn}//g;
+        for ($c, $d, $s) { print Encode::encode("UTF-8", $_), "\n" if $_ ne "" && !$vu{$_}++ } }' \
+      "$conf" "${HOME:-}" "$principal" "$haut" > "$2" 2> "$2.err"; then
+    echo "$1 : liste à la source illisible ($(head -n 1 "$2.err")) : refusé" >&2
+    return 1
+  fi
+  if [ ! -s "$2" ]; then
+    echo "$1 : liste à la source vide : refusé" >&2
     return 1
   fi
 }
@@ -104,5 +161,8 @@ garde_examine() { # $1 : fichier des motifs
   garde_cherche "nom d'hôte Tailscale (remplacer par hote.example)" -iE '[a-z0-9-]\.ts\.net([^a-z0-9-]|$)' "$brut" && trouve=1
   garde_cherche "chemin /Users/<nom>" -E '/Users/[A-Za-z]' "$brut.epure" && trouve=1
   garde_cherche "identifiant réel de la liste locale" -F -f "$1" "$brut.norme" && trouve=1
+  # liste construite à la source (task-observer 0581), écrite par garde_motifs à côté de $1 : mots entiers
+  [ -e "$1.sources" ] || { echo "examen impossible (liste à la source)"; return 1; }
+  [ -s "$1.sources" ] && garde_cherche "nom lu à la source (garde.sources.txt, task-observer 0581)" -w -F -f "$1.sources" "$brut.norme" && trouve=1
   return "$trouve"
 }

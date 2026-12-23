@@ -1,10 +1,12 @@
 #!/bin/bash
 # Refuse le push si le nom publié d'une ref contient une fuite ; si un commit poussé a un
-# auteur ou un committer hors noreply, ou si ses noms de fichiers, ses ajouts (binaires et
-# fusions compris), ses noms d'auteur ou son message contiennent une fuite ; si un tag
+# auteur ou un committer hors noreply, ou si ses noms de fichiers, ses ajouts (binaires compris ;
+# d'une fusion, ce que sa résolution ajoute : task-observer 0421), ses noms d'auteur ou son
+# message contiennent une fuite ; si un tag
 # annoté poussé (tags imbriqués compris) en contient une ou a un tagger hors noreply ; si
 # une ref vise autre chose qu'un commit ; ou si l'arbre de la tête poussée a un nom de
-# fichier fautif ou un contenu qui contient une valeur de la liste locale (voir garde-commun.sh).
+# fichier fautif ou un contenu qui contient une valeur de la liste locale ou de la liste construite
+# à la source (task-observer 0581, voir garde-commun.sh).
 # Commits examinés : tous ceux que le dépôt distant n'a pas, d'après ses têtes réelles
 # (git ls-remote), jamais d'après les branches suivies d'ici, qui peuvent être périmées ou
 # venir d'un autre remote. Sans réponse du dépôt distant (ou à blanc) : tout l'historique poussé.
@@ -55,9 +57,14 @@ while read -r ref_locale sha_local ref_distante sha_distant <&3; do
     court=$(git log -1 --format=%h "$c")
     ae=$(git log -1 --format=%ae "$c"); ce=$(git log -1 --format=%ce "$c")
     { [ "$ae" = "$garde_attendu" ] && [ "$ce" = "$garde_attendu" ]; } || signale "commit $court : auteur ou committer hors noreply"
-    # noms de fichiers (sauf supprimés), lignes ajoutées (-m : résolution des fusions), noms d'auteur et message
-    if { git diff-tree -r --root -m -z --name-only --diff-filter=d --no-commit-id "$c" | tr '\000' '\n' &&
-         git diff-tree -p -r --root -m --text --no-ext-diff --no-textconv --no-color --no-commit-id "$c" | tr -d '\000' | garde_ajouts &&
+    # noms de fichiers (sauf supprimés), lignes ajoutées, noms d'auteur et message. Une fusion à deux
+    # parents n'est examinée que par ce que sa résolution ajoute (--remerge-diff, git 2.36 au moins ;
+    # sans lui la lecture échoue et le push est refusé) : ce qui vient d'un parent est examiné dans ses
+    # propres commits, ou déjà publié (task-observer 0421). Une fusion à plus de deux parents, que
+    # --remerge-diff saute, est examinée contre chaque parent (-m).
+    fusion=--remerge-diff; git rev-parse -q --verify "$c^3" > /dev/null && fusion=-m
+    if { git diff-tree -r --root "$fusion" -z --name-only --diff-filter=d --no-commit-id "$c" | tr '\000' '\n' &&
+         git diff-tree -p -r --root "$fusion" --text --no-ext-diff --no-textconv --no-color --no-commit-id "$c" | tr -d '\000' | garde_ajouts &&
          git log -1 --format='%an%n%cn%n%B' "$c"; } > "$texte"; then
       examine "commit $court"
     else
@@ -99,5 +106,14 @@ while read -r ref_locale sha_local ref_distante sha_distant <&3; do
     1) ;;
     *) signale "arbre de $lib : examen du contenu impossible" ;;
   esac
+  if [ -s "$motifs.sources" ]; then   # liste construite à la source (task-observer 0581) : mots entiers
+    LC_ALL=en_US.UTF-8 git grep -q -i -w -a -F -f "$motifs.sources" "$objet" -- . 2> "$garde_tmp/grep.err"
+    code=$?; [ "$code" = 1 ] && [ -s "$garde_tmp/grep.err" ] && code=2
+    case $code in
+      0) signale "un fichier suivi de $lib contient un nom lu à la source (garde.sources.txt)" ;;
+      1) ;;
+      *) signale "arbre de $lib : examen du contenu impossible (liste à la source)" ;;
+    esac
+  fi
 done 3< "$refs"
 [ "$fautifs" -eq 0 ] || { echo "pre-push : push refusé ($fautifs problème(s))." >&2; exit 1; }

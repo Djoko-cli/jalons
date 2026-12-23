@@ -42,8 +42,10 @@ if [ "${1:-}" = --historique ]; then
   liste="$racine/garde.local.txt"
   [ -s "$liste" ] || liste="$(dirname "$(git -C "$ici" rev-parse --path-format=absolute --git-common-dir)")/garde.local.txt"
   [ -s "$liste" ] || { echo "liste locale du garde absente : passage à blanc impossible" >&2; exit 1; }
-  git clone -q --no-local "$racine" "$tmp/clone" || exit 1
-  cd "$tmp/clone" || exit 1
+  principal=$(dirname "$(git -C "$ici" rev-parse --path-format=absolute --git-common-dir)") || exit 1
+  nom=$(basename "$principal")   # le clone porte le nom du dépôt, que la liste construite à la source exclut
+  git clone -q --no-local "$racine" "$tmp/$nom" || exit 1
+  cd "$tmp/$nom" || exit 1
   # les branches du dépôt deviennent des branches locales du clone, sans remote : tout l'historique est neuf
   git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin | grep -vx HEAD |
     while read -r b; do git branch -q -f "$b" "origin/$b" 2>/dev/null; done
@@ -52,6 +54,9 @@ if [ "${1:-}" = --historique ]; then
   git remote remove origin
   for f in "${crochets[@]}"; do cp "$ici/$f" ".githooks/$f" || exit 1; done   # le garde à essayer, pas celui du clone
   ln -s "$liste" garde.local.txt
+  sources="$racine/garde.sources.txt"; [ -e "$sources" ] || sources="$principal/garde.sources.txt"
+  if [ -e "$sources" ]; then ln -s "$sources" garde.sources.txt; echo "Liste construite à la source : garde.sources.txt du dépôt (task-observer 0581)."; fi
+  printf 'garde.local.txt\ngarde.sources.txt\n' >> .git/info/exclude
   echo "Passage à blanc du pre-push : $(git for-each-ref refs/heads refs/tags refs/notes | wc -l | tr -d ' ') branches, tags et notes, $(git rev-list --all | wc -l | tr -d ' ') commits…"
   if git for-each-ref --format="%(refname) %(objectname) %(refname) $z" refs/heads refs/tags refs/notes | .githooks/pre-push; then
     echo "Historique accepté par ce garde."
@@ -95,7 +100,7 @@ note() { # $1 libellé, $2 obtenu, $3 attendu, $4 sortie du garde (montrée en c
   fi
   raison=
 }
-remet() { git reset -q --hard "$base"; git clean -qfdx -e garde.local.txt; }
+remet() { git reset -q --hard "$base"; git clean -qfdx -e garde.local.txt -e garde.sources.txt; }
 cas() { # $1 libellé, $2 attendu, puis la commande (par défaut : git commit) ; l'index est prêt
   local libelle=$1 attendu=$2 r sortie; shift 2
   [ $# -gt 0 ] || set -- git commit -q -m essai
@@ -114,7 +119,8 @@ git init -q -b main "$R" && cd "$R" || exit 1
 git config user.name Djoko-cli; git config user.email "$noreply"; git config core.hooksPath .githooks
 git config core.precomposeUnicode false   # garder les noms NFD tels quels (macOS les recompose sinon)
 mkdir .githooks && cp "$ici"/essai-garde.sh .githooks/ && for f in "${crochets[@]}"; do cp "$ici/$f" .githooks/ || exit 1; done
-liste_inventee; printf 'garde.local.txt\n' > .gitignore
+liste_inventee; printf 'garde.local.txt\ngarde.sources.txt\n' > .gitignore
+mkdir -p docs/superpowers/specs && echo spec > "docs/superpowers/specs/2026-01-03-propre""-zz7f-design.md"   # spec du dépôt (0581)
 echo "Scénarios du garde (dépôt jetable, liste inventée) :"
 git add -A
 if sortie=$(git commit -q -m "base du dépôt d'essai" 2>&1); then r=accepté; else r=refusé; fi
@@ -241,6 +247,65 @@ git update-ref -d refs/remotes/origin/main
 git update-ref refs/remotes/origin/main "$fuite"   # suivi local, mais le dépôt distant ne répond pas
 raison="sans réponse"; pousse "P15. dépôt distant sans réponse : tout l'historique" refusé "refs/heads/suite $suite refs/heads/suite $z" origin "$tmp/absent.git"
 git update-ref -d refs/remotes/origin/main
+
+echo "-- fusions poussées (task-observer 0421 : d'une fusion, ce que sa résolution ajoute)"
+ip2="10.11""2.13.15"   # IP privée absente des deux parents d'une fusion
+publie_amont() { # $1 : commit de l'amont, $2 : dépôt nu qui le publie comme main
+  git init -q --bare "$2"; git update-ref refs/heads/zz-amont "$1"
+  git -C "$2" fetch -q "$R" refs/heads/zz-amont:refs/heads/main; git update-ref -d refs/heads/zz-amont
+}
+printf 'amont %s %s\n' "$ip" "$mac" > amont.txt; amont=$(echo amont | git commit-tree "$(fige)" -p "$base"); publie_amont "$amont" "$tmp/amont.git"
+echo mien > mien.txt; mien=$(echo mien | git commit-tree "$(fige)" -p "$base")
+printf 'amont %s %s\n' "$ip" "$mac" > amont.txt; echo mien > mien.txt; fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$amont")
+pousse "M1. fusion propre d'un amont publié (IP et MAC de l'amont)" accepté "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/amont.git"
+printf 'amont %s %s\n' "$ip" "$mac" > amont.txt; echo mien > mien.txt; printf 'resolu %s\n' "$ip2" > resolution.txt
+fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$amont")
+raison="adresse IP privée"; pousse "M2. fusion piégée : la résolution ajoute une IP neuve" refusé "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/amont.git"
+printf 'amont %s\n' "$valeur" > amont.txt; amontv=$(echo amont | git commit-tree "$(fige)" -p "$base"); publie_amont "$amontv" "$tmp/amontv.git"
+printf 'amont %s\n' "$valeur" > amont.txt; echo mien > mien.txt; fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$amontv")
+raison="un fichier suivi"; pousse "M3. fusion propre, valeur de la liste dans l'amont : arbre refusé" refusé "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/amontv.git"
+echo o1 > o1.txt; o1=$(echo o1 | git commit-tree "$(fige)" -p "$base")
+echo o2 > o2.txt; o2=$(echo o2 | git commit-tree "$(fige)" -p "$base")
+echo o1 > o1.txt; echo o2 > o2.txt; echo mien > mien.txt; printf 'octo %s\n' "$ip2" > octo.txt
+octo=$(echo octo | git commit-tree "$(fige)" -p "$mien" -p "$o1" -p "$o2")
+raison="adresse IP privée"; pousse "M4. fusion à trois parents piégée (--remerge-diff la saute)" refusé "refs/heads/mien $octo refs/heads/mien $z" origin "$tmp/amont.git"
+# M5 : le parent sale n'a jamais été publié et la fusion retire son fichier : seuls ses propres commits le montrent
+publie_amont "$base" "$tmp/base.git"
+printf 'hote %s\n' "$ip2" > fuite-m5.txt; s1=$(echo sale | git commit-tree "$(fige)" -p "$base")
+printf 'hote %s\n' "$ip2" > fuite-m5.txt; echo suite > suite.txt; s2=$(echo suite | git commit-tree "$(fige)" -p "$s1")
+echo mien > mien.txt; echo suite > suite.txt; fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$s2")
+raison="adresse IP privée"; pousse "M5. parent jamais publié, fichier retiré par la fusion" refusé "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/base.git"
+
+echo "-- liste construite à la source (garde.sources.txt, task-observer 0581)"
+maison="$tmp/maison"; vz="voisin""-zz7f"; sz="sujet""-zz7f"; az="autre""-zz7f"; pz="propre""-zz7f"   # HOME d'essai, noms inventés
+mkdir -p "$maison/Dev/$vz/docs/superpowers/specs" "$maison/Dev/depot/docs/superpowers/specs" "$maison/Dev/$az" "$maison/Dev/.cache" "$tmp/vide"
+echo s > "$maison/Dev/$vz/docs/superpowers/specs/2026-01-02-$sz-design.md"
+echo s > "$maison/Dev/depot/docs/superpowers/specs/2026-01-03-$pz-design.md"   # le dépôt d'essai s'appelle depot
+sources() { printf '# sources d essai\n' > garde.sources.txt; printf '%s\n' "$@" >> garde.sources.txt; }
+avec() { env HOME="$maison" "$@"; }
+printf 'voisin %s\n' "$vz" > s.txt; git add s.txt;  cas "S1. sans garde.sources.txt : nom voisin accepté (comme avant)" accepté avec git commit -q -m essai
+sources 'dossiers ~/Dev' 'specs ~/Dev/*/docs/superpowers/specs' "sauf $az"
+printf 'voisin %s\n' "$(printf '%s' "$vz" | tr a-z A-Z)" > s.txt; git add s.txt
+raison="lu à la source"; cas "S2. nom d'un dossier voisin de ~/Dev (capitales)" refusé avec git commit -q -m essai
+echo neutre > s.txt; git add s.txt;                 cas "S3. même liste, fichier sans nom voisin" accepté avec git commit -q -m essai
+printf 'cas %s\n' "$sz" > s.txt; git add s.txt
+raison="lu à la source"; cas "S4. sujet d'une spec d'un autre dépôt" refusé avec git commit -q -m essai
+printf 'ici depot\n' > s.txt; git add s.txt;        cas "S5a. nom du dépôt courant (exclu d'office)" accepté avec git commit -q -m essai
+printf 'cas %s\n' "$pz" > s.txt; git add s.txt;     cas "S5b. sujet d'une spec du dépôt courant (exclu d'office)" accepté avec git commit -q -m essai
+printf 'cas %s\n' "$az" > s.txt; git add s.txt;     cas "S6. exception nommée par sauf" accepté avec git commit -q -m essai
+printf 'cas %sbis\n' "$vz" > s.txt; git add s.txt;  cas "S7. nom voisin dans un mot plus long" accepté avec git commit -q -m essai
+sources 'dossiers ~/Dev' 'dossiers ~/Absent-zz7f'; echo x > s.txt; git add s.txt
+raison="liste à la source illisible"; cas "S8. source illisible (dossier absent)" refusé avec git commit -q -m essai
+sources 'dossiers ~/Dev' 'reglages ~/Dev'; echo x > s.txt; git add s.txt
+raison="directive inconnue"; cas "S9. directive inconnue" refusé avec git commit -q -m essai
+sources "dossiers $tmp/vide"; echo x > s.txt; git add s.txt
+raison="liste à la source vide"; cas "S10. liste à la source vide" refusé avec git commit -q -m essai
+sources 'dossiers ~/Dev'; printf 'garde.local.txt\n' > .gitignore; echo x > s.txt; git add s.txt
+raison="pas ignoré"; cas "S11. garde.sources.txt non ignoré par git" refusé avec git commit -q -m essai
+sources 'dossiers ~/Dev'; printf 'voisin %s\n' "$vz" > ancien.txt; pub=$(echo ancien | git commit-tree "$(fige)" -p "$base")
+git read-tree "$pub"; echo neutre > n.txt; git add n.txt; suite=$(echo suite | git commit-tree "$(git write-tree)" -p "$pub"); remet
+raison="contient un nom lu à la source"; HOME="$maison" pousse "S12. arbre poussé : nom voisin déjà publié" refusé "refs/heads/main $suite refs/heads/main $pub"
+rm -f garde.sources.txt; git reset -q --hard "$base"
 
 echo "-- erreurs de git (le garde doit refuser, pas laisser passer)"
 printf 'contenu perdu %s\n' "$RANDOM" > e.txt; git add e.txt; blob=$(git rev-parse :e.txt)
