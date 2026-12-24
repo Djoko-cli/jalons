@@ -6,6 +6,9 @@
 # La liste garde.local.txt (ignorée par git, jamais affichée) donne une valeur
 # réelle par ligne ; les lignes vides et les commentaires # sont ignorés. Une
 # valeur est trouvée sans tenir compte de la casse ni des accents (perl requis).
+# Une valeur faite seulement de chiffres et d'espaces, de moins de huit chiffres, est
+# cherchée bornée par des non-chiffres (task-observer 0457) : « code 12345 » est trouvé,
+# « size = 1123451 » non. À partir de huit chiffres, elle reste une chaîne fixe.
 # Toute erreur de lecture refuse, au lieu de laisser passer. Ne jamais contourner
 # (pas de --no-verify).
 # Liste construite à la source (task-observer 0581), seulement dans un dépôt qui la demande par
@@ -37,7 +40,9 @@ garde_debut() { # $1 : nom du garde
 }
 
 # Écrit dans $2 les motifs de la liste, en minuscules, chacun en trois variantes
-# (NFC, NFD, sans accents) ; échoue si la liste manque ou est vide, ou sans perl.
+# (NFC, NFD, sans accents), et dans $2.chiffres les valeurs de moins de huit chiffres faites
+# seulement de chiffres et d'espaces, en expressions étendues bornées par des non-chiffres (task-observer 0457) ;
+# échoue si la liste manque ou est vide, ou sans perl.
 garde_motifs() { # $1 : nom du garde, $2 : fichier de sortie
   local liste commun
   liste="$(git rev-parse --show-toplevel)/garde.local.txt"
@@ -49,13 +54,16 @@ garde_motifs() { # $1 : nom du garde, $2 : fichier de sortie
     return 1
   fi
   if ! perl -MEncode -MUnicode::Normalize -ne '
+      BEGIN { my $f = shift @ARGV; open(N, ">", $f) or die "$f\n" }
       $_ = Encode::decode("UTF-8", $_); s/^\s+|\s+$//g; next if $_ eq "" || /^#/;
+      if (/^[0-9][0-9 ]*$/ && tr/0-9// < 8) { print N "(^|[^0-9])$_([^0-9]|\$)\n" unless $vn{$_}++; next }
       my $c = lc NFC($_); my $d = NFD($c); (my $s = $d) =~ s/\p{Mn}//g; my %vu;
-      for ($c, $d, $s) { print Encode::encode("UTF-8", $_), "\n" if $_ ne "" && !$vu{$_}++ }' "$liste" > "$2"; then
+      for ($c, $d, $s) { print Encode::encode("UTF-8", $_), "\n" if $_ ne "" && !$vu{$_}++ }
+      END { close(N) or die "chiffres\n" }' "$2.chiffres" "$liste" > "$2"; then
     echo "$1 : perl (Encode, Unicode::Normalize) indisponible : refusé" >&2
     return 1
   fi
-  if [ ! -s "$2" ]; then
+  if [ ! -s "$2" ] && [ ! -s "$2.chiffres" ]; then
     echo "$1 : liste locale du garde vide : refusé" >&2
     return 1
   fi
@@ -161,6 +169,9 @@ garde_examine() { # $1 : fichier des motifs
   garde_cherche "nom d'hôte Tailscale (remplacer par hote.example)" -iE '[a-z0-9-]\.ts\.net([^a-z0-9-]|$)' "$brut" && trouve=1
   garde_cherche "chemin /Users/<nom>" -E '/Users/[A-Za-z]' "$brut.epure" && trouve=1
   garde_cherche "identifiant réel de la liste locale" -F -f "$1" "$brut.norme" && trouve=1
+  # valeurs faites de chiffres et d'espaces (task-observer 0457), écrites par garde_motifs à côté de $1 : bornées
+  [ -e "$1.chiffres" ] || { echo "examen impossible (entrées numériques)"; return 1; }
+  [ -s "$1.chiffres" ] && garde_cherche "identifiant réel de la liste locale" -E -f "$1.chiffres" "$brut.norme" && trouve=1
   # liste construite à la source (task-observer 0581), écrite par garde_motifs à côté de $1 : mots entiers
   [ -e "$1.sources" ] || { echo "examen impossible (liste à la source)"; return 1; }
   [ -s "$1.sources" ] && garde_cherche "nom lu à la source (garde.sources.txt, task-observer 0581)" -w -F -f "$1.sources" "$brut.norme" && trouve=1

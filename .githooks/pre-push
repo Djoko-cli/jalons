@@ -6,10 +6,14 @@
 # annoté poussé (tags imbriqués compris) en contient une ou a un tagger hors noreply ; si
 # une ref vise autre chose qu'un commit ; ou si l'arbre de la tête poussée a un nom de
 # fichier fautif ou un contenu qui contient une valeur de la liste locale ou de la liste construite
-# à la source (task-observer 0581, voir garde-commun.sh).
+# à la source (task-observer 0581, voir garde-commun.sh). Dans ce contenu, une paire (fichier,
+# valeur) déjà présente dans le même fichier d'une tête du dépôt distant n'est pas signalée : la
+# valeur y est déjà publique (task-observer 0415) ; sans tête distante lisible ici, tout compte.
 # Commits examinés : tous ceux que le dépôt distant n'a pas, d'après ses têtes réelles
 # (git ls-remote), jamais d'après les branches suivies d'ici, qui peuvent être périmées ou
 # venir d'un autre remote. Sans réponse du dépôt distant (ou à blanc) : tout l'historique poussé.
+# Un refus sur une ref de plus de 300 commits examinés conseille de récupérer les têtes du dépôt
+# distant (task-observer 0415) ; GARDE_SEUIL_PLAGE change le seuil (essais), illisible : 300.
 set -u -o pipefail
 . "$(dirname "$0")/garde-commun.sh" || exit 1   # les fonctions du même garde que ce crochet
 garde_debut pre-push
@@ -19,6 +23,8 @@ refs="$garde_tmp/refs"; distants="$garde_tmp/distants"; vus="$garde_tmp/vus"; ar
 : > "$vus"; : > "$arbres"   # têtes et arbres déjà examinés : un historique poussé sous plusieurs refs ne l'est qu'une fois
 cat > "$refs" || { echo "pre-push : liste des refs illisible : push refusé" >&2; exit 1; }
 fautifs=0; n=0
+seuil=${GARDE_SEUIL_PLAGE:-300}
+case $seuil in *[!0-9]*|??????????*) seuil=300 ;; esac
 signale() { echo "pre-push : $1" >&2; fautifs=$((fautifs + 1)); }
 examine() { # $1 : objet examiné ; le texte est dans $texte
   local raisons r
@@ -38,6 +44,62 @@ connus() { # une seule fois : « ^tête » pour chaque tête du dépôt distant 
   awk '{print $1}' "$garde_tmp/ls" | git cat-file --batch-check='%(objectname) %(objecttype)' |
     awk '$2 == "commit" || $2 == "tag" {print "^" $1}' > "$distants" || : > "$distants"
 }
+grep_arbre() { # git grep -l -z (chemins « arbre:fichier ») ; code 0 trouvé, 1 rien, 2 lecture impossible
+  local c
+  LC_ALL=en_US.UTF-8 git --literal-pathspecs -c core.precomposeUnicode=false grep --no-color -l -z -i -a "$@" 2> "$garde_tmp/grep.err" < /dev/null; c=$?
+  [ "$c" = 1 ] && [ -s "$garde_tmp/grep.err" ] && c=2
+  [ "$c" -le 1 ] || c=2
+  return "$c"
+}
+# Sans couleur ni recomposition des noms : la seconde recherche part des noms rendus par la première.
+# Contenu de l'arbre de $objet comparé à une liste. En locale UTF-8 : sinon git grep -i ne replie
+# pas la casse des lettres accentuées ; un fichier illisible n'est signalé que sur la sortie
+# d'erreur, le code restant 1. Une paire (fichier, entrée) trouvée aussi dans le même fichier de
+# l'arbre d'une tête du dépôt distant (objets présents ici) est tolérée (task-observer 0415) ;
+# à blanc, sans réponse du dépôt distant ou sans aucune de ses têtes ici : tout est signalé.
+arbre_cherche() { # $1 : fichier des motifs, $2 : ce qu'ils sont, puis options de git grep (-F ou -E, -w)
+  local liste=$1 quoi=$2 c e p n restants=0 cand=() pe=() tetes=(); shift 2
+  [ -e "$liste" ] || { signale "arbre de $lib : examen du contenu impossible ($quoi)"; return 0; }
+  [ -s "$liste" ] || return 0
+  grep_arbre "$@" -f "$liste" "$objet" -- . > "$garde_tmp/cand"; c=$?
+  [ "$c" = 1 ] && return 0
+  [ "$c" = 0 ] || { signale "arbre de $lib : examen du contenu impossible ($quoi)"; return 0; }
+  while IFS= read -r -d '' p; do cand+=("${p#*:}"); done < "$garde_tmp/cand"
+  connus
+  if [ -s "$distants" ]; then   # arbres des têtes distantes, sans doublon ; illisibles : aucun
+    sed 's/^\^//; s/$/^{tree}/' "$distants" | git cat-file --batch-check='%(objectname) %(objecttype)' |
+      awk '$2 == "tree" {print $1}' | sort -u > "$garde_tmp/tetes" || : > "$garde_tmp/tetes"
+    while read -r p; do [ -n "$p" ] && tetes+=("$p"); done < "$garde_tmp/tetes"
+  fi
+  if [ "${#tetes[@]}" -eq 0 ] || [ "${#cand[@]}" -eq 0 ]; then
+    signale "un fichier suivi de $lib contient $quoi"; return 0
+  fi
+  : > "$garde_tmp/vues"
+  while IFS= read -r e; do   # une entrée à la fois : ses fichiers ici, puis les mêmes fichiers distants
+    [ -n "$e" ] || continue
+    grep_arbre "$@" -e "$e" "$objet" -- "${cand[@]}" > "$garde_tmp/pe"; c=$?
+    [ "$c" = 1 ] && continue
+    [ "$c" = 0 ] || { restants=-1; break; }
+    pe=(); while IFS= read -r -d '' p; do pe+=("${p#*:}"); done < "$garde_tmp/pe"
+    [ "${#pe[@]}" -gt 0 ] || { restants=-1; break; }
+    cat "$garde_tmp/pe" >> "$garde_tmp/vues"
+    grep_arbre "$@" -e "$e" "${tetes[@]}" -- "${pe[@]}" > "$garde_tmp/re"; c=$?
+    [ "$c" -le 1 ] || { restants=-1; break; }
+    # fichiers de cette entrée absents des fichiers distants qui la portent
+    n=$(perl -e '$/ = "\0"; my %r; open(my $r, "<", $ARGV[1]) or exit 2;
+          while (<$r>) { chomp; s/^[^:]*://; $r{$_} = 1 }
+          open(my $p, "<", $ARGV[0]) or exit 2; my $n = 0;
+          while (<$p>) { chomp; s/^[^:]*://; $n++ unless $r{$_} } print "$n\n"' "$garde_tmp/pe" "$garde_tmp/re") || { restants=-1; break; }
+    restants=$((restants + n))
+  done < "$liste"
+  # chaque fichier candidat doit avoir été rattaché à une entrée : sinon la comparaison n'a rien prouvé
+  [ "$(tr '\0\n' '\n?' < "$garde_tmp/cand" | sort -u)" = "$(tr '\0\n' '\n?' < "$garde_tmp/vues" | sort -u)" ] || restants=-1
+  if [ "$restants" -lt 0 ]; then
+    signale "arbre de $lib : examen du contenu impossible ($quoi)"
+  elif [ "$restants" -gt 0 ]; then
+    signale "un fichier suivi de $lib contient $quoi, absent du même fichier des têtes distantes (task-observer 0415)"
+  fi
+}
 while read -r ref_locale sha_local ref_distante sha_distant <&3; do
   nul "$sha_local" && continue   # suppression d'une ref
   n=$((n + 1)); lib=$ref_distante
@@ -53,7 +115,9 @@ while read -r ref_locale sha_local ref_distante sha_distant <&3; do
     connus
     plage=$({ echo "$sha_local"; cat "$distants" "$vus"; } | git rev-list --stdin) || { signale "$lib : liste des commits illisible"; continue; }
   fi
+  m=0; avant=$fautifs
   for c in $plage; do
+    m=$((m + 1))
     court=$(git log -1 --format=%h "$c")
     ae=$(git log -1 --format=%ae "$c"); ce=$(git log -1 --format=%ce "$c")
     { [ "$ae" = "$garde_attendu" ] && [ "$ce" = "$garde_attendu" ]; } || signale "commit $court : auteur ou committer hors noreply"
@@ -71,6 +135,9 @@ while read -r ref_locale sha_local ref_distante sha_distant <&3; do
       signale "commit $court : lecture impossible"
     fi
   done
+  if [ "$fautifs" -gt "$avant" ] && [ "$m" -gt "$seuil" ]; then
+    echo "pre-push : $m commits examinés (plus de $seuil) : si le dépôt distant en a déjà une partie, récupérer ses têtes avant de repousser : git fetch <url> '+refs/heads/*:refs/remotes/<nom>/*' (task-observer 0415)" >&2
+  fi
   # tags annotés, même imbriqués : message et tagger de chacun, jusqu'à l'objet visé
   objet=$sha_local; i=0
   while [ "$(git cat-file -t "$objet" 2>/dev/null)" = tag ] && [ "$i" -lt 20 ]; do
@@ -91,29 +158,16 @@ while read -r ref_locale sha_local ref_distante sha_distant <&3; do
   echo "^$objet" >> "$vus"
   arbre=$(git rev-parse "$objet^{tree}") && grep -qx "$arbre" "$arbres" && continue
   echo "$arbre" >> "$arbres"
-  # arbre de la tête poussée : tous les noms de fichiers, et le contenu comparé à la liste
-  # (en locale UTF-8 : sinon git grep -i ne replie pas la casse des lettres accentuées ;
-  # un fichier illisible n'est signalé que sur la sortie d'erreur, le code restant 1)
+  # arbre de la tête poussée : tous les noms de fichiers, et le contenu comparé aux listes
   if git ls-tree -r -z --name-only "$objet" | tr '\000' '\n' > "$texte"; then
     examine "arbre de $lib"
   else
     signale "arbre de $lib : lecture impossible"
   fi
-  LC_ALL=en_US.UTF-8 git grep -q -i -a -F -f "$motifs" "$objet" -- . 2> "$garde_tmp/grep.err"
-  code=$?; [ "$code" = 1 ] && [ -s "$garde_tmp/grep.err" ] && code=2
-  case $code in
-    0) signale "un fichier suivi de $lib contient un identifiant réel de la liste locale" ;;
-    1) ;;
-    *) signale "arbre de $lib : examen du contenu impossible" ;;
-  esac
+  arbre_cherche "$motifs" "un identifiant réel de la liste locale" -F
+  arbre_cherche "$motifs.chiffres" "un identifiant réel de la liste locale" -E   # bornées (task-observer 0457)
   if [ -s "$motifs.sources" ]; then   # liste construite à la source (task-observer 0581) : mots entiers
-    LC_ALL=en_US.UTF-8 git grep -q -i -w -a -F -f "$motifs.sources" "$objet" -- . 2> "$garde_tmp/grep.err"
-    code=$?; [ "$code" = 1 ] && [ -s "$garde_tmp/grep.err" ] && code=2
-    case $code in
-      0) signale "un fichier suivi de $lib contient un nom lu à la source (garde.sources.txt)" ;;
-      1) ;;
-      *) signale "arbre de $lib : examen du contenu impossible (liste à la source)" ;;
-    esac
+    arbre_cherche "$motifs.sources" "un nom lu à la source (garde.sources.txt)" -w -F
   fi
 done 3< "$refs"
 [ "$fautifs" -eq 0 ] || { echo "pre-push : push refusé ($fautifs problème(s))." >&2; exit 1; }

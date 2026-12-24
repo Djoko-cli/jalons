@@ -12,6 +12,7 @@
 #                                          du dépôt. À relancer après chaque mise à jour de .githooks.
 # Les valeurs de test sont assemblées à l'exécution : ce fichier passe lui-même le garde.
 set -u
+unset GARDE_SEUIL_PLAGE   # chaque cas qui en a besoin le pose
 ici=$(cd "$(dirname "$0")" > /dev/null && pwd)
 z=0000000000000000000000000000000000000000
 noreply="12185352+Djoko-cli@users.noreply.github.com"
@@ -80,17 +81,23 @@ accent="Test""èrié"             # valeur accentuée de la liste
 sans="Test""erie"               # la même, sans accents
 nonaccent="Sans""accentville"   # valeur inscrite sans accents dans la liste
 tardive="Valeur""tardivé"       # ajoutée à la liste après coup (P7)
+num="864""20"                   # entrée numérique (0457) : au-delà de $RANDOM, qu'aucun cas E ne produit
+nesp="02468"" 13"               # entrée de sept chiffres et une espace (0457 : les espaces ne comptent pas)
+sept="7531""024"                # sept chiffres : encore bornée
+huit="8629""7513"               # huit chiffres : reste une chaîne fixe
 utf8() { perl -MEncode -MUnicode::Normalize -ne "print Encode::encode('UTF-8', $1(Encode::decode('UTF-8', \$_)))"; }
 maj=$(printf '%s' "$accent" | utf8 uc)
 nfd=$(printf '%s' "$accent" | utf8 NFD)
-liste_inventee() { printf '# liste inventée\n  %s \n\n%s\n%s\n%s' "$valeur" "$accent" "$nonaccent" "${1:-}" > garde.local.txt; }
+liste_inventee() { printf '# liste inventée\n  %s \n\n%s\n%s\n%s\n %s\n%s\n%s\n%s' "$valeur" "$accent" "$nonaccent" "$num" "$nesp" "$sept" "$huit" "${1:-}" > garde.local.txt; }
 
 ecarts=0
 raison=   # si non vide : texte que la sortie du garde doit contenir (prouve le chemin qui a refusé)
+sans_texte=   # si non vide : texte que la sortie du garde ne doit pas contenir
 note() { # $1 libellé, $2 obtenu, $3 attendu, $4 sortie du garde (montrée en cas d'écart)
   local ok=1
   [ "$2" = "$3" ] || ok=0
   if [ -n "$raison" ] && ! printf '%s\n' "${4:-}" | grep -qF -- "$raison"; then ok=0; fi
+  if [ -n "$sans_texte" ] && printf '%s\n' "${4:-}" | grep -qF -- "$sans_texte"; then ok=0; fi
   if [ "$ok" = 1 ]; then
     printf '%-60s %-8s\n' "$1" "$2"
   else
@@ -98,7 +105,7 @@ note() { # $1 libellé, $2 obtenu, $3 attendu, $4 sortie du garde (montrée en c
     printf '%-60s %-8s <-- ÉCART (attendu : %s%s)\n' "$1" "$2" "$3" "${raison:+, raison « $raison »}"
     [ -n "${4:-}" ] && printf '%s\n' "$4" | sed 's/^/      | /'
   fi
-  raison=
+  raison=; sans_texte=
 }
 remet() { git reset -q --hard "$base"; git clean -qfdx -e garde.local.txt -e garde.sources.txt; }
 cas() { # $1 libellé, $2 attendu, puis la commande (par défaut : git commit) ; l'index est prêt
@@ -165,6 +172,23 @@ git worktree remove --force "$tmp/copie"; git branch -q -D copie
 ln -s base.txt lien; git add lien; lien=$(echo lien | git commit-tree "$(fige)" -p "$base"); git reset -q --hard "$lien"
 rm lien; printf 'hote %s\n' "$ip" > lien; git add lien; cas "14. lien remplacé par un fichier fautif (statut T)" refusé
 git reset -q --hard "$base"
+
+echo "-- entrées numériques de la liste (task-observer 0457 : bornées par des non-chiffres)"
+raison="identifiant réel"; printf 'code %s\n' "$num" > t.txt; git add -A;   cas "N1. entrée numérique isolée (code …)" refusé
+raison="identifiant réel"; printf 'tel %s\n' "$nesp" > t.txt; git add -A;  cas "N2. entrée chiffres et espaces isolée (tel …)" refusé
+raison="identifiant réel"; printf '%s\n' "$num" > t.txt; git add -A;        cas "N3a. entrée numérique seule sur sa ligne" refusé
+raison="identifiant réel"; printf 'ref%sx\n' "$num" > t.txt; git add -A;    cas "N3b. entrée numérique bornée par des lettres" refusé
+raison="identifiant réel"; echo x > m.txt; git add -A;                       cas "N3c. message avec l'entrée numérique isolée" refusé git commit -q -m "code $num"
+printf 'size = 1%s1\n' "$num" > t.txt; git add -A;                          cas "N4. entrée numérique entourée de chiffres (size = 1…1)" accepté
+printf 'empreinte 3f 1%sa2 9%s\n' "$num" "$nesp" > t.txt; git add -A;       cas "N5. entrées numériques collées à d'autres chiffres" accepté
+printf 'ref 9%s9\n' "$sept" > t.txt; git add -A;                              cas "N8. sept chiffres collés à d'autres : bornée, acceptée" accepté
+raison="identifiant réel"; printf 'ref 9%s9\n' "$huit" > t.txt; git add -A;    cas "N9. huit chiffres collés à d'autres : chaîne fixe, refusée" refusé
+printf 'size = 1%s1\n' "$num" > ancien.txt; c7=$(echo ancien | git commit-tree "$(fige)" -p "$base")
+git read-tree "$c7"; echo neutre > n.txt; git add n.txt; c8=$(echo neutre | git commit-tree "$(git write-tree)" -p "$c7"); remet
+pousse "N6. arbre poussé : entrée numérique entourée de chiffres" accepté "refs/heads/main $c8 refs/heads/main $c7"
+printf 'code %s\n' "$num" > ancien.txt; c7=$(echo ancien | git commit-tree "$(fige)" -p "$base")
+git read-tree "$c7"; echo neutre > n.txt; git add n.txt; c8=$(echo neutre | git commit-tree "$(git write-tree)" -p "$c7"); remet
+raison="un fichier suivi"; pousse "N7. arbre poussé : entrée numérique isolée (seul l'arbre la voit)" refusé "refs/heads/main $c8 refs/heads/main $c7"
 
 echo "-- contrôles du dépôt (.githooks/controles-depot.sh, task-observer 0254)"
 marque="MARQ""UE-DEPOT"   # assemblée : le contrôle d'essai lui-même ne la contient pas telle quelle
@@ -263,7 +287,7 @@ fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$amont")
 raison="adresse IP privée"; pousse "M2. fusion piégée : la résolution ajoute une IP neuve" refusé "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/amont.git"
 printf 'amont %s\n' "$valeur" > amont.txt; amontv=$(echo amont | git commit-tree "$(fige)" -p "$base"); publie_amont "$amontv" "$tmp/amontv.git"
 printf 'amont %s\n' "$valeur" > amont.txt; echo mien > mien.txt; fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$amontv")
-raison="un fichier suivi"; pousse "M3. fusion propre, valeur de la liste dans l'amont : arbre refusé" refusé "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/amontv.git"
+pousse "M3. fusion propre, valeur de la liste dans l'amont publié : tolérée (0415)" accepté "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/amontv.git"
 echo o1 > o1.txt; o1=$(echo o1 | git commit-tree "$(fige)" -p "$base")
 echo o2 > o2.txt; o2=$(echo o2 | git commit-tree "$(fige)" -p "$base")
 echo o1 > o1.txt; echo o2 > o2.txt; echo mien > mien.txt; printf 'octo %s\n' "$ip2" > octo.txt
@@ -275,6 +299,59 @@ printf 'hote %s\n' "$ip2" > fuite-m5.txt; s1=$(echo sale | git commit-tree "$(fi
 printf 'hote %s\n' "$ip2" > fuite-m5.txt; echo suite > suite.txt; s2=$(echo suite | git commit-tree "$(fige)" -p "$s1")
 echo mien > mien.txt; echo suite > suite.txt; fusion=$(echo fusion | git commit-tree "$(fige)" -p "$mien" -p "$s2")
 raison="adresse IP privée"; pousse "M5. parent jamais publié, fichier retiré par la fusion" refusé "refs/heads/mien $fusion refs/heads/mien $z" origin "$tmp/base.git"
+
+echo "-- arbre poussé et têtes distantes (task-observer 0415 : paire fichier et entrée déjà publiée tolérée)"
+printf 'amont %s\n' "$valeur" > co.txt; fk=$(echo fork | git commit-tree "$(fige)" -p "$base"); publie_amont "$fk" "$tmp/fork.git"
+suite_de() { # $1 : parent ; $2 : fichier, $3 : contenu (printf) ; écrit le commit dans $suite
+  git read-tree "$1"; printf "$3" > "$2"; git add "$2"; suite=$(echo suite | git commit-tree "$(git write-tree)" -p "$1"); remet
+}
+suite_de "$fk" mien.txt 'mien\n'
+pousse "F1. coïncidence déjà dans le même fichier de la tête distante" accepté "refs/heads/mien $suite refs/heads/mien $z" origin "$tmp/fork.git"
+f1=$suite
+raison="absent du même fichier"; pousse "F1b. même push, sans fichier de la liste sur la tête : refusé" refusé "refs/heads/mien $f1 refs/heads/mien $z" origin "$tmp/amont.git"
+suite_de "$fk" neuf.txt "neuf $valeur\n"
+raison="absent du même fichier"; pousse "F2. fichier neuf portant la valeur, absent de la tête distante" refusé "refs/heads/mien $suite refs/heads/mien $z" origin "$tmp/fork.git"
+suite_de "$fk" co.txt "amont $valeur\nnouveau $accent\n"
+raison="absent du même fichier"; pousse "F3. valeur nouvelle dans un fichier déjà publié" refusé "refs/heads/mien $suite refs/heads/mien $z" origin "$tmp/fork.git"
+raison="un fichier suivi"; pousse "F4. destination sans réponse : contrôle complet de l'arbre" refusé "refs/heads/mien $f1 refs/heads/mien $z" origin "$tmp/absent.git"
+printf 'vieux %s\n' "$valeur" > vieux.txt; v1=$(echo vieux | git commit-tree "$(fige)" -p "$base")
+git read-tree "$v1"; git rm -q --cached vieux.txt; v2=$(echo purge | git commit-tree "$(git write-tree)" -p "$v1"); remet; publie_amont "$v2" "$tmp/purge.git"
+suite_de "$v1" s.txt 'suite\n'   # historique publié (v1) : seul le contrôle de l'arbre voit vieux.txt
+raison="absent du même fichier"; pousse "F5. valeur publiée dans l'historique, absente de la tête distante" refusé "refs/heads/v $suite refs/heads/v $z" origin "$tmp/purge.git"
+
+# F6, F7 : la seconde recherche (par nom de fichier) ne doit pas rendre à vide ce que la première a trouvé
+nfdn="relev""é-zz7f"; nfdn=$(printf '%s' "$nfdn" | utf8 NFD)
+printf 'vieux %s\n' "$valeur" > "$nfdn.txt"; n1=$(echo vieux | git commit-tree "$(fige)" -p "$base")
+git read-tree "$n1"; git rm -q --cached "$nfdn.txt"; n2=$(echo purge | git commit-tree "$(git write-tree)" -p "$n1"); remet; publie_amont "$n2" "$tmp/nfd.git"
+suite_de "$n1" s.txt 'suite\n'; sn=$suite
+git config core.precomposeUnicode true
+raison="absent du même fichier"; pousse "F6. nom de fichier NFD, core.precomposeUnicode=true" refusé "refs/heads/v $sn refs/heads/v $z" origin "$tmp/nfd.git"
+git config core.precomposeUnicode false
+suite_de "$v1" s.txt 'suite\n'; git config color.ui always
+raison="absent du même fichier"; pousse "F7. color.ui=always" refusé "refs/heads/v $suite refs/heads/v $z" origin "$tmp/purge.git"
+git config --unset color.ui
+# F8 : faux git dont la recherche par entrée ne rend rien (la panne qu'ont montrée F6 et F7, quelle qu'en soit la cause)
+mkdir "$tmp/git-muet"; vrai_git=$(command -v git)
+printf '#!/bin/bash\ng=; e=\nfor a in "$@"; do [ "$a" = grep ] && g=1; [ "$a" = -e ] && e=1; done\n[ -n "$g" ] && [ -n "$e" ] && { echo muet >> "%s"; exit 1; }\nexec "%s" "$@"\n' "$tmp/git-muet/appels" "$vrai_git" > "$tmp/git-muet/git"; chmod +x "$tmp/git-muet/git"
+suite_de "$v1" s.txt 'suite\n'
+raison="examen du contenu impossible"; PATH="$tmp/git-muet:$PATH" pousse "F8. recherche par entrée muette : rien n'a été comparé" refusé "refs/heads/v $suite refs/heads/v $z" origin "$tmp/purge.git"
+if [ -s "$tmp/git-muet/appels" ]; then r=appelé; else r=ignoré; fi
+note "F8b. le faux git a bien été appelé" "$r" appelé
+
+echo "-- grande plage de commits (task-observer 0415 : conseiller de récupérer les têtes distantes)"
+conseil="git fetch <url> '+refs/heads/*:refs/remotes/<nom>/*'"
+printf 'hote %s\n' "$ip" > g.txt; g1=$(echo g1 | git commit-tree "$(fige)" -p "$base")
+printf 'hote %s\n' "$ip" > g.txt; echo g2 > g2.txt; g2=$(echo g2 | git commit-tree "$(fige)" -p "$g1")
+ref_g="refs/heads/g $g2 refs/heads/g $base"
+raison=$conseil;    GARDE_SEUIL_PLAGE=1 pousse "G1. refus, plage de 2 au-dessus du seuil 1 : conseil" refusé "$ref_g"
+sans_texte=$conseil; GARDE_SEUIL_PLAGE=2 pousse "G2. refus, plage égale au seuil : pas de conseil" refusé "$ref_g"
+sans_texte=$conseil; GARDE_SEUIL_PLAGE=abc pousse "G3. seuil illisible : 300, pas de conseil" refusé "$ref_g"
+sans_texte=$conseil; pousse "G4. sans réglage (300) : pas de conseil" refusé "$ref_g"
+echo p1 > p1.txt; p1=$(echo p1 | git commit-tree "$(fige)" -p "$base")
+echo p1 > p1.txt; echo p2 > p2.txt; p2=$(echo p2 | git commit-tree "$(fige)" -p "$p1")
+sans_texte=$conseil; GARDE_SEUIL_PLAGE=1 pousse "G5. grande plage propre : acceptée, sans conseil" accepté "refs/heads/p $p2 refs/heads/p $base"
+t=$base; git read-tree "$base"; for i in $(seq 1 301); do t=$(echo "n$i" | git commit-tree "$(git write-tree)" -p "$t"); done; printf 'hote %s\n' "$ip" > g.txt; git add g.txt; t=$(echo fin | git commit-tree "$(git write-tree)" -p "$t"); remet
+raison=$conseil; GARDE_SEUIL_PLAGE=abc pousse "G6. seuil illisible, plage de 302 : conseil" refusé "refs/heads/t $t refs/heads/t $base"
 
 echo "-- liste construite à la source (garde.sources.txt, task-observer 0581)"
 maison="$tmp/maison"; vz="voisin""-zz7f"; sz="sujet""-zz7f"; az="autre""-zz7f"; pz="propre""-zz7f"   # HOME d'essai, noms inventés
@@ -305,6 +382,11 @@ raison="pas ignoré"; cas "S11. garde.sources.txt non ignoré par git" refusé a
 sources 'dossiers ~/Dev'; printf 'voisin %s\n' "$vz" > ancien.txt; pub=$(echo ancien | git commit-tree "$(fige)" -p "$base")
 git read-tree "$pub"; echo neutre > n.txt; git add n.txt; suite=$(echo suite | git commit-tree "$(git write-tree)" -p "$pub"); remet
 raison="contient un nom lu à la source"; HOME="$maison" pousse "S12. arbre poussé : nom voisin déjà publié" refusé "refs/heads/main $suite refs/heads/main $pub"
+printf 'voisin %s\n' "$vz" > co.txt; fs=$(echo fork | git commit-tree "$(fige)" -p "$base"); publie_amont "$fs" "$tmp/forks.git"
+suite_de "$fs" mien.txt 'mien\n'
+HOME="$maison" pousse "S13. nom lu à la source déjà dans le même fichier distant (0415)" accepté "refs/heads/mien $suite refs/heads/mien $z" origin "$tmp/forks.git"
+suite_de "$fs" neuf.txt "neuf $vz\n"
+raison="absent du même fichier"; HOME="$maison" pousse "S14. nom lu à la source dans un fichier neuf (0415)" refusé "refs/heads/mien $suite refs/heads/mien $z" origin "$tmp/forks.git"
 rm -f garde.sources.txt; git reset -q --hard "$base"
 
 echo "-- erreurs de git (le garde doit refuser, pas laisser passer)"
