@@ -187,6 +187,10 @@ Any of these options, with or without its value, turns iCloud publishing off for
 - A session working in an added copy whose plan the timeline reads in the followed spec's copy (as advanced or more there) waits in the timeline's header, not on that plan.
 - A session file two folders or more away from its place, or renamed with another prefix, is not seen; a folder with content and no recognized session file at all is still reported, so a Claude app with no session yet shows « aucune fiche reconnue ».
 
+### License
+
+[MIT](LICENSE): anyone may use, modify and sell this project, provided the copyright and license notice is kept. The project's name and logo are not covered.
+
 ---
 
 ## Français
@@ -371,3 +375,7 @@ Chacune de ces options, avec ou sans sa valeur, coupe la publication iCloud pour
 - Un clic sur une attente ouvre l'app Claude là où elle en était : le lien vers une session précise n'est pas connu.
 - Une session qui travaille dans une copie ajoutée, dont la frise lit le plan dans la copie de la spec suivie (aussi avancé ou plus), attend dans l'en-tête de la frise, pas sur ce plan.
 - Une fiche rangée deux dossiers ou plus loin de sa place, ou renommée avec un autre préfixe, n'est pas vue ; un dossier qui a du contenu sans aucune fiche reconnue reste signalé, si bien qu'une app Claude encore sans session donne « aucune fiche reconnue ».
+
+### Licence
+
+[MIT](LICENSE) : chacun peut utiliser, modifier et vendre ce projet, à condition de garder la mention d'auteur et de licence. Le nom et le logo du projet n'en font pas partie.
