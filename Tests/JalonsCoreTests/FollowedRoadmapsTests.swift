@@ -86,19 +86,45 @@ import Testing
         #expect(FollowedRoadmaps(legacyPath: nil, legacyVisible: true) == FollowedRoadmaps())
     }
 
+    @Test func theFoldedWaitsFollowTheirSpec() {
+        var followed = FollowedRoadmaps()
+        followed.add("/a.md")
+        followed.add("/b.md")
+        #expect(followed.waitsFolded.isEmpty)
+        followed.setWaitsFolded("/a.md", true)
+        followed.setWaitsFolded("/x.md", true)
+        #expect(followed.waitsFolded == ["/a.md"])
+        followed.replace("/a.md", with: "/n.md")
+        #expect(followed.waitsFolded == ["/n.md"])
+        followed.setWaitsFolded("/n.md", false)
+        #expect(followed.waitsFolded.isEmpty)
+        followed.setWaitsFolded("/b.md", true)
+        followed.remove("/b.md")
+        #expect(followed.waitsFolded.isEmpty)
+    }
+
+    /// Une liste enregistrée par une version sans repli : toutes les attentes dépliées, rien d'autre ne change.
+    @Test func aListFromBeforeTheFoldUnfoldsEverything() throws {
+        let json = #"{"paths":["/a.md"],"primary":"/a.md","visible":["/a.md"]}"#
+        let decoded = try JSONDecoder().decode(FollowedRoadmaps.self, from: Data(json.utf8))
+        #expect(decoded.waitsFolded.isEmpty && decoded.visible == ["/a.md"])
+    }
+
     @Test func survivesARoundTripThroughJSON() throws {
         var followed = FollowedRoadmaps()
         followed.add("/a.md")
         followed.add("/b.md")
         followed.setPrimary("/b.md")
         followed.setVisible("/a.md", false)
+        followed.setWaitsFolded("/a.md", true)
         let decoded = try JSONDecoder().decode(FollowedRoadmaps.self, from: JSONEncoder().encode(followed))
         #expect(decoded == followed)
     }
 
     @Test func aDamagedListIsRepaired() throws {
-        let json = #"{"paths":["/a.md","/a.md","/b.md"],"primary":"/z.md","visible":["/b.md","/z.md"]}"#
+        let json = #"{"paths":["/a.md","/a.md","/b.md"],"primary":"/z.md","visible":["/b.md","/z.md"],"waitsFolded":["/a.md","/z.md"]}"#
         let decoded = try JSONDecoder().decode(FollowedRoadmaps.self, from: Data(json.utf8))
+        #expect(decoded.waitsFolded == ["/a.md"])
         #expect(decoded.paths == ["/a.md", "/b.md"])
         #expect(decoded.primary == "/a.md")
         #expect(decoded.visible == ["/b.md"])

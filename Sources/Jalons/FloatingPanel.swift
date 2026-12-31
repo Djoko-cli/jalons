@@ -115,8 +115,9 @@ final class TimelinePanel: NSPanel {
     }
 }
 
-/// La frise flottante d'une feuille de route : un panneau toujours au premier plan, sur tous les bureaux, qui n'active
-/// pas l'app quand on clique dedans. Sa taille et sa place sont retenues d'un lancement à l'autre, pour chaque spec.
+/// La frise flottante d'une feuille de route : un panneau toujours au premier plan sur le bureau où il est posé, qui
+/// n'active pas l'app quand on clique dedans. Sa taille et sa place sont retenues d'un lancement à l'autre, pour chaque
+/// spec.
 @MainActor
 final class FloatingPanelController: NSObject, NSWindowDelegate {
     private weak var tracker: RoadmapTracker?
@@ -139,6 +140,23 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         window = panel
         panel.orderFrontRegardless()
         tracker?.panelVisibilityChanged(true)
+    }
+
+    /// Affiche la frise à la demande de l'utilisateur. Rangée sur un bureau caché (derrière une app en plein écran, ou
+    /// ailleurs dans Mission Control), elle y reste, et c'est le Mac qui y va, comme pour la fenêtre de toute app.
+    func reveal() {
+        show()
+        guard let window, !window.isOnActiveSpace else { return }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Les bureaux où la frise paraît. Elle reste sur celui où elle est posée (choix de Djoko, 31/12/2026) : ni sur les
+    /// autres, ni par-dessus une app en plein écran. `managed` se dit en toutes lettres : le niveau flottant ferait
+    /// sinon une fenêtre de passage, que Mission Control cache et qu'on ne peut pas y déplacer. Une capture de mise au
+    /// point paraît partout : elle doit se dessiner même derrière une app en plein écran.
+    static func spaces(capturing: Bool) -> NSWindow.CollectionBehavior {
+        capturing ? [.canJoinAllSpaces, .fullScreenAuxiliary] : [.managed, .fullScreenNone]
     }
 
     func hide() {
@@ -183,7 +201,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true
         panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.collectionBehavior = Self.spaces(capturing: tracker?.model?.options.snapshotDirectory != nil)
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false

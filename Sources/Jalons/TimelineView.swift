@@ -4,28 +4,33 @@ import JalonsSignes
 import JalonsSnapshot
 import SwiftUI
 
-/// La frise verticale : l'en-tête (titre et avancement global), une ligne par phase reliée aux autres par un rail,
-/// les tâches de la phase en cours dépliées (et les étapes de sa prochaine tâche), et l'heure de la dernière lecture.
+/// La frise verticale : l'en-tête (titre, avancement global, nombre d'attentes), puis ce qui défile (les attentes de la
+/// feuille, repliables, et une ligne par phase reliée aux autres par un rail, les tâches de la phase en cours dépliées,
+/// avec les étapes de sa prochaine tâche), et l'heure de la dernière lecture.
 struct TimelineView: View {
     @Environment(RoadmapTracker.self) private var tracker
 
     var body: some View {
-        ZStack {
+        let waits = tracker.model?.waits(for: tracker) ?? []
+        let now = tracker.model?.sessions.now ?? Date()
+        // Calé en haut : si l'en-tête et le pied ne tenaient pas, c'est le bas qui manquerait, jamais le titre.
+        ZStack(alignment: .top) {
             TimelineBackground()
             switch tracker.state {
             case .loaded(let roadmap):
-                RoadmapTimeline(roadmap: roadmap, waits: tracker.model?.waits(for: tracker) ?? [],
-                                now: tracker.model?.sessions.now ?? Date())
+                RoadmapTimeline(roadmap: roadmap, waits: waits, now: now)
                     .id(roadmap.specURL)
             case .failed(let failure):
-                FailureView(failure: failure)
+                FailureView(failure: failure, waits: waits, now: now)
             }
         }
-        .frame(minWidth: 280, idealWidth: 360, minHeight: 240, idealHeight: 660)
+        .frame(minWidth: 280, idealWidth: 360, minHeight: 240, idealHeight: 660, alignment: .top)
     }
 }
 
-private struct RoadmapTimeline: View {
+/// Visible des tests, qui mesurent la hauteur dont elle a besoin (`TimelineLayoutTests`).
+struct RoadmapTimeline: View {
+    @Environment(RoadmapTracker.self) private var tracker
     let roadmap: Roadmap
     /// Les sessions qui attendent Djoko sur cette feuille : dans l'en-tête (feuille entière) ou sur un plan.
     let waits: [Wait]
@@ -33,22 +38,40 @@ private struct RoadmapTimeline: View {
     /// Les phases dépliées ou repliées à la main ; sinon la phase en cours, et celles qui portent une attente.
     @State private var overrides: [Int: Bool] = [:]
 
+    /// Les attentes de la feuille entière : leur nombre dans l'en-tête, leurs cartes en haut de la zone qui défile.
+    private var sheetWaits: [Wait] { waits.filter { $0.plan == nil } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Header(roadmap: roadmap, waits: waits.filter { $0.plan == nil }, now: now)
+            // macOS réserve déjà la hauteur de la barre de titre : une petite marge suffit sous ses boutons.
+            Header(roadmap: roadmap, waits: sheetWaits)
                 .padding(.horizontal, 16)
-                .padding(.top, 30)
+                .padding(.top, 8)
                 .padding(.bottom, 12)
             Divider().opacity(0.5)
-            ScrollView {
-                GlassGroup {
+            ScrollViewReader { reader in
+                ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(roadmap.phases.enumerated()), id: \.element.id) { index, phase in
-                            row(phase, at: index)
+                        if !sheetWaits.isEmpty, !tracker.areWaitsFolded {
+                            WaitList(waits: sheetWaits, now: now)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 12)
+                                .id(WaitList.anchor)
+                        }
+                        GlassGroup {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(roadmap.phases.enumerated()), id: \.element.id) { index, phase in
+                                    row(phase, at: index)
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 12)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 12)
+                }
+                // Dépliées alors qu'on lisait plus bas, les attentes viennent sous les yeux.
+                .onChange(of: tracker.areWaitsFolded) { _, areFolded in
+                    if !areFolded { reader.scrollTo(WaitList.anchor, anchor: .top) }
                 }
             }
             Divider().opacity(0.5)
@@ -119,12 +142,67 @@ private struct WaitBlock: View {
     }
 }
 
+/// Les attentes de la feuille entière, en haut de la zone qui défile : dans une fenêtre trop basse pour elles, elles
+/// défilent, au lieu de pousser le titre et le pied hors du cadre.
+private struct WaitList: View {
+    static let anchor = "attentes"
+    let waits: [Wait]
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(waits) { wait in WaitBlock(wait: wait, now: now) }
+        }
+    }
+}
+
+/// Le bouton qui replie ou déplie les attentes de la feuille entière : leur signe, leur nombre et un chevron. Repliées,
+/// c'est ce qu'il en reste ; une fenêtre étroite n'en garde que le chiffre.
+private struct WaitsFoldButton: View {
+    @Environment(RoadmapTracker.self) private var tracker
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let waits: [Wait]
+
+    private var sign: Signe { Signes.attente(waits.map { SnapshotBuilder.kind(of: $0) }) ?? Signes.attente([.question])! }
+    private var count: String { Wording.waitingSessions(waits.count) ?? "" }
+
+    var body: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { tracker.toggleWaits() }
+        } label: {
+            ViewThatFits(in: .horizontal) {
+                label(count)
+                label("\(waits.count)")
+            }
+        }
+        .buttonStyle(.plain)
+        .help(tracker.areWaitsFolded ? "Afficher les attentes" : "Masquer les attentes")
+        .accessibilityLabel(count)
+        .accessibilityValue(tracker.areWaitsFolded ? "repliées" : "dépliées")
+    }
+
+    private func label(_ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: sign.glyphe)
+            Text(text).lineLimit(1)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.semibold))
+                .rotationEffect(.degrees(tracker.areWaitsFolded ? 0 : 90))
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(sign.teinte.couleur)
+        .padding(.vertical, 3)
+        .padding(.horizontal, 8)
+        .background(sign.teinte.couleur.opacity(0.12), in: Capsule())
+        .contentShape(Capsule())
+    }
+}
+
 private struct Header: View {
     @Environment(RoadmapTracker.self) private var tracker
     let roadmap: Roadmap
     /// Les attentes de la feuille entière.
     let waits: [Wait]
-    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -137,13 +215,17 @@ private struct Header: View {
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Text(roadmap.isFinished ? "Toutes les phases sont terminées"
-                 : Wording.phasesDone(roadmap.doneCount, of: roadmap.phases.count))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            ForEach(waits) { wait in
-                WaitBlock(wait: wait, now: now)
-                    .padding(.top, 2)
+            HStack(spacing: 8) {
+                Text(roadmap.isFinished ? "Toutes les phases sont terminées"
+                     : Wording.phasesDone(roadmap.doneCount, of: roadmap.phases.count))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                if !waits.isEmpty {
+                    Spacer(minLength: 0)
+                    WaitsFoldButton(waits: waits)
+                }
             }
             // Les attentes du dépôt sans plan précis sont sur une autre frise : une ligne y renvoie, et la fait venir.
             if let pointer = tracker.model?.waitPointer(for: tracker) {
@@ -161,7 +243,7 @@ private struct WaitPointerRow: View {
 
     var body: some View {
         Button {
-            tracker.model?.trackers.first { $0.path == pointer.homePath }?.showPanel()
+            tracker.model?.trackers.first { $0.path == pointer.homePath }?.revealPanel()
         } label: {
             Label(pointer.text, systemImage: pointer.glyph.rawValue)
                 .font(.caption.weight(.semibold))
@@ -559,11 +641,23 @@ private struct Footer: View {
     }
 }
 
-private struct FailureView: View {
+/// Une frise dont la spec ne se lit pas : ce qui manque, et de quoi en sortir. Trop haute pour la fenêtre, elle défile.
+/// Visible des tests, comme `RoadmapTimeline`.
+struct FailureView: View {
     @Environment(RoadmapTracker.self) private var tracker
     let failure: RoadmapFailure
+    let waits: [Wait]
+    let now: Date
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var content: some View {
         VStack(spacing: 12) {
             Image(systemName: failure == .noSpecChosen ? "map" : Signes.avertissement.glyphe)
                 .font(.largeTitle)
@@ -577,8 +671,9 @@ private struct FailureView: View {
             }
             // Les attentes qu'elle porte encore (seule feuille de son dépôt) et son renvoi : une frise en échec ne les
             // tait pas.
-            ForEach(tracker.model?.waits(for: tracker) ?? []) { wait in
-                WaitBlock(wait: wait, now: tracker.model?.sessions.now ?? Date())
+            if !waits.isEmpty {
+                WaitsFoldButton(waits: waits)
+                if !tracker.areWaitsFolded { WaitList(waits: waits, now: now) }
             }
             if let pointer = tracker.model?.waitPointer(for: tracker) {
                 WaitPointerRow(pointer: pointer)

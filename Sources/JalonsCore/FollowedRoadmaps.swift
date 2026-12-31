@@ -1,11 +1,13 @@
 import Foundation
 
 /// Les feuilles de route suivies, par chemin de spec : leur ordre (celui des ajouts), la principale (celle de l'icône
-/// de la barre des menus) et celles dont la frise est affichée. Une liste abîmée se répare à la lecture.
+/// de la barre des menus), celles dont la frise est affichée et celles dont la frise a ses attentes repliées. Une liste
+/// abîmée se répare à la lecture.
 public struct FollowedRoadmaps: Sendable, Equatable, Codable {
     public private(set) var paths: [String] = []
     public private(set) var primary: String?
     public private(set) var visible: Set<String> = []
+    public private(set) var waitsFolded: Set<String> = []
 
     public init() {}
 
@@ -27,6 +29,8 @@ public struct FollowedRoadmaps: Sendable, Equatable, Codable {
         let paths = try container.decodeIfPresent([String].self, forKey: .paths) ?? []
         for path in paths { add(path) }
         visible = (try container.decodeIfPresent(Set<String>.self, forKey: .visible) ?? []).intersection(self.paths)
+        // Absente d'une liste enregistrée avant le repli : toutes dépliées.
+        waitsFolded = (try container.decodeIfPresent(Set<String>.self, forKey: .waitsFolded) ?? []).intersection(self.paths)
         if let primary = try container.decodeIfPresent(String.self, forKey: .primary) { setPrimary(primary) }
     }
 
@@ -44,6 +48,7 @@ public struct FollowedRoadmaps: Sendable, Equatable, Codable {
     public mutating func remove(_ path: String) {
         paths.removeAll { $0 == path }
         visible.remove(path)
+        waitsFolded.remove(path)
         if primary == path { primary = paths.first }
     }
 
@@ -58,8 +63,14 @@ public struct FollowedRoadmaps: Sendable, Equatable, Codable {
         if isVisible { visible.insert(path) } else { visible.remove(path) }
     }
 
-    /// Suit une autre spec à la place de celle-ci, au même rang, avec le même rôle et la même visibilité. Si la nouvelle
-    /// est déjà suivie, l'ancienne est simplement retirée.
+    /// Retient si la frise de cette spec a ses attentes repliées ; un chemin non suivi est ignoré.
+    public mutating func setWaitsFolded(_ path: String, _ areFolded: Bool) {
+        guard paths.contains(path) else { return }
+        if areFolded { waitsFolded.insert(path) } else { waitsFolded.remove(path) }
+    }
+
+    /// Suit une autre spec à la place de celle-ci, au même rang, avec le même rôle, la même visibilité et le même repli.
+    /// Si la nouvelle est déjà suivie, l'ancienne est simplement retirée.
     public mutating func replace(_ old: String, with new: String) {
         guard let index = paths.firstIndex(of: old), old != new else { return }
         guard !paths.contains(new) else {
@@ -70,5 +81,6 @@ public struct FollowedRoadmaps: Sendable, Equatable, Codable {
         paths[index] = new
         if primary == old { primary = new }
         if visible.remove(old) != nil { visible.insert(new) }
+        if waitsFolded.remove(old) != nil { waitsFolded.insert(new) }
     }
 }

@@ -57,7 +57,7 @@ struct MenuContent: View {
         Button("Ajouter une feuille de route…") { model.addInteractively() }
         if model.trackers.count > 1 {
             if model.trackers.contains(where: { !$0.isPanelVisible }) {
-                Button("Afficher toutes les frises") { model.showAllPanels() }
+                Button("Afficher toutes les frises") { model.revealAllPanels() }
             }
             if model.anyPanelVisible {
                 Button("Masquer toutes les frises") { model.hideAllPanels() }

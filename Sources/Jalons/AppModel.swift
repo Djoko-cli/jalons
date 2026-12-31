@@ -234,7 +234,7 @@ final class AppModel {
     /// Suit une spec de plus et affiche sa frise ; une spec déjà suivie montre simplement la sienne.
     func add(_ url: URL) {
         if let existing = tracker(following: url) {
-            existing.showPanel()
+            existing.revealPanel()
             return
         }
         let path = standardized(url)
@@ -243,7 +243,7 @@ final class AppModel {
         let tracker = makeTracker(path)
         trackers.append(tracker)
         tracker.start()
-        tracker.showPanel()
+        tracker.revealPanel()
     }
 
     /// Le son d'alerte du système ; remplacé dans les tests.
@@ -313,12 +313,21 @@ final class AppModel {
 
     func showAllPanels() { trackers.forEach { $0.showPanel() } }
 
+    /// « Afficher toutes les frises » : celles qui étaient masquées emmènent l'utilisateur les voir (voir `revealPanel`).
+    func revealAllPanels() { trackers.forEach { $0.isPanelVisible ? $0.showPanel() : $0.revealPanel() } }
+
     func hideAllPanels() { trackers.forEach { $0.hidePanel() } }
 
     /// Appelée par une frise quand elle s'ouvre ou se ferme ; mémorisée pour la rouvrir au prochain lancement.
     func panelVisibilityChanged(_ tracker: RoadmapTracker, _ visible: Bool) {
         guard followed.paths.contains(tracker.path), followed.visible.contains(tracker.path) != visible else { return }
         followed.setVisible(tracker.path, visible)
+        save()
+    }
+
+    /// Replie ou déplie les attentes en tête d'une frise ; mémorisé pour le prochain lancement.
+    func setWaitsFolded(_ tracker: RoadmapTracker, _ areFolded: Bool) {
+        followed.setWaitsFolded(tracker.path, areFolded)
         save()
     }
 

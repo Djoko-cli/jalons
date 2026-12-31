@@ -94,12 +94,20 @@ final class RoadmapTracker: Identifiable {
     }
 
     func togglePanel() {
-        isPanelVisible ? hidePanel() : showPanel()
+        isPanelVisible ? hidePanel() : revealPanel()
     }
 
     func showPanel() { panel.show() }
 
+    /// Affiche la frise à la demande de l'utilisateur, et l'emmène la voir si elle est sur un bureau caché.
+    func revealPanel() { panel.reveal() }
+
     func hidePanel() { panel.hide() }
+
+    /// Les attentes en tête de la frise sont repliées : il n'en reste que leur nombre.
+    var areWaitsFolded: Bool { model?.followed.waitsFolded.contains(path) ?? false }
+
+    func toggleWaits() { model?.setWaitsFolded(self, !areWaitsFolded) }
 
     /// Appelée par la frise quand elle s'ouvre ou se ferme ; la liste suivie la mémorise.
     func panelVisibilityChanged(_ visible: Bool) {
