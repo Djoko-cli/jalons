@@ -84,4 +84,32 @@ import Testing
     @Test func noScreenAtAllGivesNoPlace() {
         #expect(PanelPlacement.topRight(size: size, mouse: .zero, screens: [], fallback: nil, occupied: []) == nil)
     }
+
+    // La place retenue, telle qu'AppKit l'écrit : le cadre, puis la zone utile de son écran.
+
+    @Test func aRememberedPlaceIsTakenBackAsItWas() {
+        #expect(PanelPlacement.remembered("2500 700 360 500 1920 0 2560 1410 ", screens: [main, second])
+                == CGRect(x: 2500, y: 700, width: 360, height: 500))
+        #expect(PanelPlacement.remembered("-1000.5 20 300 240 -1314 0 1314 955 ", screens: [
+            main, .init(frame: CGRect(x: -1314, y: 0, width: 1314, height: 985),
+                        visibleFrame: CGRect(x: -1314, y: 0, width: 1314, height: 955)),
+        ]) == CGRect(x: -1000.5, y: 20, width: 300, height: 240))
+    }
+
+    /// L'écran de la place n'est plus là : elle serait hors de portée.
+    @Test func aPlaceOnAMissingScreenIsNotTakenBack() {
+        #expect(PanelPlacement.remembered("2500 700 360 500 1920 0 2560 1410 ", screens: [main]) == nil)
+    }
+
+    /// Une frise se déplace par son haut : c'est lui qui doit rester sur un écran, sur 60 points au moins.
+    @Test func thePlaceKeepsItsTopWithinReach() {
+        #expect(PanelPlacement.remembered("1860 100 360 500 0 0 1920 1050 ", screens: [main]) != nil)
+        #expect(PanelPlacement.remembered("1861 100 360 500 0 0 1920 1050 ", screens: [main]) == nil)
+        #expect(PanelPlacement.remembered("100 700 360 500 0 0 1920 1050 ", screens: [main]) == nil)
+    }
+
+    @Test(arguments: ["", "2500 700 360", "a b c d", "2500 700 0 500 1920 0 2560 1410", "nan 700 360 500 0 0 1 1"])
+    func anUnreadablePlaceIsIgnored(_ saved: String) {
+        #expect(PanelPlacement.remembered(saved, screens: [main, second]) == nil)
+    }
 }

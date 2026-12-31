@@ -214,18 +214,34 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         if tracker?.model?.options.snapshotDirectory != nil {
             placeTopRight(panel)
         } else {
+            let place = rememberedPlace
             if !([frameName] + fallbackFrameNames).contains(where: { panel.setFrameUsingName($0) }) {
                 placeTopRight(panel)
             }
             if remembersFrame { panel.setFrameAutosaveName(frameName) }
+            // En dernier : `setFrameAutosaveName` relit la place retenue et la remet, elle aussi, sur l'écran actif.
+            if let place { panel.setFrame(place, display: false) }
         }
         return panel
+    }
+
+    /// La place retenue, sur l'écran où la frise a été laissée (voir `PanelPlacement.remembered`) ; nulle si cet écran
+    /// n'est plus là : AppKit en choisit alors une autre.
+    private var rememberedPlace: NSRect? {
+        let saved = ([frameName] + fallbackFrameNames).lazy
+            .compactMap { UserDefaults.standard.string(forKey: "NSWindow Frame \($0)") }.first
+        return saved.flatMap { PanelPlacement.remembered($0, screens: Self.screens) }
+    }
+
+    private static var screens: [PanelPlacement.Screen] {
+        NSScreen.screens.map { PanelPlacement.Screen(frame: $0.frame, visibleFrame: $0.visibleFrame) }
     }
 
     /// La place de la frise, même masquée : celle de sa fenêtre, ou, avant sa première ouverture, celle qui est retenue.
     var knownFrame: NSRect? {
         if let window { return window.frame }
         guard remembersFrame else { return nil }
+        if let place = rememberedPlace { return place }
         // Redimensionnable : sinon AppKit ne reprend que la position retenue, et la taille reste nulle.
         let probe = NSWindow(contentRect: .zero, styleMask: [.titled, .resizable], backing: .buffered, defer: true)
         probe.isReleasedWhenClosed = false
@@ -236,11 +252,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     /// écran, masquées comprises, pour que rien ne se recouvre quand elles reviennent (voir `PanelPlacement`). Une
     /// capture de mise au point ignore le pointeur : elle se fait sur l'écran principal, le même d'une fois à l'autre.
     private func placeTopRight(_ panel: NSPanel) {
-        let screens = NSScreen.screens.map { PanelPlacement.Screen(frame: $0.frame, visibleFrame: $0.visibleFrame) }
         let capturing = tracker?.model?.options.snapshotDirectory != nil
         let occupied = (tracker?.model?.trackers ?? []).filter { $0 !== tracker }.compactMap(\.knownPanelFrame)
         guard let origin = PanelPlacement.topRight(size: panel.frame.size,
-                                                   mouse: capturing ? nil : tracker?.model?.mouseLocation(), screens: screens,
+                                                   mouse: capturing ? nil : tracker?.model?.mouseLocation(), screens: Self.screens,
                                                    fallback: NSScreen.screens.first?.visibleFrame,
                                                    occupied: occupied) else {
             panel.center()

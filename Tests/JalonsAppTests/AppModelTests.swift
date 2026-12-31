@@ -231,8 +231,7 @@ private final class Bench {
         defer { NSWindow.removeFrame(usingName: name) }
         bench.model.start()
         #expect(bench.model.trackers.first?.panelWindow == nil, "la frise masquée a déjà une fenêtre")
-        // AppKit relit la place retenue sur l'écran qu'il juge être le sien : entre écrans de même taille, ce peut être
-        // un autre que celui du pointeur. Le pointeur injecté suit la place relue, et la frise neuve s'y ouvre.
+        // Le pointeur injecté suit la place relue, quel que soit son écran, et la frise neuve s'y ouvre.
         let known = try #require(bench.model.trackers.first?.knownPanelFrame)
         let home = try #require(NSScreen.screens.first { $0.frame.contains(CGPoint(x: known.midX, y: known.midY)) })
         bench.pointer.point = CGPoint(x: home.frame.midX.rounded(.down), y: home.frame.midY.rounded(.down))
@@ -243,6 +242,36 @@ private final class Bench {
         bench.model.receive([b])
         let opened = try #require(bench.model.trackers.last?.panelWindow?.frame)
         #expect(!opened.intersects(known), "la frise nouvelle prend la place retenue de la masquée : \(opened)")
+    }
+
+    /// AppKit remet une place retenue sur l'écran actif, à la même place relative : au lancement, une frise rangée sur un
+    /// autre écran le quittait. Elle se rouvre exactement où elle était, et sa place reste retenue. Sur un Mac à un seul
+    /// écran, ce test ne verrait pas le défaut : il ne se lance pas.
+    @Test(.enabled(if: NSScreen.screens.count > 1, "il faut un second écran"))
+    func aTimelineOpensOnTheScreenWhereItWasLeft() throws {
+        _ = NSApplication.shared
+        for screen in NSScreen.screens {
+            let bench = try Bench()
+            defer { bench.tearDown() }
+            let a = try bench.spec("a.md")
+            var followed = FollowedRoadmaps()
+            followed.add(a.path)
+            followed.setVisible(a.path, true)
+            UserDefaults(suiteName: bench.suite)!.set(try JSONEncoder().encode(followed), forKey: AppModel.followedKey)
+            let visible = screen.visibleFrame
+            let place = NSRect(x: visible.minX + 210, y: visible.minY + 90, width: 340, height: 480)
+            let numbers = [place.minX, place.minY, place.width, place.height,
+                           visible.minX, visible.minY, visible.width, visible.height].map { "\(Int($0))" }
+            let name = RoadmapTracker.frameName(for: a.path)
+            UserDefaults.standard.set(numbers.joined(separator: " ") + " ", forKey: "NSWindow Frame \(name)")
+            defer { NSWindow.removeFrame(usingName: name) }
+            bench.model.start()
+            let tracker = try #require(bench.model.trackers.first)
+            #expect(tracker.panelWindow?.frame == place)
+            #expect(tracker.knownPanelFrame == place)
+            let kept = UserDefaults.standard.string(forKey: "NSWindow Frame \(name)") ?? ""
+            #expect(kept.hasPrefix(numbers.prefix(4).joined(separator: " ") + " "), "place retenue : \(kept)")
+        }
     }
 
     /// Une mise au point (`-specPath`, capture) suit sa seule spec : un fichier reçu n'est pas suivi, et l'alerte sonne.

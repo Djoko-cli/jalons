@@ -7,6 +7,7 @@
 - **A pill to fold the waits:** at the top of a timeline, a violet pill (« 9 sessions vous attendent ») hides or shows the cards of the sessions that wait for you. Folded, it keeps their number in sight. Each timeline remembers its choice from one launch to the next.
 - **Small windows:** the waiting cards now scroll with the phases. Before, they pushed the title and the footer out of a reduced window; everything now fits down to the smallest size.
 - **Each timeline stays on its desktop:** it no longer follows you from one desktop to another, and never covers a full-screen app. « Afficher la frise » takes you to the desktop where it is.
+- **Each timeline reopens on its screen:** at launch, macOS moved a timeline left on another screen to the active one. It now reopens exactly where you left it, as long as that screen is connected.
 - **The iPhone app** takes the same number, without any change.
 
 ### Français
@@ -14,6 +15,7 @@
 - **Une pastille pour replier les attentes :** en haut d'une frise, une pastille violette (« 9 sessions vous attendent ») cache ou montre les cartes des sessions qui vous attendent. Repliée, elle garde leur nombre sous les yeux. Chaque frise retient son choix d'un lancement à l'autre.
 - **Les petites fenêtres :** les cartes d'attente défilent maintenant avec les phases. Avant, elles poussaient le titre et le pied hors d'une fenêtre réduite ; tout tient désormais jusqu'à la plus petite taille.
 - **Chaque frise reste sur son bureau :** elle ne vous suit plus d'un bureau à l'autre, et ne recouvre jamais une app en plein écran. « Afficher la frise » vous emmène au bureau où elle est.
+- **Chaque frise se rouvre sur son écran :** au lancement, macOS ramenait sur l'écran actif une frise laissée sur un autre. Elle se rouvre maintenant exactement où vous l'avez laissée, si cet écran est branché.
 - **L'app de l'iPhone** prend le même numéro, sans changement.
 
 ## 0.9.0
