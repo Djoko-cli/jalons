@@ -12,6 +12,10 @@ DerivedData/
 *.log
 .superpowers/
 .DS_Store
+
+# Photos et récit du projet : ils restent sur le Mac
+photos/
+
 __pycache__/
 
 # App iPhone : fichiers générés par XcodeGen et équipe de développement locale
